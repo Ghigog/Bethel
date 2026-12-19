@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import fs from "node:fs";
 import path from "node:path";
-import { apiKey, getSettings, provider } from "./settings";
+import { apiKey, provider } from "./settings";
 import { CliError, cliStatus, runCli } from "./cli";
 
 export class NoKeyError extends Error {
@@ -38,8 +38,11 @@ function historyText(h: Anthropic.Beta.Messages.BetaMessageParam[]): string {
   return `The conversation so far:\n\n${turns.join("\n\n")}\n\n[Now the new turn]\n`;
 }
 
-function cliModel(): string | undefined {
-  return getSettings().model || undefined;
+/** Bethel always teaches with Opus. */
+const MODEL = "claude-opus-5-5";
+
+function cliModel(): string {
+  return MODEL;
 }
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
@@ -53,8 +56,7 @@ export function client(key = apiKey()): Anthropic {
 }
 
 function model(): string {
-  // API mode needs a model id; "" means "same as Claude Code" and falls back to Opus here
-  return getSettings().model || "claude-opus-5-5";
+  return MODEL;
 }
 
 /** Server-side refusal fallback where the model supports it (not Haiku). */

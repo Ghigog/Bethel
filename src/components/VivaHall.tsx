@@ -1,5 +1,5 @@
 "use client";
-import { ClaudeGate } from "./SettingsPanels";
+import { NeedsAgent } from "./Agent";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -209,38 +209,36 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
               <div className="pad prose" dangerouslySetInnerHTML={{ __html: capstone.brief }} />
             </details>
           )}
-          {!hasKey ? (
-            <ClaudeGate why="The Examiner is Claude in character. Connect it here to sit the Viva Voce." />
-          ) : (
-            <>
-              {board && (
-                <div className="note">
-                  {board === "work" ? <><b>Your Lab board goes to the Examiner as it stands:</b> what you wrote, timed, pinned and drew on it, with a picture of the board.</> : <><b>Your Lab board is empty.</b> The Examiner will see that.</>}{" "}
-                  <a href={`/board/${lesson.id}`}>Open the board</a>
-                </div>
-              )}
-              <div className="field">
-                <span className="lbl">Your evidence of work: what you did, what you found, what went wrong.{board === "work" ? " You need not repeat what is on the board." : ""}</span>
-                <Writer
-                  label="Your evidence of work"
-                  value={evidence}
-                  onChange={setEvidence}
-                  draftKey={`evidence:${lesson.id}`}
-                  minHeight="55vh"
-                  disabled={busy}
-                  placeholder={"## What I did\nI tried the exercise at the kitchen table. First I…\n\n## What went wrong\n…"}
-                />
+            {board && (
+              <div className="note">
+                {board === "work" ? <><b>Your Lab board goes to the Examiner as it stands:</b> what you wrote, timed, pinned and drew on it, with a picture of the board.</> : <><b>Your Lab board is empty.</b> The Examiner will see that.</>}{" "}
+                <a href={`/board/${lesson.id}`}>Open the board</a>
               </div>
-              <label className="drop" style={{ cursor: "pointer" }}>
-                <input type="file" multiple accept="image/*,application/pdf,.md,.txt" hidden onChange={(e) => setFiles([...(e.target.files || [])])} />
-                {files.length ? files.map((f) => f.name).join(", ") : "Attach photos, a PDF or notes (optional)"}
-              </label>
+            )}
+            <div className="field">
+              <span className="lbl">Your evidence of work: what you did, what you found, what went wrong.{board === "work" ? " You need not repeat what is on the board." : ""}</span>
+              <Writer
+                label="Your evidence of work"
+                value={evidence}
+                onChange={setEvidence}
+                draftKey={`evidence:${lesson.id}`}
+                minHeight="55vh"
+                disabled={busy}
+                placeholder={"## What I did\nI tried the exercise at the kitchen table. First I…\n\n## What went wrong\n…"}
+              />
+            </div>
+            <label className="drop" style={{ cursor: "pointer" }}>
+              <input type="file" multiple accept="image/*,application/pdf,.md,.txt" hidden onChange={(e) => setFiles([...(e.target.files || [])])} />
+              {files.length ? files.map((f) => f.name).join(", ") : "Attach photos, a PDF or notes (optional)"}
+            </label>
+            {hasKey ? (
               <button className="btn" disabled={busy || (!evidence.trim() && !files.length && board !== "work")} onClick={begin}>
                 {busy ? "The Examiner is reading…" : "Begin the Viva Voce"}
               </button>
-              {busy && <p className="lbl" style={{ textAlign: "center" }}>He reads everything first. This takes about a minute.</p>}
-            </>
-          )}
+            ) : (
+              <NeedsAgent />
+            )}
+            {busy && <p className="lbl" style={{ textAlign: "center" }}>He reads everything first. This takes about a minute.</p>}
           {err && <div className="note err">{err}</div>}
         </div>
       )}

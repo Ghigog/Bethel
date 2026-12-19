@@ -5,18 +5,12 @@ import { api, streamPost } from "@/lib/client/api";
 import { renderMarkdown } from "@/lib/markdown";
 import { play } from "@/lib/client/sound";
 import { UnlockModule } from "./UnlockModule";
-import { ClaudeGate } from "./SettingsPanels";
-import { PauseButton } from "./Pause";
+import { NeedsAgent } from "./Agent";
 
 type Depths = Record<string, { label: string; modules: string; hint: string }>;
 type Made = { slug: string; name: string; modules: { number: number; numeral: string; title: string; subtitle: string }[]; totalHours: number | null };
 
-type OpenCourse = { slug: string; name: string; color: string; done: number; total: number; modules: number };
-
-export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: { depths: Depths; weeklyHours: number; hasKey: boolean; open?: OpenCourse[]; limit?: number }) {
-  // stability: with two courses already open, a new one is a decision, not a reflex
-  const crowded = open.length >= limit;
-  const [anyway, setAnyway] = useState(false);
+export function Drafting({ depths, weeklyHours, hasKey }: { depths: Depths; weeklyHours: number; hasKey: boolean }) {
   const [request, setRequest] = useState("");
   const [material, setMaterial] = useState("");
   const [depth, setDepth] = useState("standard");
@@ -32,7 +26,7 @@ export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: 
     setText("");
     play("whoosh");
     try {
-      const r = await streamPost("/api/courses/draft", { request, material, depth, weeklyHours, anyway }, (e) => {
+      const r = await streamPost("/api/courses/draft", { request, material, depth, weeklyHours }, (e) => {
         if (e.type === "text") setText((t) => (t || "") + String(e.text));
       });
       setMade(r.course as Made);
@@ -45,11 +39,6 @@ export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: 
       setBusy(false);
     }
   }
-
-  if (!hasKey)
-    return (
-      <ClaudeGate why="Compass uses Claude to draw up the syllabus. Connect it here and you can start straight away." />
-    );
 
   if (made)
     return (
@@ -73,27 +62,6 @@ export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: 
     <div className="stack">
       {text === null ? (
         <>
-          {crowded && (
-            <div className="note stack" style={{ gap: 8 }}>
-              <div>
-                <b>You have {open.length} courses open.</b> The Rule asks for stability: stay with what you began. Finish one or pause one before starting another. A paused course is kept whole and can be reopened.
-              </div>
-              {open.map((c) => (
-                <div key={c.slug} className="row" style={{ gap: 8 }}>
-                  <i style={{ width: 10, height: 10, borderRadius: 5, background: c.color, flex: "none" }} />
-                  <span className="grow" style={{ minWidth: 0 }}>
-                    <b>{c.name}</b>
-                    <span className="lbl" style={{ display: "block" }}>{c.done} of {c.total} lessons passed · {c.modules} modules</span>
-                  </span>
-                  <PauseButton slug={c.slug} name={c.name} />
-                </div>
-              ))}
-              <label className="row lbl" style={{ gap: 8, cursor: "pointer" }}>
-                <input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} />
-                <span>I have weighed it. Draft another course anyway.</span>
-              </label>
-            </div>
-          )}
           <label className="field">
             <span className="lbl">What do you want to learn?</span>
             <textarea className="textarea" style={{ minHeight: 84 }} name="course-request" rows={3} autoComplete="off" spellCheck data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="e.g. Byzantine history from Constantine to 1453, mostly how the state survived so long" maxLength={2000} />
@@ -111,7 +79,11 @@ export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: 
             </div>
           </div>
           <p className="lbl" style={{ margin: 0 }}>Compass builds the syllabus on what you named first and chooses the rest. Bethel keeps no books: get hold of the ones on the reading list yourself. When it writes lessons, Claude looks up old, public-domain books in free online libraries so its quotes are word for word.</p>
-          <button className="btn" disabled={busy || request.trim().length < 2 || (crowded && !anyway)} onClick={draft}>Draw up the syllabus</button>
+          {hasKey ? (
+            <button className="btn" disabled={busy || request.trim().length < 2} onClick={draft}>Draw up the syllabus</button>
+          ) : (
+            <NeedsAgent />
+          )}
         </>
       ) : (
         <>

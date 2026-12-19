@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play, setSound, soundOn } from "@/lib/client/sound";
+import { agentChanged } from "./Agent";
 
 export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean; hint?: string | null; fromEnv?: boolean; onDone?: () => void }) {
   const router = useRouter();
@@ -20,6 +21,7 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
       setKey("");
       play("correct");
       onDone?.();
+      agentChanged();
       router.refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -42,7 +44,8 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
             onClick={async () => {
               await api("/api/settings/key", "DELETE");
               setOk(null);
-              router.refresh();
+              agentChanged();
+      router.refresh();
             }}
           >
             Remove key
@@ -65,32 +68,6 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
         <button className="btn" style={{ width: "auto", padding: "0 18px" }} disabled={busy || key.trim().length < 20} onClick={test}>{busy ? "Testing…" : "Connect"}</button>
       </div>
       {err && <div className="note err">{err}</div>}
-    </div>
-  );
-}
-
-export function ModelPick({ models, value }: { models: { id: string; label: string; note: string }[]; value: string }) {
-  const [v, setV] = useState(value);
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      {models.map((m) => (
-        <button
-          key={m.id}
-          className={`sess ${v === m.id ? "today" : ""}`}
-          style={{ textAlign: "left", cursor: "pointer", font: "inherit" }}
-          onClick={async () => {
-            setV(m.id);
-            play("tap");
-            await api("/api/settings", "POST", { model: m.id });
-          }}
-        >
-          <i style={{ background: v === m.id ? "var(--blue)" : "var(--line)" }} />
-          <div className="grow">
-            <b>{m.label}</b>
-            <div className="lbl">{m.note}</div>
-          </div>
-        </button>
-      ))}
     </div>
   );
 }
@@ -167,7 +144,8 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { pro
     setP(next);
     play("tap");
     await api("/api/settings", "POST", { provider: next });
-    router.refresh();
+    agentChanged();
+      router.refresh();
   }
 
   // Open Claude Code's sign-in in the browser, then watch for it to finish.
@@ -181,7 +159,8 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { pro
       if (r?.cli.loggedIn) {
         setS(r.cli);
         play("correct");
-        router.refresh();
+        agentChanged();
+      router.refresh();
         break;
       }
     }
@@ -195,7 +174,7 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { pro
         <button className={p === "cli" ? "on" : ""} onClick={() => pick("cli")}>Claude Code on this computer</button>
       </div>
       {p === "api" ? (
-        <ClaudeSetup status={apiStatus} hint={hint} fromEnv={fromEnv} onDone={() => router.refresh()} />
+        <ClaudeSetup status={apiStatus} hint={hint} fromEnv={fromEnv} onDone={() => { agentChanged(); router.refresh(); }} />
       ) : s.loggedIn ? (
         <div className="note" style={{ borderColor: "#9ed9b5", background: "var(--green-soft)" }}>
           <b style={{ color: "var(--green)" }}>Claude Code is connected.</b> Courses, exercises and the Examiner run on your Claude plan{s.account ? ` (${s.account})` : ""}. No API key needed.
@@ -218,27 +197,14 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { pro
               const r = await api<{ cli: CliState }>("/api/settings/claude", "GET");
               setS(r.cli);
               play(r.cli.loggedIn ? "correct" : "notyet");
-              if (r.cli.loggedIn) router.refresh();
+              if (r.cli.loggedIn) agentChanged();
+      router.refresh();
             }}
           >
             Check again
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-/** Drop-in Claude setup for any screen that needs Claude: loads its own status, and refreshes the page once ready. */
-export function ClaudeGate({ why }: { why: string }) {
-  const [props, setProps] = useState<React.ComponentProps<typeof ClaudeConnect> | null>(null);
-  useEffect(() => {
-    api<React.ComponentProps<typeof ClaudeConnect>>("/api/settings/claude", "GET").then(setProps).catch(() => {});
-  }, []);
-  return (
-    <div className="stack">
-      <p className="lbl" style={{ margin: 0 }}>{why}</p>
-      {props ? <ClaudeConnect {...props} /> : <span className="typing"><i /><i /><i /></span>}
     </div>
   );
 }

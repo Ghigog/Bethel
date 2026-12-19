@@ -873,3 +873,24 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .map-sheet .map-grab { touch-action: none; }
 .map-tools { display: flex; gap: 10px; }
 @media (max-width: 760px) { .board-main { flex-direction: column; } .guide { width: auto; flex: none; max-height: 45%; border-left: 0; border-top: 2px solid var(--line); } .map-note { max-width: 70%; } }
+
+/* ---------- no agent connected: red ! over Settings ---------- */
+.dk b, .round-btn { position: relative; }
+.agent-badge {
+  position: absolute; top: -5px; right: -6px; z-index: 2;
+  width: 18px; height: 18px; border-radius: 9px; border: 2px solid var(--surface);
+  background: linear-gradient(180deg, #ff7b6b, #e0392b); color: #fff;
+  font: 800 11px/14px var(--font); font-style: normal; text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); pointer-events: none;
+}
+.agent-badge.shake { animation: badge-shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes badge-shake {
+  10%, 90% { transform: translateX(-1px) rotate(-6deg); }
+  20%, 80% { transform: translateX(3px) rotate(10deg) scale(1.15); }
+  30%, 50%, 70% { transform: translateX(-5px) rotate(-14deg) scale(1.2); }
+  40%, 60% { transform: translateX(5px) rotate(14deg) scale(1.2); }
+}
+@media (prefers-reduced-motion: reduce) { .agent-badge.shake { animation: none; outline: 3px solid rgba(224, 57, 43, 0.35); } }
+.btn.needs-agent { filter: saturate(0.25); opacity: 0.85; }
+.agent-alert { display: flex; gap: 10px; align-items: flex-start; }
+.agent-alert .agent-badge { position: static; flex: none; margin-top: 2px; }

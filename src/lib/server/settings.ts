@@ -5,7 +5,6 @@ export type Settings = {
   weeklyHours: number;
   /** When a study day's session starts, in minutes after midnight. Only shown on the Study calendar; the plan counts days, not hours of the day. */
   studyStart: number;
-  model: string; // "" = same as Claude Code (API mode falls back to Opus)
   provider: "cli" | "api";
   activeCourses: string[]; // course folder names, in rotation order; empty = all
   laidDown: string[]; // paused courses (folder names; the old name is kept so saved settings still load): kept whole, out of the plan, resumable
@@ -13,18 +12,10 @@ export type Settings = {
   onboarded: boolean;
 };
 
-export const MODELS = [
-  { id: "", label: "Same as Claude Code", note: "Whatever model your Claude Code uses." },
-  { id: "claude-opus-5-5", label: "Claude Opus 5.5", note: "The best teacher. Recommended." },
-  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", note: "Quicker and cheaper." },
-  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", note: "Fastest and cheapest. Lighter lessons." },
-];
-
 const DEFAULTS: Settings = {
   studyDays: [1, 3, 6],
   weeklyHours: 4,
   studyStart: 16 * 60,
-  model: "",
   provider: "api",
   activeCourses: [],
   laidDown: [],

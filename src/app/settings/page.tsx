@@ -1,9 +1,10 @@
 import { Room } from "@/components/Room";
 import { Crest } from "@/components/Shell";
-import { Appearance, ClaudeConnect, ModelPick, NameField, SignOut } from "@/components/SettingsPanels";
-import { getSettings, MODELS } from "@/lib/server/settings";
+import { Appearance, ClaudeConnect, NameField, SignOut } from "@/components/SettingsPanels";
+import { getSettings } from "@/lib/server/settings";
 import { connectProps } from "@/lib/server/connect";
 import { authEnabled } from "@/lib/auth";
+import { claudeReady } from "@/lib/server/claude";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +25,13 @@ export default function SettingsPage() {
       }
     >
       <Section id="claude" title="Claude">
+        {!claudeReady() && (
+          <div className="note err agent-alert" role="alert">
+            <i className="agent-badge">!</i>
+            <b>No agent is connected</b>
+          </div>
+        )}
         <ClaudeConnect {...connectProps(true)} />
-        <div className="dayhead">Model</div>
-        <ModelPick models={MODELS} value={s.model} />
       </Section>
       <Section id="you" title="You">
         <NameField value={s.name} />
