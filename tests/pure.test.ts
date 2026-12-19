@@ -93,6 +93,13 @@ describe("syllabus", () => {
     expect(s.modules[0].anchor).toContain("Light a fire");
     expect(s.totalHours).toBe(120);
   });
+  it("reads each module's own Apparatus, keeping its detail lines", () => {
+    const text = `> [!info]- Module I: Clay\n> ### Anchor\n> Pinch.\n> ### Apparatus\n> - **Clay**: 2 kg, from a craft shop\n> \t- stoneware keeps best\n> ### References\n> - [ ] *The Potter's Book*\n\n> [!info]- Module II: Wheel\n> ### Anchor\n> Centre.\n`;
+    const s = parseSyllabus(text);
+    expect(s.modules[0].apparatus).toBe("- **Clay**: 2 kg, from a craft shop\n\t- stoneware keeps best");
+    expect(s.modules[0].references).toHaveLength(1);
+    expect(s.modules[1].apparatus).toBe("");
+  });
 });
 
 describe("schedule", () => {
