@@ -2,6 +2,7 @@ import { claudeReady } from "@/lib/server/claude";
 import Link from "next/link";
 import { ModuleBrief } from "@/components/ModuleBrief";
 import { ModulePath } from "@/components/ModulePath";
+import { PianoRows } from "@/components/PianoRows";
 import { notFound } from "next/navigation";
 import { Room, CourseCover } from "@/components/Room";
 import { Shelf } from "../Shelf";
@@ -139,7 +140,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const moduleMenu = (m: Mod) => {
     const intro = moduleIntroduction(m);
     return (
-      <div>
+      <PianoRows>
         {intro?.md && (
           <div className="pad prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(unboxCallouts(intro.md), { assetUrl: assetUrlFor }) }} />
         )}
@@ -161,7 +162,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           );
         })}
         {lectioRow(m)}
-      </div>
+      </PianoRows>
     );
   };
 

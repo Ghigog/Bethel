@@ -23,6 +23,7 @@ export function Shelf({ current }: { current?: string }) {
   const down = new Set(standing.laid.map((c) => c.slug));
   const done = new Set(standing.finished.map((c) => c.slug));
   const writing = new Set(runningUnlocks().map((w) => w.slug));
+  const most = Math.max(1, ...courses.map((c) => c.modules.length));
   return (
     <>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
@@ -33,16 +34,16 @@ export function Shelf({ current }: { current?: string }) {
         <Mascot kind="worm" size={84} />
       </div>
       <nav className="pile" aria-label="Courses">
-        {courses.map((c, i) => {
+        {courses.map((c) => {
           const p = courseProgress(c);
           const pick = c.slug === current;
           const hours = c.totalHours || 100;
-          // books differ a little in thickness and length, like a real pile
+          // a book's length is its number of modules, against the longest course on the shelf; its thickness its hours
           const thick = 50 + Math.min(16, hours / 14);
-          const inset = [0, 10, 4, 14, 6, 12][i % 6];
+          const inset = Math.round((1 - Math.max(1, c.modules.length) / most) * 400) / 10; // up to 40% shorter
           const state = writing.has(c.slug) ? "Writing…" : done.has(c.slug) ? "Finished" : down.has(c.slug) ? "Paused" : `${p.done}/${p.total}`;
           return (
-            <div key={c.slug} className={`shelf-item ${pick ? "pick" : ""} ${down.has(c.slug) ? "paused" : ""}`} style={{ marginRight: inset + 16 }}>
+            <div key={c.slug} className={`shelf-item ${pick ? "pick" : ""} ${down.has(c.slug) ? "paused" : ""}`} style={{ marginRight: `calc(16px + ${inset}%)` }}>
             <Link
               href={`/library/${c.slug}`}
               className="book"
