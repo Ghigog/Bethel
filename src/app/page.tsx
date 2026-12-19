@@ -4,6 +4,7 @@ import { ClaudeGate } from "@/components/SettingsPanels";
 import { Room, CourseCover } from "@/components/Room";
 import { Mascot } from "@/components/Mascot";
 import { SealShelf } from "@/components/SealShelf";
+import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
 import { deskData, sessionHref, sessionVerb } from "@/lib/server/desk";
 import { currentPlan } from "@/lib/server/plan";
@@ -131,12 +132,13 @@ export default function Study() {
                   <i style={{ background: c.color }} />
                   <div className="grow" style={{ minWidth: 0 }}>
                     <b>{c.name}</b>
-                    <div className="bar"><div className="fill gfill" style={{ width: `${Math.max(2, pr.pct)}%` }} /></div>
+                    <div className="bar"><div className="fill" style={{ width: `${Math.max(2, pr.pct)}%`, "--c": c.color } as React.CSSProperties} /></div>
                   </div>
                   <span className="lbl">{pr.modulesDone}/{c.modules.length} modules</span>
                 </Link>
               );
             })}
+            <RedrawButton />
           </section>
         )}
 
