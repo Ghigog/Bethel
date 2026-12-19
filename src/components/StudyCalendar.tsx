@@ -196,7 +196,7 @@ function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; 
         <span className="moon l" aria-hidden="true">☾</span>
         <span className="sun" aria-hidden="true">☀</span>
         <span className="moon r" aria-hidden="true">☾</span>
-        <div className="daybar-win" style={{ left: `${left}%`, width: `${width}%` }}>
+        <div className="daybar-win" style={{ "--mid": `${left + width / 2}%`, "--w": `${width}%` } as React.CSSProperties}>
           <button
             type="button"
             className="daybar-edge l"
