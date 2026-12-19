@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { claudeReady } from "@/lib/server/claude";
 import Link from "next/link";
 import { ModuleBrief } from "@/components/ModuleBrief";
@@ -5,8 +6,8 @@ import { ModulePath } from "@/components/ModulePath";
 import { CourseCover, shade } from "@/components/Room";
 import { ScrollHere } from "@/components/ScrollHere";
 import { UnlockModule } from "@/components/UnlockModule";
-import { getCourse, courseProgress, readFile } from "@/lib/server/vault";
-import { moduleBooks, moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
+import { getCourse, courseProgress, readFile, citedBook } from "@/lib/server/vault";
+import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
 import { courseStanding, OPEN_COURSE_LIMIT, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
 import { currentPlan } from "@/lib/server/plan";
@@ -61,15 +62,14 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
   const proctor = course.syllabusPath ? proctorStatement(parseDoc(readFile(course.syllabusPath)).body) : null;
   const finish = plan.finish[`course:${course.slug}`];
   const cap = capstoneState(course, events);
-  // Lectio: each module's References (the reading that is counted), one title per book, and how many
-  // more books its lessons quote; those are listed in full on the module's reading page
-  const lectio = course.modules
-    .map((m) => {
-      const refs = uniqueBooks(m.references.map((r) => r.text));
-      const more = moduleBooks(m).filter((b) => !refs.some((r) => r.key === b.key)).length;
-      return { m, titles: refs.map((r) => r.title), more };
-    })
-    .filter((x) => x.titles.length || x.more);
+  // the books a module needs: its References (the reading that is counted), one entry per book. A book is read once
+  // every reference to it in the module is read, and set aside when every one is set aside.
+  const booksFor = (m: (typeof course.modules)[number]) =>
+    uniqueBooks(m.references.map((r) => r.text)).map((b) => {
+      const refs = m.references.filter((r) => citedBook(r.text).key === b.key);
+      const state = refs.every((r) => r.state === "read") ? "read" : refs.every((r) => r.state === "aside") ? "aside" : "open";
+      return { ...b, state };
+    });
   const standing = courseStanding();
   const laid = standing.laid.some((c) => c.slug === course.slug);
   const finished = standing.finished.some((c) => c.slug === course.slug);
@@ -96,31 +96,36 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
   ) : null;
   type Mod = (typeof course.modules)[number];
   const moduleHead = (m: Mod, done: boolean, writing: boolean) => (
-    <>
+    <Fragment key="head">
       <span className={`mnum ${done ? "done" : ""}`}>{m.numeral}</span>
       <span className="grow" style={{ minWidth: 0 }}>
         <b style={{ display: "block" }}>{m.title}</b>
         <span className="lbl">{m.subtitle || (m.lessons.length ? `${m.lessons.length} lessons` : "Not yet written")}</span>
       </span>
       {writing ? <span className="pill blue">Being written</span> : m.lessons.length ? <span className="pill">{m.lessons.filter((l) => l.completed).length}/{m.lessons.length}</span> : <span className="pill">Locked</span>}
-    </>
+    </Fragment>
   );
-  // a module's Lectio: its References (the reading that is counted), one title per book, and how many
-  // more books its lessons quote; always open, locked module or not
-  const lectioRow = (m: Mod) => {
-    const x = lectio.find((y) => y.m === m);
-    if (!x) return null;
-    const { titles, more } = x;
+  // the module's books, at the foot of the course sheet while the module is open
+  const bookList = (m: Mod) => {
+    const books = booksFor(m);
+    if (!books.length) return null;
+    const read = books.filter((b) => b.state === "read").length;
     return (
-      <Link href={`/reading/${course.slug}/${m.number}`} className="lrow">
-        <span className="stn" style={{ width: 22, height: 22, fontSize: 11 }}>¶</span>
-        <span className="grow" style={{ minWidth: 0 }}>
-          <b style={{ fontSize: 15 }}>Lectio</b>
-          <span className="lbl" style={{ display: "block" }}>
-            {[titles.join(" · "), more ? `${titles.length ? "and " : ""}${more} more ${more === 1 ? "book" : "books"} quoted in the lessons` : ""].filter(Boolean).join(", ")}
-          </span>
+      <Link key="books" href={`/reading/${course.slug}/${m.number}`} className="sheet-books">
+        <span className="sheet-books-head">
+          <span className="kicker">Books for Module {m.numeral}</span>
+          <span className="sheet-books-count">{read}/{books.length} read</span>
         </span>
-        {m.references.length > 0 && <span className="pill">{m.references.filter((r) => r.state === "read").length}/{m.references.length} read</span>}
+        {books.map((b) => (
+          <span key={b.key} className={`sheet-book ${b.state}`}>
+            <span className="sheet-book-spine" aria-hidden="true" />
+            <span className="grow" style={{ minWidth: 0 }}>
+              <b>{b.title}</b>
+              {b.author && <span className="lbl">{b.author}</span>}
+            </span>
+            <span className="sheet-book-state">{b.state === "read" ? "✓ Read" : b.state === "aside" ? "Set aside" : "To read"}</span>
+          </span>
+        ))}
       </Link>
     );
   };
@@ -132,12 +137,11 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
         <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(m.apparatus) }} />
       </div>
     ) : null;
-  // a written module's menu: its reading first, so it is in view as the menu opens, then its introduction and its lessons
+  // a written module's menu: its introduction, Apparatus and lessons; its books sit at the foot of the sheet
   const moduleMenu = (m: Mod) => {
     const intro = moduleIntroduction(m);
     return (
-      <div>
-        {lectioRow(m)}
+      <div key="body">
         {intro?.md && (
           <div className="pad prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(unboxCallouts(intro.md), { assetUrl: assetUrlFor }) }} />
         )}
@@ -195,7 +199,7 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
           initial={startOpen}
           idle={
             proctor && (
-              <div className="proctor">
+              <div key="proctor" className="proctor">
                 <div className="kicker">The Proctor's Statement</div>
                 <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(proctor) }} />
               </div>
@@ -216,11 +220,12 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
                 trackDone: done,
                 title: `Module ${m.numeral}: ${m.title}`,
                 head: moduleHead(m, done, writing),
+                foot: bookList(m),
                 body:
                   m.lessons.length > 0 && !writing ? (
                     moduleMenu(m)
                   ) : (
-                    <div className="pad stack">
+                    <div key="body" className="pad stack">
                       {(m.anchor || m.challenge) && <ModuleBrief anchor={m.anchor} challenge={m.challenge} />}
                       {apparatus(m)}
                       {m === firstLocked || writing ? (
@@ -228,7 +233,6 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
                       ) : (
                         <p className="lbl" style={{ margin: 0 }}>Opens after Module {firstLocked?.numeral}.</p>
                       )}
-                      {lectio.some((y) => y.m === m) && <div className="lectio-in">{lectioRow(m)}</div>}
                     </div>
                   ),
               };
@@ -241,13 +245,13 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
                     cls: `cap ${cap.state === "passed" ? "done" : cap.state === "ready" ? "now" : ""}`,
                     title: "Capstone",
                     head: (
-                      <>
+                      <Fragment key="head">
                         <span className={`mnum ${cap.state === "passed" ? "done" : ""}`}>★</span>
                         <b className="grow">Capstone</b>
                         <span className={`pill ${cap.state === "passed" ? "gold" : ""}`}>{capLabel}</span>
-                      </>
+                      </Fragment>
                     ),
-                    body: <div className="pad stack">{capBody}</div>,
+                    body: <div key="body" className="pad stack">{capBody}</div>,
                   },
                 ]
               : []),
