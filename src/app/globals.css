@@ -603,8 +603,6 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .tabs button { flex: none; }
 
 /* sound toggle hint */
-.snd-wrap { position: relative; display: inline-flex; }
-.snd-hint { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--blue-ink); background: var(--blue-soft); border: 1px solid var(--blue); border-radius: 999px; padding: 5px 10px; animation: rise 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both; pointer-events: none; }
 .round-btn.nudge { animation: nudge 0.5s ease-in-out 2; border-color: var(--blue); color: var(--blue); }
 @keyframes nudge { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .round-btn.nudge { animation: none; } }

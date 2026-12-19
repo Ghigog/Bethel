@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { play, setSound, soundOn } from "@/lib/client/sound";
+import { play } from "@/lib/client/sound";
 import { AgentBadge } from "./Agent";
 
 const FOCUS = /^\/(lesson|viva)\//;
@@ -42,15 +42,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", h);
   }, [router, focus]);
 
-  if (bare)
-    return (
-      <>
-        <div className="corner">
-          <SoundToggle />
-        </div>
-        {children}
-      </>
-    );
+  if (bare) return <>{children}</>;
 
   return (
     <div className={`app ${focus ? "focus" : ""}`}>
@@ -60,7 +52,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </Link>
         )}
-        <SoundToggle />
       </div>
 
       {/* the one way out of the Study page besides the shelf: Settings, in the bottom right corner */}
@@ -137,48 +128,5 @@ export function Crest({ size = 52 }: { size?: number }) {
       <circle cx="50" cy="40" r="2.6" fill="#F2C94C" />
       <path d="M10 14q8-6 22-6" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" opacity=".55" />
     </svg>
-  );
-}
-
-/** Speaker button. Pulses with a small hint when something tries to make a sound while sound is off. */
-export function SoundToggle() {
-  const [snd, setSnd] = useState(false);
-  const [hint, setHint] = useState(false);
-  useEffect(() => {
-    setSnd(soundOn());
-    const sync = () => setSnd(soundOn());
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const nudge = () => {
-      if (soundOn()) return;
-      setHint(true);
-      clearTimeout(t);
-      t = setTimeout(() => setHint(false), 2600);
-    };
-    window.addEventListener("gu-sound", sync);
-    window.addEventListener("gu-sound-hint", nudge);
-    return () => {
-      window.removeEventListener("gu-sound", sync);
-      window.removeEventListener("gu-sound-hint", nudge);
-      clearTimeout(t);
-    };
-  }, []);
-  const toggle = () => {
-    const on = !snd;
-    setSound(on);
-    setSnd(on);
-    setHint(false);
-    if (on) play("desk");
-    window.dispatchEvent(new Event("gu-sound"));
-  };
-  return (
-    <span className="snd-wrap">
-      {hint && <span className="snd-hint" role="status">Sound is off. Tap to turn it on.</span>}
-      <button type="button" className={`round-btn ${snd ? "on" : ""} ${hint ? "nudge" : ""}`} onClick={toggle} aria-pressed={snd} aria-label={snd ? "Sound on" : "Sound off"}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 9h4l5-4v14l-5-4H4z" />
-          {snd ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l4 6M21 9l-4 6" />}
-        </svg>
-      </button>
-    </span>
   );
 }
