@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { Room, CourseCover } from "@/components/Room";
 import { Shelf } from "../Shelf";
 import { UnlockModule } from "@/components/UnlockModule";
-import { readingSummary, getCourse, courseProgress, readFile } from "@/lib/server/vault";
+import { getCourse, courseProgress, readFile } from "@/lib/server/vault";
 import { moduleBooks, moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
 import { courseStanding, OPEN_COURSE_LIMIT, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
@@ -28,6 +28,20 @@ const STAGE: Record<Stage, { label: string; cls: string }> = {
   done: { label: "Passed", cls: "gold" },
 };
 
+/** The body of the syllabus's `> [!quote] The Proctor's Statement` callout, as Markdown. */
+function proctorStatement(md: string): string | null {
+  const lines = md.split("\n");
+  const at = lines.findIndex((l) => /^>\s*\[!quote\][-+]?\s*The Proctor.s Statement/i.test(l));
+  if (at < 0) return null;
+  const body: string[] = [];
+  for (const l of lines.slice(at + 1)) {
+    if (!l.startsWith(">")) break;
+    body.push(l.replace(/^>\s?/, ""));
+  }
+  const text = body.join("\n").trim();
+  return text || null;
+}
+
 export default async function CoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ unlock?: string }> }) {
   const { slug } = await params;
   const { unlock } = await searchParams;
@@ -46,10 +60,10 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   // a module still being written counts as locked, so the next one doesn't offer to start alongside it
   const firstLocked = course.modules.find((m) => !m.lessons.length || getJob(unlockKey(course.slug, m.number))?.status === "running");
   const want = Number(unlock) || null;
-  const syllabus = course.syllabusPath ? renderMarkdown(parseDoc(readFile(course.syllabusPath)).body, { assetUrl: assetUrlFor }) : null;
+  // the syllabus itself is the brief Claude wrote the course from; of it the page shows only the Proctor's Statement
+  const proctor = course.syllabusPath ? proctorStatement(parseDoc(readFile(course.syllabusPath)).body) : null;
   const finish = plan.finish[`course:${course.slug}`];
   const cap = capstoneState(course, events);
-  const reading = readingSummary(course);
   // Lectio: each module's References (the reading that is counted), one title per book, and how many
   // more books its lessons quote; those are listed in full on the module's reading page
   const lectio = course.modules
@@ -94,6 +108,25 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       {writing ? <span className="pill blue">Being written</span> : m.lessons.length ? <span className="pill">{m.lessons.filter((l) => l.completed).length}/{m.lessons.length}</span> : <span className="pill">Locked</span>}
     </>
   );
+  // a module's Lectio: its References (the reading that is counted), one title per book, and how many
+  // more books its lessons quote; always open, locked module or not
+  const lectioRow = (m: Mod) => {
+    const x = lectio.find((y) => y.m === m);
+    if (!x) return null;
+    const { titles, more } = x;
+    return (
+      <Link href={`/reading/${course.slug}/${m.number}`} className="lrow">
+        <span className="stn" style={{ width: 22, height: 22, fontSize: 11 }}>¶</span>
+        <span className="grow" style={{ minWidth: 0 }}>
+          <b style={{ fontSize: 15 }}>Lectio</b>
+          <span className="lbl" style={{ display: "block" }}>
+            {[titles.join(" · "), more ? `${titles.length ? "and " : ""}${more} more ${more === 1 ? "book" : "books"} quoted in the lessons` : ""].filter(Boolean).join(", ")}
+          </span>
+        </span>
+        {m.references.length > 0 && <span className="pill">{m.references.filter((r) => r.state === "read").length}/{m.references.length} read</span>}
+      </Link>
+    );
+  };
   // a written module's menu: its introduction, its lessons and its reading (in its chip and under the progress bar)
   const moduleMenu = (m: Mod) => {
     const intro = moduleIntroduction(m);
@@ -118,16 +151,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
             </Link>
           );
         })}
-        {m.references.length > 0 && (
-          <Link href={`/reading/${course.slug}/${m.number}`} className="lrow">
-            <span className="stn" style={{ width: 22, height: 22, fontSize: 11 }}>¶</span>
-            <span className="grow" style={{ minWidth: 0 }}>
-              <b style={{ fontSize: 15 }}>Reading</b>
-              <span className="lbl" style={{ display: "block" }}>{m.references.filter((r) => r.state === "read").length} of {m.references.length} references read</span>
-            </span>
-            <span className="pill">Lectio</span>
-          </Link>
-        )}
+        {lectioRow(m)}
       </div>
     );
   };
@@ -191,6 +215,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                       ) : (
                         <p className="lbl" style={{ margin: 0 }}>Opens after Module {firstLocked?.numeral}.</p>
                       )}
+                      {lectio.some((y) => y.m === m) && <div className="lectio-in">{lectioRow(m)}</div>}
                     </div>
                   ),
               };
@@ -216,40 +241,12 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           ]}
         />
       </div>
-      <div className="stack">
-        {lectio.length > 0 && (
-          <div className="panel pad stack enter" id="lectio" style={{ gap: 4 }}>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <div className="kicker">Lectio</div>
-              {reading.total > 0 && <span className="pill">{reading.read} of {reading.total} read</span>}
-            </div>
-            <p className="lbl" style={{ margin: 0 }}>Each module's reading, always open. Read ahead, or come back to it at any time.</p>
-            {lectio.map(({ m, titles, more }) => (
-              <Link key={m.number} href={`/reading/${course.slug}/${m.number}`} className="lrow">
-                <span className="stn" style={{ width: 22, height: 22, fontSize: 11 }}>{m.numeral}</span>
-                <span className="grow" style={{ minWidth: 0 }}>
-                  <b style={{ fontSize: 15 }}>{m.title}</b>
-                  <span className="lbl" style={{ display: "block" }}>
-                    {[titles.join(" · "), more ? `${titles.length ? "and " : ""}${more} more ${more === 1 ? "book" : "books"} quoted in the lessons` : ""].filter(Boolean).join(", ")}
-                  </span>
-                </span>
-                {m.references.length > 0 && <span className="pill">{m.references.filter((r) => r.state === "read").length}/{m.references.length}</span>}
-              </Link>
-            ))}
-            {reading.total > 0 && <div className="lbl">{reading.through.length ? `Read through: ${reading.through.join(", ")}.` : "No book read through yet. A book is read through when every reference to it in the course is read."}</div>}
-          </div>
-        )}
-
-        {syllabus && (
-          <details className="module">
-            <summary>
-              <span className="mnum">§</span>
-              <b className="grow">The Grand Syllabus</b>
-            </summary>
-            <div className="pad prose" dangerouslySetInnerHTML={{ __html: syllabus }} />
-          </details>
-        )}
-      </div>
+      {proctor && (
+        <div className="proctor enter">
+          <div className="kicker">The Proctor's Statement</div>
+          <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(proctor) }} />
+        </div>
+      )}
     </Room>
   );
 }
