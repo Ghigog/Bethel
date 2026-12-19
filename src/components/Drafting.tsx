@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { courseHref } from "@/lib/links";
 import { useMemo, useState } from "react";
 import { api, streamPost } from "@/lib/client/api";
 import { renderMarkdown } from "@/lib/markdown";
@@ -54,7 +55,7 @@ export function Drafting({ depths, weeklyHours, hasKey }: { depths: Depths; week
           </div>
         ))}
         {made.modules[0] && <UnlockModule slug={made.slug} module={made.modules[0].number} numeral={made.modules[0].numeral} hasKey />}
-        <Link href={`/library/${made.slug}`} className="btn alt">Open in the Library</Link>
+        <Link href={courseHref(made.slug)} className="btn alt">Open the course</Link>
       </div>
     );
 

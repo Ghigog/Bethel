@@ -5,10 +5,12 @@ import { Mascot } from "@/components/Mascot";
 import { SealShelf } from "@/components/SealShelf";
 import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
+import { Shelf } from "@/components/Shelf";
+import { CoursePanel } from "@/components/CoursePanel";
 import { deskData, sessionHref, sessionVerb } from "@/lib/server/desk";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
-import { getCourse, listCourses, courseProgress } from "@/lib/server/vault";
+import { getCourse, listCourses } from "@/lib/server/vault";
 import { addDays, DAY_SHORT, parseYmd, weekday } from "@/lib/dates";
 import { SEALS } from "@/lib/game";
 import type { Session, Rest } from "@/lib/schedule";
@@ -17,9 +19,11 @@ export const dynamic = "force-dynamic";
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
-/** The Study: this week's sessions, your standing, your seals and the calendar on the status screen;
-    the greeting and your courses on the touch screen. On desktop this week moves across to sit above the courses. */
-export default function Study() {
+/** The Study, the app's one main page: your standing, your seals and the shelf of courses on the status screen;
+    the greeting, this week and the calendar on the touch screen. A book picked from the shelf (`?course=`) opens
+    over the calendar. On desktop this week moves across to sit above the calendar. */
+export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string }> }) {
+  const q = await searchParams;
   const d = deskData();
   if (!d.settings.onboarded && d.courseCount === 0) redirect("/welcome");
   const s = d.settings;
@@ -43,6 +47,7 @@ export default function Study() {
   const cards = weekCards(today, s.studyDays);
   const thisWeek = cards.length ? <WeekCards cards={cards} today={today} /> : null;
   const year = parseYmd(today).getFullYear();
+  const open = q.course ? getCourse(q.course) : null;
 
   return (
     <Room
@@ -84,16 +89,7 @@ export default function Study() {
 
           <SealShelf seals={SEALS} earned={p.seals} />
 
-          <StudyCalendar
-            day={d.day}
-            weekday={d.weekday}
-            month={d.month}
-            year={year}
-            week={week}
-            studyDays={s.studyDays}
-            weeklyHours={s.weeklyHours}
-            studyStart={s.studyStart}
-          />
+          <Shelf current={open?.slug} />
         </>
       }
     >
@@ -113,31 +109,29 @@ export default function Study() {
           </section>
         )}
 
-        {!d.next && (
+        {!d.next && !open && (
           <div className="panel pad stack enter">
             <div className="title-l">{d.courseCount ? "Every lesson is done." : "Every university starts with one course."}</div>
-            <p className="lbl">{d.courseCount ? "Unlock the next module from the Library, or draft a new course." : "Name a subject at the Drafting Table and Compass will draw up the course and its reading list."}</p>
-            <Link href={d.courseCount ? "/library" : "/new"} className="btn">{d.courseCount ? "Open the Library" : "Found your first course"}</Link>
+            <p className="lbl">{d.courseCount ? "Pick a course from your shelf to unlock its next module, or draft a new one." : "Name a subject at the Drafting Table and Compass will draw up the course and its reading list."}</p>
+            {!d.courseCount && <Link href="/new" className="btn">Found your first course</Link>}
           </div>
         )}
 
-        {courses.length > 0 && (
-          <section className="stack enter" aria-label="Courses">
-            <div className="dayhead">Courses</div>
-            {courses.map((c) => {
-              const pr = courseProgress(c);
-              return (
-                <Link key={c.slug} href={`/library/${c.slug}`} className="sess course-row">
-                  <i style={{ background: c.color }} />
-                  <div className="grow" style={{ minWidth: 0 }}>
-                    <b>{c.name}</b>
-                    <div className="bar"><div className="fill" style={{ width: `${Math.max(2, pr.pct)}%`, "--c": c.color } as React.CSSProperties} /></div>
-                  </div>
-                  <span className="lbl">{pr.modulesDone}/{c.modules.length} modules</span>
-                </Link>
-              );
-            })}
-            <RedrawButton />
+        {open ? (
+          <CoursePanel key={open.slug} slug={open.slug} unlock={q.unlock} />
+        ) : (
+          <section className="stack enter cal-spot" aria-label="Calendar">
+            <StudyCalendar
+              day={d.day}
+              weekday={d.weekday}
+              month={d.month}
+              year={year}
+              week={week}
+              studyDays={s.studyDays}
+              weeklyHours={s.weeklyHours}
+              studyStart={s.studyStart}
+            />
+            {courses.length > 0 && <RedrawButton />}
           </section>
         )}
       </div>

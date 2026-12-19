@@ -1,6 +1,7 @@
 import { claudeReady } from "@/lib/server/claude";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { courseHref } from "@/lib/links";
 import { VivaHall } from "@/components/VivaHall";
 import { Room } from "@/components/Room";
 import { getCourse, readFile } from "@/lib/server/vault";
@@ -30,7 +31,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
       <Room name="The Examination Hall" doodles="viva" top={<><div className="kicker">{course.name} · Capstone</div><div className="title-l" style={{ fontSize: 20 }}>{course.capstoneTitle}</div></>}>
         <div className="note">The Capstone Defence opens when every module is finished. The course is complete only once the Capstone is defended.</div>
         <article className="prose" dangerouslySetInnerHTML={{ __html: brief }} />
-        <Link className="btn alt" href={`/library/${course.slug}`}>Back to the course</Link>
+        <Link className="btn alt" href={courseHref(course.slug)}>Back to the course</Link>
       </Room>
     );
 
@@ -42,7 +43,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
       open={open ? (publicState(open) as unknown as VivaView) : null}
       past={past}
       hasKey={claudeReady()}
-      capstone={{ brief, back: `/library/${course.slug}` }}
+      capstone={{ brief, back: courseHref(course.slug) }}
     />
   );
 }
