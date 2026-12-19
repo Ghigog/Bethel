@@ -6,6 +6,7 @@ import { listCourses, courseProgress } from "@/lib/server/vault";
 import { courseStanding, OPEN_COURSE_LIMIT, orderedCourses } from "@/lib/server/plan";
 import { runningUnlocks } from "@/lib/server/jobs";
 import { ShelfPause } from "@/components/Pause";
+import { PianoRows } from "@/components/PianoRows";
 
 /** The shelf: every course as a book lying flat, spine out, with its symbol,
     its name and how far through it you are. The open book sticks out. */
@@ -33,7 +34,7 @@ export function Shelf({ current }: { current?: string }) {
         </div>
         <Mascot kind="worm" size={84} />
       </div>
-      <nav className="pile" aria-label="Courses">
+      <PianoRows as="nav" rows=".book" className="pile" aria-label="Courses">
         {courses.map((c) => {
           const p = courseProgress(c);
           const pick = c.slug === current;
@@ -66,7 +67,7 @@ export function Shelf({ current }: { current?: string }) {
         })}
         <Link href="/new" className="book ghost" title="Draft a new course">+ New course</Link>
         <span className="pile-base" aria-hidden="true" />
-      </nav>
+      </PianoRows>
       {standing.open.length > OPEN_COURSE_LIMIT && (
         <div className="note" style={{ fontSize: 13 }}>
           <b>{standing.open.length} courses are open.</b> The plan shares your hours between all of them. Stability asks for {OPEN_COURSE_LIMIT} at a time: you can pause one and reopen it later, with nothing lost. Hover a course and click its book to pause it.
