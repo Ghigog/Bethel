@@ -63,6 +63,12 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const laid = standing.laid.some((c) => c.slug === course.slug);
   const finished = standing.finished.some((c) => c.slug === course.slug);
 
+  // the bar opens on a module only when it needs watching: one asked to unlock, or one being written or whose writing stopped
+  const startMod = course.modules.find((m) => {
+    const st = getJob(unlockKey(course.slug, m.number))?.status;
+    return want === m.number || st === "running" || (st && st !== "done" && !m.lessons.length);
+  });
+  const startOpen = startMod ? `m${startMod.number}` : null;
   const capLabel = cap.state === "passed" ? cap.verdict || "Defended" : cap.state === "ready" ? (cap.attempts ? "Back to the bench" : "Ready to defend") : "Locked";
   const capBody = course.capstone ? (
     <>
@@ -158,11 +164,15 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       })()}
       <div className="panel timeline enter">
         <ModulePath
+          initial={startOpen}
           stops={[
             ...course.modules.map((m, i) => {
               const done = m.lessons.length > 0 && m.lessons.every((l) => l.completed);
               const now = !done && (m.lessons.length > 0 ? m.lessons.some((l) => !l.completed) : m === firstLocked) && !course.modules.slice(0, i).some((x) => x.lessons.some((l) => !l.completed));
-              const writing = getJob(unlockKey(course.slug, m.number))?.status === "running";
+              const job = getJob(unlockKey(course.slug, m.number));
+              const writing = job?.status === "running";
+              // a finished job only matters while the module still has no lessons (it failed or stopped)
+              const shown = writing || (job && job.status !== "done" && !m.lessons.length) ? job : null;
               return {
                 key: `m${m.number}`,
                 label: m.numeral,
@@ -176,9 +186,11 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                   ) : (
                     <div className="pad stack">
                       {(m.anchor || m.challenge) && <ModuleBrief anchor={m.anchor} challenge={m.challenge} />}
-                      <a className="lbl" href={`#module-${m.number}`} style={{ margin: 0 }}>
-                        {writing ? "Being written now. Follow it below." : m === firstLocked ? `Unlock Module ${m.numeral} below.` : `Opens after Module ${firstLocked?.numeral}.`}
-                      </a>
+                      {m === firstLocked || writing ? (
+                        <UnlockModule slug={course.slug} module={m.number} numeral={m.numeral} hasKey={hasKey} auto={want === m.number} job={shown} />
+                      ) : (
+                        <p className="lbl" style={{ margin: 0 }}>Opens after Module {firstLocked?.numeral}.</p>
+                      )}
                     </div>
                   ),
               };
@@ -204,33 +216,6 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           ]}
         />
       </div>
-      <div className="stack modules">
-        {course.modules.map((m, i) => {
-          const done = m.lessons.length > 0 && m.lessons.every((l) => l.completed);
-          const job = getJob(unlockKey(course.slug, m.number));
-          const writing = job?.status === "running";
-          // a finished job only matters while the module still has no lessons (it failed or stopped)
-          const shown = writing || (job && job.status !== "done" && !m.lessons.length) ? job : null;
-          const open = want === m.number || writing || !!shown || (!want && m.lessons.some((l) => !l.completed));
-          return (
-            <details key={m.number} id={`module-${m.number}`} className="module enter" open={open} style={{ "--sd": `${0.04 * i}s` } as React.CSSProperties}>
-              <summary>{moduleHead(m, done, writing)}</summary>
-              {m.lessons.length > 0 && !writing ? (
-                moduleMenu(m)
-              ) : (
-                <div className="pad stack">
-                  {(m.anchor || m.challenge) && <ModuleBrief anchor={m.anchor} challenge={m.challenge} />}
-                  {m === firstLocked || writing ? (
-                    <UnlockModule slug={course.slug} module={m.number} numeral={m.numeral} hasKey={hasKey} auto={want === m.number} job={shown} />
-                  ) : (
-                    <p className="lbl" style={{ margin: 0 }}>Opens after Module {firstLocked?.numeral}.</p>
-                  )}
-                </div>
-              )}
-            </details>
-          );
-        })}
-      </div>
       <div className="stack">
         {lectio.length > 0 && (
           <div className="panel pad stack enter" id="lectio" style={{ gap: 4 }}>
@@ -252,16 +237,6 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
               </Link>
             ))}
             {reading.total > 0 && <div className="lbl">{reading.through.length ? `Read through: ${reading.through.join(", ")}.` : "No book read through yet. A book is read through when every reference to it in the course is read."}</div>}
-          </div>
-        )}
-
-        {course.capstone && (
-          <div className="panel pad stack enter" id="capstone">
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <div className="kicker">Capstone</div>
-              <span className={`pill ${cap.state === "passed" ? "gold" : ""}`}>{capLabel}</span>
-            </div>
-            {capBody}
           </div>
         )}
 
