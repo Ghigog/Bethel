@@ -28,7 +28,7 @@ export default function SettingsPage() {
         {!claudeReady() && (
           <div className="note err agent-alert" role="alert">
             <i className="agent-badge">!</i>
-            <span><b>No agent is connected.</b> Bethel needs one to draft courses, write lessons and exercises, and sit the Viva Voce. Connect Claude below. Reading and your progress work without it.</span>
+            <b>No agent is connected</b>
           </div>
         )}
         <ClaudeConnect {...connectProps(true)} />
