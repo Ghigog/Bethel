@@ -4,6 +4,7 @@ import { ClaudeGate } from "@/components/SettingsPanels";
 import { Room, CourseCover } from "@/components/Room";
 import { Mascot } from "@/components/Mascot";
 import { SealShelf } from "@/components/SealShelf";
+import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
 import { deskData, sessionHref, sessionVerb } from "@/lib/server/desk";
 import { currentPlan } from "@/lib/server/plan";
@@ -137,6 +138,7 @@ export default function Study() {
                 </Link>
               );
             })}
+            <RedrawButton />
           </section>
         )}
 
