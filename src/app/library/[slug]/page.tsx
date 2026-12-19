@@ -127,6 +127,14 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       </Link>
     );
   };
+  // what to get hold of for the module, from its syllabus callout
+  const apparatus = (m: Mod) =>
+    m.apparatus ? (
+      <div className="apparatus">
+        <div className="kicker">Apparatus</div>
+        <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(m.apparatus) }} />
+      </div>
+    ) : null;
   // a written module's menu: its introduction, its lessons and its reading (in its chip and under the progress bar)
   const moduleMenu = (m: Mod) => {
     const intro = moduleIntroduction(m);
@@ -135,6 +143,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
         {intro?.md && (
           <div className="pad prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(unboxCallouts(intro.md), { assetUrl: assetUrlFor }) }} />
         )}
+        {m.apparatus && <div className="pad">{apparatus(m)}</div>}
         {m.lessons.map((l) => {
           const st = lessonStage(l, events);
           return (
@@ -210,6 +219,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                   ) : (
                     <div className="pad stack">
                       {(m.anchor || m.challenge) && <ModuleBrief anchor={m.anchor} challenge={m.challenge} />}
+                      {apparatus(m)}
                       {m === firstLocked || writing ? (
                         <UnlockModule slug={course.slug} module={m.number} numeral={m.numeral} hasKey={hasKey} auto={want === m.number} job={shown} />
                       ) : (
