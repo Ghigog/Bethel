@@ -123,7 +123,7 @@ body {
 .dk {
   border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
   font: 700 10px var(--font); color: var(--mut); cursor: pointer; position: relative; overflow: hidden;
-  border-radius: 16px; padding: 6px 0;
+  border-radius: 16px; padding: 8px 0 6px;
 }
 .dk b {
   width: 40px; height: 40px; border-radius: 20px; border: 1px solid var(--alt-edge);
@@ -132,7 +132,7 @@ body {
   display: flex; align-items: center; justify-content: center; transition: transform 0.2s;
 }
 .dk.on { color: var(--blue); }
-.dk.on b { border-color: #7fd3f7; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 0 #9acfe6, 0 0 0 4px var(--blue-ring); transform: translateY(-3px); }
+.dk.on b { border-color: #7fd3f7; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 4px var(--blue-ring); }
 
 .rail { display: none; }
 
@@ -187,19 +187,14 @@ body {
   .top { width: clamp(340px, 34vw, 440px); padding: calc(var(--safe-top) + 34px) 26px 26px; position: sticky; top: 0; height: 100dvh; overflow-y: auto; gap: 14px; }
   .top { scrollbar-width: none; }
   .top::-webkit-scrollbar { display: none; }
-  /* the divider is the status screen's scroller, after Mac OS X 10.0: a white glass groove, a pale Aqua pill, arrows at the foot */
-  .hinge { width: 16px; height: auto; border: 0; border-left: 1px solid #c4c4c4; border-right: 1px solid #c4c4c4; position: sticky; top: 0; height: 100dvh; cursor: default;
-    background: linear-gradient(90deg, #d2d2d2, #e9e9e9 22%, #fbfbfb 55%, #eeeeee 82%, #d6d6d6); box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.08); }
-  .aqua-thumb { position: absolute; left: 1px; right: 1px; border-radius: 8px; cursor: grab; border: 1px solid #5b86bd;
-    background: linear-gradient(90deg, #6f9fd8 0%, #9ccbf6 20%, #bfe1ff 42%, #a9d5fb 58%, #8bbff0 78%, #6496d2 100%);
-    box-shadow: inset 0 0 3px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(40, 70, 110, 0.25); }
-  .aqua-thumb::before { content: ""; position: absolute; left: 2px; right: 2px; top: 2px; height: 10px; border-radius: 6px 6px 8px 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
-  .aqua-thumb::after { content: ""; position: absolute; left: 50%; top: 12px; bottom: 8px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(255, 255, 255, 0.45); }
+  /* the divider is the status screen's scroller: the app's bar, standing up */
+  .hinge { width: 16px; height: auto; border: 0; border-left: 1px solid var(--hinge-c); border-right: 1px solid var(--alt-edge); position: sticky; top: 0; height: 100dvh; cursor: default;
+    background: linear-gradient(90deg, var(--hinge-a), var(--hinge-b) 45%, var(--hinge-c)); }
+  .hinge::before { content: ""; position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--alt-d), var(--line-2) 60%, var(--alt-b)); border: 1px solid var(--line); box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.12); }
+  .hinge .aqua-thumb { position: absolute; left: 4px; right: 4px; cursor: grab; z-index: 1;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 82%, #000)); }
+  .aqua-thumb::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 1px; width: 40%; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15)); }
   .aqua-thumb:active { cursor: grabbing; filter: brightness(0.96); }
-  .aqua-arrows { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; border-top: 1px solid #c4c4c4; }
-  .aqua-arrows button { height: 16px; border: 0; padding: 0; background: linear-gradient(90deg, #e2e2e2, #f9f9f9 55%, #e4e4e4); color: #6e6e6e; font-size: 7px; line-height: 16px; cursor: pointer; }
-  .aqua-arrows button + button { border-top: 1px solid #cfcfcf; }
-  .aqua-arrows button:active { background: linear-gradient(90deg, #c9c9c9, #e4e4e4 55%, #cbcbcb); }
   [data-theme="dark"] .hinge { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px), linear-gradient(90deg, #1b2127, #2a3239 50%, #1b2127); border-color: #10151a; }
   .bot { padding: 34px clamp(24px, 4vw, 64px) 48px; gap: 14px; }
   .bot > .wide-col { max-width: 760px; width: 100%; margin: 0 auto; }
@@ -279,11 +274,17 @@ p { margin: 0; }
 .note.err { border-color: #f0b4a8; background: #fff4f1; color: #9a3b26; }
 [data-theme="dark"] .note.err { background: #3a221d; color: #f3b5a5; border-color: #5c3027; }
 
-.bar { height: 12px; border-radius: 6px; background: var(--line-2); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12); overflow: hidden; display: flex; }
-.fill { background: linear-gradient(180deg, #7fd6f7, #2fa9de 55%, #1f95ca); width: 0; transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; overflow: hidden; }
-.fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent) no-repeat; background-size: 60px 100%; animation: barshine 2.4s linear infinite; }
+/* one bar for the whole app: a sunken pill groove, and a glossy pill that fills it in --c (blue unless a course gives its own colour).
+   The divider's scroller uses the same groove and pill, standing up. */
+.bar { height: 10px; border-radius: 999px; background: linear-gradient(180deg, var(--alt-d), var(--line-2) 60%, var(--alt-b)); border: 1px solid var(--line); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12); overflow: hidden; display: flex; padding: 1px; }
+.fill, .aqua-thumb { --c: var(--blue); border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 82%, #000));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 75%, #000 10%), 0 1px 1px rgba(0, 0, 0, 0.08); }
+.fill { position: relative; overflow: hidden; width: 0; transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1); min-width: 8px; }
+.fill::before { content: ""; position: absolute; left: 3px; right: 3px; top: 1px; height: 40%; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15)); }
+.fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent) no-repeat; background-size: 60px 100%; animation: barshine 2.4s linear infinite; }
 @keyframes barshine { from { background-position: -60px 0; } to { background-position: 400px 0; } }
-.gfill { background: linear-gradient(180deg, #ffe9a8, #e8b93a); }
+.gfill { --c: var(--gold); }
 
 .enter { animation: rise 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; animation-delay: var(--sd, 0s); }
 @keyframes rise { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }

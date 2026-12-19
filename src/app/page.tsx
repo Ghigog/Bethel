@@ -131,7 +131,7 @@ export default function Study() {
                   <i style={{ background: c.color }} />
                   <div className="grow" style={{ minWidth: 0 }}>
                     <b>{c.name}</b>
-                    <div className="bar"><div className="fill gfill" style={{ width: `${Math.max(2, pr.pct)}%` }} /></div>
+                    <div className="bar"><div className="fill" style={{ width: `${Math.max(2, pr.pct)}%`, "--c": c.color } as React.CSSProperties} /></div>
                   </div>
                   <span className="lbl">{pr.modulesDone}/{c.modules.length} modules</span>
                 </Link>
