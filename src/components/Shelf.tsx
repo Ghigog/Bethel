@@ -35,7 +35,7 @@ export function Shelf({ current }: { current?: string }) {
         </div>
         <Mascot kind="worm" size={84} />
       </div>
-      <PianoRows as="nav" rows=".book" className="pile" aria-label="Courses">
+      <PianoRows as="nav" className="pile" aria-label="Courses">
         {courses.map((c) => {
           const p = courseProgress(c);
           const pick = c.slug === current;

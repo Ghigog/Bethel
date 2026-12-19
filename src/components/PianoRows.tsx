@@ -3,10 +3,10 @@ import { useRef, type ReactNode } from "react";
 import { play } from "@/lib/client/sound";
 
 /**
- * Hovering the rows inside (lesson rows, or the shelf's books) plays piano keys: each row is two keys, its top half and its bottom half,
+ * Hovering the shelf's books plays piano keys (the shelf only, never module or lesson rows): each row is two keys, its top half and its bottom half,
  * rising down the list, so sweeping the pointer down plays a run. Mouse and pen only, never touch.
  */
-export function PianoRows({ children, rows = ".lrow", as: Tag = "div", ...rest }: { children: ReactNode; rows?: string; as?: "div" | "nav"; className?: string; "aria-label"?: string }) {
+export function PianoRows({ children, rows = ".book", as: Tag = "div", ...rest }: { children: ReactNode; rows?: string; as?: "div" | "nav"; className?: string; "aria-label"?: string }) {
   const last = useRef(-1);
   return (
     <Tag
