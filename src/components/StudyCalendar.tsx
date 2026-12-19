@@ -8,7 +8,10 @@ import { studySpan as span } from "@/lib/dates";
 export type CalDay = { date: string; letter: string; wd: number; mark: "ink" | "gold" | null; today: boolean };
 
 const DAY = 24 * 60;
-const STEP = 10;
+const STEP = 5;
+/** a study day's session: at least 15 minutes, at most 8 hours */
+const MIN = 15;
+const MAX = 8 * 60;
 
 /** The desk calendar on the Study screen: today's date, this week's study days (tap one to make it a study or rest day),
     and when the day's session sits, dragged along a day-and-night bar. */
@@ -34,7 +37,8 @@ export function StudyCalendar({
   const router = useRouter();
   const [days, setDays] = useState(studyDays);
   const [start, setStart] = useState(studyStart);
-  const dur = Math.min(DAY, Math.max(STEP, Math.round(((weeklyHours / Math.max(1, days.length)) * 60) / 5) * 5));
+  const [weekly, setWeekly] = useState(weeklyHours);
+  const dur = Math.min(MAX, Math.max(MIN, Math.round(((weekly / Math.max(1, days.length)) * 60) / 5) * 5));
 
   async function saveDays(next: number[]) {
     setDays(next);
@@ -85,74 +89,150 @@ export function StudyCalendar({
               );
             })}
           </div>
-          <DayBar start={start} dur={dur} onChange={setStart} />
+          <DayBar
+            start={start}
+            dur={dur}
+            onChange={(m, d) => {
+              setStart(m);
+              if (d !== dur) setWeekly((d * days.length) / 60);
+            }}
+            onDone={(m, d) => {
+              const patch: Record<string, number> = { studyStart: m };
+              if (d !== Math.round((weeklyHours / Math.max(1, days.length)) * 60)) patch.weeklyHours = (d * days.length) / 60;
+              api("/api/settings", "POST", patch).then(() => patch.weeklyHours && router.refresh()).catch(() => {});
+            }}
+          />
         </div>
       </div>
     </div>
   );
 }
 
-function DayBar({ start, dur, onChange }: { start: number; dur: number; onChange: (m: number) => void }) {
-  const track = useRef<HTMLDivElement>(null);
-  const saved = useRef(start);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const clamp = (m: number) => Math.min(DAY - dur, Math.max(0, Math.round(m / STEP) * STEP));
-  const mid = (start + dur / 2) / DAY;
+type Grab = "move" | "start" | "end";
 
-  function save(m: number) {
-    if (m === saved.current) return;
-    saved.current = m;
-    api("/api/settings", "POST", { studyStart: m }).catch(() => {});
-  }
-  function at(clientX: number) {
+/** The day as a bar from midnight to midnight, with your study window on it.
+    Drag the window to move it, or drag either edge to make it longer or shorter. */
+function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; onChange: (m: number, d: number) => void; onDone: (m: number, d: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const grab = useRef<{ mode: Grab; from: number; start: number; dur: number } | null>(null);
+  const last = useRef({ m: start, d: dur });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const snap = (m: number) => Math.round(m / STEP) * STEP;
+  const mins = (clientX: number) => {
     const r = track.current!.getBoundingClientRect();
-    const x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-    const m = clamp(x * DAY - dur / 2);
-    onChange(m);
-    return m;
+    return (Math.min(1, Math.max(0, (clientX - r.left) / r.width))) * DAY;
+  };
+  const set = (m: number, d: number) => {
+    last.current = { m, d };
+    onChange(m, d);
+  };
+
+  function drag(clientX: number) {
+    const g = grab.current;
+    if (!g) return;
+    const x = mins(clientX);
+    if (g.mode === "move") {
+      set(Math.min(DAY - g.dur, Math.max(0, snap(g.start + x - g.from))), g.dur);
+    } else if (g.mode === "start") {
+      const end = g.start + g.dur;
+      const m = Math.min(end - MIN, Math.max(end - MAX, Math.max(0, snap(g.start + x - g.from))));
+      set(m, end - m);
+    } else {
+      const end = Math.min(DAY, Math.min(g.start + MAX, Math.max(g.start + MIN, snap(g.start + g.dur + x - g.from))));
+      set(g.start, end - g.start);
+    }
   }
+
+  function begin(e: React.PointerEvent, mode: Grab) {
+    e.stopPropagation();
+    track.current!.setPointerCapture(e.pointerId);
+    let s0 = start;
+    if (mode === "move" && !(e.target as HTMLElement).closest(".daybar-win")) {
+      // a tap on the bar outside the window moves the window there
+      s0 = Math.min(DAY - dur, Math.max(0, snap(mins(e.clientX) - dur / 2)));
+      set(s0, dur);
+    }
+    grab.current = { mode, from: mins(e.clientX), start: s0, dur };
+    play("tap");
+  }
+
+  function end() {
+    if (!grab.current) return;
+    grab.current = null;
+    onDone(last.current.m, last.current.d);
+  }
+
+  function key(e: React.KeyboardEvent, mode: Grab) {
+    const k = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+    if (!k) return;
+    e.preventDefault();
+    const step = 15 * k;
+    let m = start;
+    let d = dur;
+    if (mode === "move") m = Math.min(DAY - dur, Math.max(0, start + step));
+    else if (mode === "start") { m = Math.min(start + dur - MIN, Math.max(start + dur - MAX, Math.max(0, start + step))); d = start + dur - m; }
+    else d = Math.min(MAX, Math.max(MIN, Math.min(DAY - start, dur + step)));
+    set(m, d);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => onDone(m, d), 500);
+  }
+
+  const left = (start / DAY) * 100;
+  const width = (dur / DAY) * 100;
 
   return (
     <div className="daybar">
-      <div className="daybar-tip" style={{ left: `${mid * 100}%` }} aria-hidden="true">
+      <div className="daybar-tip" style={{ left: `${left + width / 2}%` }} aria-hidden="true">
         {span(start, dur)}
       </div>
       <div
         ref={track}
         className="daybar-track"
-        onPointerDown={(e) => {
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          at(e.clientX);
-          play("tap");
-        }}
-        onPointerMove={(e) => {
-          if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) at(e.clientX);
-        }}
-        onPointerUp={(e) => save(at(e.clientX))}
+        onPointerDown={(e) => begin(e, "move")}
+        onPointerMove={(e) => drag(e.clientX)}
+        onPointerUp={end}
+        onPointerCancel={end}
       >
         <span className="moon l" aria-hidden="true">☾</span>
         <span className="sun" aria-hidden="true">☀</span>
         <span className="moon r" aria-hidden="true">☾</span>
-        <button
-          type="button"
-          className="daybar-knob"
-          style={{ left: `${mid * 100}%` }}
-          role="slider"
-          aria-label="When you study"
-          aria-valuemin={0}
-          aria-valuemax={DAY - dur}
-          aria-valuenow={start}
-          aria-valuetext={span(start, dur)}
-          onKeyDown={(e) => {
-            const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 15 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -15 : 0;
-            if (!d) return;
-            e.preventDefault();
-            const m = clamp(start + d);
-            onChange(m);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => save(m), 500);
-          }}
-        />
+        <div className="daybar-win" style={{ left: `${left}%`, width: `${width}%` }}>
+          <button
+            type="button"
+            className="daybar-edge l"
+            onPointerDown={(e) => begin(e, "start")}
+            onKeyDown={(e) => key(e, "start")}
+            role="slider"
+            aria-label="When your study starts"
+            aria-valuemin={0}
+            aria-valuemax={DAY}
+            aria-valuenow={start}
+            aria-valuetext={span(start, dur)}
+          />
+          <button
+            type="button"
+            className="daybar-knob"
+            onKeyDown={(e) => key(e, "move")}
+            role="slider"
+            aria-label="Move your study time"
+            aria-valuemin={0}
+            aria-valuemax={DAY - dur}
+            aria-valuenow={start}
+            aria-valuetext={span(start, dur)}
+          />
+          <button
+            type="button"
+            className="daybar-edge r"
+            onPointerDown={(e) => begin(e, "end")}
+            onKeyDown={(e) => key(e, "end")}
+            role="slider"
+            aria-label="When your study ends"
+            aria-valuemin={0}
+            aria-valuemax={DAY}
+            aria-valuenow={start + dur}
+            aria-valuetext={span(start, dur)}
+          />
+        </div>
       </div>
       <div className="daybar-ticks" aria-hidden="true">
         <span>12 am</span>
