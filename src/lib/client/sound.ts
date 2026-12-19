@@ -74,7 +74,19 @@ const bell = (f: number, t: number, v = 0.18) => {
   tone(f * 3, t, 0.25, { vol: v * 0.12 });
 };
 
+// a soft piano key: quick strike, a few slightly stretched partials, the high ones dying first
+const piano = (f: number, v = 0.12) => {
+  tone(f, 0, 1.4, { vol: v, type: "triangle", att: 0.004 });
+  tone(f * 2.003, 0, 0.7, { vol: v * 0.35, att: 0.003 });
+  tone(f * 3.01, 0, 0.35, { vol: v * 0.12, att: 0.002 });
+  tone(f * 4.02, 0, 0.18, { vol: v * 0.05, att: 0.002 });
+};
+// C major, from middle C up: any run of steps sounds pleasant
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const keyHz = (i: number) => 261.63 * Math.pow(2, (MAJOR[i % 7] + 12 * Math.floor(i / 7)) / 12);
+
 const S = {
+  key: (i = 0) => piano(keyHz(Math.max(0, Math.min(i, 27)))),
   tap: () => tone(1320, 0, 0.07, { vol: 0.18, to: 900 }),
   pop: () => tone(600, 0, 0.09, { vol: 0.25, to: 1400, type: "triangle" }),
   stamp: () => { noise(0, 0.12, { vol: 0.5, freq: 900 }); tone(110, 0, 0.18, { vol: 0.5, to: 60 }); },

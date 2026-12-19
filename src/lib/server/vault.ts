@@ -39,6 +39,8 @@ export type Module = {
   anchor: string;
   challenge: string;
   heuristic: string;
+  /** what to get hold of for this module (Markdown list), from its `### Apparatus`; empty in syllabi written before modules had one */
+  apparatus: string;
   references: Reference[];
   lessons: Lesson[];
   dir: string | null;
@@ -119,7 +121,7 @@ export function parseSyllabus(text: string): { modules: Omit<Module, "lessons" |
       const num = /^\d+$/.test(head[1]) ? parseInt(head[1], 10) : fromRoman(head[1]);
       const full = head[2].trim();
       const sub = full.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-      cur = { number: num, numeral: toRoman(num), title: sub ? sub[1] : full, subtitle: sub ? sub[2] : "", anchor: "", challenge: "", heuristic: "", references: [] };
+      cur = { number: num, numeral: toRoman(num), title: sub ? sub[1] : full, subtitle: sub ? sub[2] : "", anchor: "", challenge: "", heuristic: "", apparatus: "", references: [] };
       modules.push(cur);
       section = "";
       continue;
@@ -133,12 +135,17 @@ export function parseSyllabus(text: string): { modules: Omit<Module, "lessons" |
     const h = body.match(/^###\s*(.+)/);
     if (h) {
       const k = h[1].toLowerCase();
-      section = k.includes("anchor") ? "anchor" : k.includes("challenge") ? "challenge" : k.includes("heuristic") ? "heuristic" : k.includes("reference") ? "references" : "";
+      section = k.includes("anchor") ? "anchor" : k.includes("challenge") ? "challenge" : k.includes("heuristic") ? "heuristic" : k.includes("apparatus") ? "apparatus" : k.includes("reference") ? "references" : "";
       continue;
     }
     if (section === "references") {
       const r = body.match(/^\s*[-*]\s+(?:\[([ xX-])\]\s*)?(.+)$/);
       if (r) cur.references.push({ index: cur.references.length, text: r[2].trim(), state: !r[1] || r[1] === " " ? "open" : r[1] === "-" ? "aside" : "read", line: li });
+      continue;
+    }
+    if (section === "apparatus") {
+      // a list, kept as written (its indented detail lines too)
+      if (body.trim()) cur.apparatus = (cur.apparatus ? cur.apparatus + "\n" : "") + body.replace(/\s+$/, "");
       continue;
     }
     if (section && body.trim()) {
@@ -300,7 +307,7 @@ function loadCourse(name: string, dirRel: string): Course {
   // module folders not mentioned in the syllabus still count
   for (const [num, dir] of byNum) {
     if (!modules.find((m) => m.number === num))
-      modules.push({ number: num, numeral: toRoman(num), title: `Module ${toRoman(num)}`, subtitle: "", anchor: "", challenge: "", heuristic: "", references: [], lessons: [], dir });
+      modules.push({ number: num, numeral: toRoman(num), title: `Module ${toRoman(num)}`, subtitle: "", anchor: "", challenge: "", heuristic: "", apparatus: "", references: [], lessons: [], dir });
   }
   modules.sort((a, b) => a.number - b.number);
   for (const mod of modules) {
