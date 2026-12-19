@@ -4,6 +4,7 @@ import { Appearance, ClaudeConnect, ModelPick, NameField, SignOut } from "@/comp
 import { getSettings, MODELS } from "@/lib/server/settings";
 import { connectProps } from "@/lib/server/connect";
 import { authEnabled } from "@/lib/auth";
+import { claudeReady } from "@/lib/server/claude";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,12 @@ export default function SettingsPage() {
       }
     >
       <Section id="claude" title="Claude">
+        {!claudeReady() && (
+          <div className="note err agent-alert" role="alert">
+            <i className="agent-badge">!</i>
+            <span><b>No agent is connected.</b> Bethel needs one to draft courses, write lessons and exercises, and sit the Viva Voce. Connect Claude below. Reading and your progress work without it.</span>
+          </div>
+        )}
         <ClaudeConnect {...connectProps(true)} />
         <div className="dayhead">Model</div>
         <ModelPick models={MODELS} value={s.model} />

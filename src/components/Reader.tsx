@@ -1,4 +1,5 @@
 "use client";
+import { NeedsAgent } from "./Agent";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -261,7 +262,7 @@ export function Reader(props: {
       {!exCount && tab === 0 && stage !== "read" && stage !== "done" && (
         <div className="note">
           This lesson has no exercise yet.{" "}
-          {props.hasKey ? <button className="btn small alt" onClick={() => pick(NEW)}>Write one</button> : "Set up Claude in Settings to write one."}{" "}
+          {props.hasKey ? <button className="btn small alt" onClick={() => pick(NEW)}>Write one</button> : <NeedsAgent className="btn small alt" />}{" "}
           <button className="btn small alt grey" disabled={busy} onClick={() => mark("exercise")}>I did my own</button>
         </div>
       )}

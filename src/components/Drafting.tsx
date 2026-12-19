@@ -5,7 +5,7 @@ import { api, streamPost } from "@/lib/client/api";
 import { renderMarkdown } from "@/lib/markdown";
 import { play } from "@/lib/client/sound";
 import { UnlockModule } from "./UnlockModule";
-import { ClaudeGate } from "./SettingsPanels";
+import { NeedsAgent } from "./Agent";
 import { PauseButton } from "./Pause";
 
 type Depths = Record<string, { label: string; modules: string; hint: string }>;
@@ -45,11 +45,6 @@ export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: 
       setBusy(false);
     }
   }
-
-  if (!hasKey)
-    return (
-      <ClaudeGate why="Compass uses Claude to draw up the syllabus. Connect it here and you can start straight away." />
-    );
 
   if (made)
     return (
@@ -111,7 +106,11 @@ export function Drafting({ depths, weeklyHours, hasKey, open = [], limit = 2 }: 
             </div>
           </div>
           <p className="lbl" style={{ margin: 0 }}>Compass builds the syllabus on what you named first and chooses the rest. Bethel keeps no books: get hold of the ones on the reading list yourself. When it writes lessons, Claude looks up old, public-domain books in free online libraries so its quotes are word for word.</p>
-          <button className="btn" disabled={busy || request.trim().length < 2 || (crowded && !anyway)} onClick={draft}>Draw up the syllabus</button>
+          {hasKey ? (
+            <button className="btn" disabled={busy || request.trim().length < 2 || (crowded && !anyway)} onClick={draft}>Draw up the syllabus</button>
+          ) : (
+            <NeedsAgent />
+          )}
         </>
       ) : (
         <>

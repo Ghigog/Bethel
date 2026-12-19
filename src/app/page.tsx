@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClaudeGate } from "@/components/SettingsPanels";
 import { Room, CourseCover } from "@/components/Room";
 import { Mascot } from "@/components/Mascot";
 import { SealShelf } from "@/components/SealShelf";
@@ -141,8 +140,6 @@ export default function Study() {
             <RedrawButton />
           </section>
         )}
-
-        {!d.hasKey && d.courseCount > 0 && <ClaudeGate why="Connect Claude to write new exercises, unlock modules and sit the Viva Voce. Reading works without it." />}
       </div>
     </Room>
   );

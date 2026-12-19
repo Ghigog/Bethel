@@ -1,5 +1,5 @@
 "use client";
-import { ClaudeGate } from "./SettingsPanels";
+import { NeedsAgent } from "./Agent";
 import { useEffect, useRef, useState } from "react";
 import type { JobState } from "@/lib/server/jobs";
 import { useRouter } from "next/navigation";
@@ -70,10 +70,7 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
-  if (!hasKey)
-    return (
-      <ClaudeGate why={`Claude writes the lessons for Module ${numeral}. Connect it here first.`} />
-    );
+  if (!hasKey && !running) return <NeedsAgent />;
 
   if (done)
     return (
