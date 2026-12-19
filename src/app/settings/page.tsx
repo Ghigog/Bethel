@@ -1,7 +1,7 @@
 import { Room } from "@/components/Room";
 import { Crest } from "@/components/Shell";
-import { Appearance, ClaudeConnect, ModelPick, NameField, SignOut } from "@/components/SettingsPanels";
-import { getSettings, MODELS } from "@/lib/server/settings";
+import { Appearance, ClaudeConnect, NameField, SignOut } from "@/components/SettingsPanels";
+import { getSettings } from "@/lib/server/settings";
 import { connectProps } from "@/lib/server/connect";
 import { authEnabled } from "@/lib/auth";
 import { claudeReady } from "@/lib/server/claude";
@@ -32,8 +32,6 @@ export default function SettingsPage() {
           </div>
         )}
         <ClaudeConnect {...connectProps(true)} />
-        <div className="dayhead">Model</div>
-        <ModelPick models={MODELS} value={s.model} />
       </Section>
       <Section id="you" title="You">
         <NameField value={s.name} />

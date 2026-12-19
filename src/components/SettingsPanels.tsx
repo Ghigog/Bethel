@@ -72,32 +72,6 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
   );
 }
 
-export function ModelPick({ models, value }: { models: { id: string; label: string; note: string }[]; value: string }) {
-  const [v, setV] = useState(value);
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      {models.map((m) => (
-        <button
-          key={m.id}
-          className={`sess ${v === m.id ? "today" : ""}`}
-          style={{ textAlign: "left", cursor: "pointer", font: "inherit" }}
-          onClick={async () => {
-            setV(m.id);
-            play("tap");
-            await api("/api/settings", "POST", { model: m.id });
-          }}
-        >
-          <i style={{ background: v === m.id ? "var(--blue)" : "var(--line)" }} />
-          <div className="grow">
-            <b>{m.label}</b>
-            <div className="lbl">{m.note}</div>
-          </div>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function Appearance() {
   const [theme, setTheme] = useState("light");
   const [sound, setS] = useState(false);

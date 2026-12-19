@@ -39,7 +39,7 @@ The References the syllabus gives each module are kept as a reading list (`/read
 
 ## Stability
 
-The app expects two courses open at a time. With two already open, the Drafting Table shows them and asks you to finish one or pause one before starting another; you can override the warning. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle on its Library page (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
+The app expects two courses open at a time; the Library says so when more are open. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle on its Library page (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
 
 ## Finishing the work
 

@@ -77,14 +77,3 @@ export function ShelfPause({ slug, name, paused, crowded, color }: { slug: strin
     </button>
   );
 }
-
-/** A plain button for lists (the Drafting Table's crowded warning). */
-export function PauseButton({ slug, name, paused = false }: { slug: string; name: string; paused?: boolean }) {
-  const { closed, moving, toggle, error } = usePause(slug, paused, 600);
-  return (
-    <button className="btn alt grey small pause-btn" disabled={moving} onClick={toggle} title={error || label(name, closed, false)}>
-      <BookIcon closed={closed} width={26} duration={600} weight={1.6} />
-      {closed ? "Reopen" : "Pause"}
-    </button>
-  );
-}

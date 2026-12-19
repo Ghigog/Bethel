@@ -4,13 +4,10 @@ import { Mascot } from "@/components/Mascot";
 import { Drafting } from "@/components/Drafting";
 import { DEPTHS } from "@/lib/server/generate";
 import { getSettings } from "@/lib/server/settings";
-import { courseStanding, OPEN_COURSE_LIMIT } from "@/lib/server/plan";
-import { courseProgress } from "@/lib/server/vault";
 
 export const dynamic = "force-dynamic";
 
 export default function NewCourse() {
-  const open = courseStanding().open.map((c) => ({ slug: c.slug, name: c.name, color: c.color, done: courseProgress(c).done, total: courseProgress(c).total, modules: c.modules.length }));
   return (
     <Room
       name="The Drafting Table"
@@ -26,7 +23,7 @@ export default function NewCourse() {
         </div>
       }
     >
-      <Drafting depths={DEPTHS} weeklyHours={getSettings().weeklyHours} hasKey={claudeReady()} open={open} limit={OPEN_COURSE_LIMIT} />
+      <Drafting depths={DEPTHS} weeklyHours={getSettings().weeklyHours} hasKey={claudeReady()} />
     </Room>
   );
 }

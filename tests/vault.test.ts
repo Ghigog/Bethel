@@ -117,21 +117,16 @@ describe("the vault", () => {
 describe("stability", () => {
   const post = (url: string, body: object) => new Request(`http://x${url}`, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } });
 
-  it("warns before a third course is drafted, and lets you override", async () => {
+  it("drafts a third course without a warning", async () => {
     // make sure no real Claude can be reached from a test, whatever keys the machine has
     process.env.CLAUDE_BIN = "/nonexistent/claude";
     (await import("@/lib/server/settings")).saveSettings({ provider: "cli" });
-    const { courseStanding, OPEN_COURSE_LIMIT } = mod.plan;
-    expect(courseStanding().open.map((c) => c.name)).toEqual(["Pottery", "Weaving"]);
-    expect(OPEN_COURSE_LIMIT).toBe(2);
+    expect(mod.plan.courseStanding().open.map((c) => c.name)).toEqual(["Pottery", "Weaving"]);
     const draft = await import("@/app/api/courses/draft/route");
-    const refused = await draft.POST(post("/api/courses/draft", { request: "Glassblowing", material: "Frederic Schuler, Glassforming" }));
-    expect(refused.status).toBe(409);
-    expect((await refused.json()).error).toContain("You have 2 courses open: Pottery, Weaving");
-    // with the override the warning is passed (the draft then stops only because no Claude is connected here)
-    const allowed = await draft.POST(post("/api/courses/draft", { request: "Glassblowing", anyway: true }));
-    expect(allowed.status).not.toBe(409);
-    await allowed.text();
+    // the draft stops only because no Claude is connected here
+    const r = await draft.POST(post("/api/courses/draft", { request: "Glassblowing", material: "Frederic Schuler, Glassforming" }));
+    expect(r.status).not.toBe(409);
+    await r.text();
     expect(mod.vault.listCourses().map((c) => c.name)).toEqual(["Pottery", "Weaving"]);
   });
 
