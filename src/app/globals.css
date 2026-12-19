@@ -185,7 +185,22 @@ body {
 @media (min-width: 960px) {
   .room { flex-direction: row; min-height: 100dvh; }
   .top { width: clamp(340px, 34vw, 440px); padding: calc(var(--safe-top) + 34px) 26px 26px; position: sticky; top: 0; height: 100dvh; overflow-y: auto; gap: 14px; }
-  .hinge { width: 14px; height: auto; background: linear-gradient(90deg, var(--hinge-a), var(--hinge-b) 45%, var(--hinge-c)); border: 0; border-left: 1px solid var(--hinge-c); border-right: 1px solid var(--alt-edge); position: sticky; top: 0; height: 100dvh; }
+  .top { scrollbar-width: none; }
+  .top::-webkit-scrollbar { display: none; }
+  /* the divider is the status screen's scroller, after Mac OS X 10.0: a white glass groove, a pale Aqua pill, arrows at the foot */
+  .hinge { width: 16px; height: auto; border: 0; border-left: 1px solid #c4c4c4; border-right: 1px solid #c4c4c4; position: sticky; top: 0; height: 100dvh; cursor: default;
+    background: linear-gradient(90deg, #d2d2d2, #e9e9e9 22%, #fbfbfb 55%, #eeeeee 82%, #d6d6d6); box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.08); }
+  .aqua-thumb { position: absolute; left: 1px; right: 1px; border-radius: 8px; cursor: grab; border: 1px solid #5b86bd;
+    background: linear-gradient(90deg, #6f9fd8 0%, #9ccbf6 20%, #bfe1ff 42%, #a9d5fb 58%, #8bbff0 78%, #6496d2 100%);
+    box-shadow: inset 0 0 3px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(40, 70, 110, 0.25); }
+  .aqua-thumb::before { content: ""; position: absolute; left: 2px; right: 2px; top: 2px; height: 10px; border-radius: 6px 6px 8px 8px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+  .aqua-thumb::after { content: ""; position: absolute; left: 50%; top: 12px; bottom: 8px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(255, 255, 255, 0.45); }
+  .aqua-thumb:active { cursor: grabbing; filter: brightness(0.96); }
+  .aqua-arrows { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; border-top: 1px solid #c4c4c4; }
+  .aqua-arrows button { height: 16px; border: 0; padding: 0; background: linear-gradient(90deg, #e2e2e2, #f9f9f9 55%, #e4e4e4); color: #6e6e6e; font-size: 7px; line-height: 16px; cursor: pointer; }
+  .aqua-arrows button + button { border-top: 1px solid #cfcfcf; }
+  .aqua-arrows button:active { background: linear-gradient(90deg, #c9c9c9, #e4e4e4 55%, #cbcbcb); }
+  [data-theme="dark"] .hinge { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px), linear-gradient(90deg, #1b2127, #2a3239 50%, #1b2127); border-color: #10151a; }
   .bot { padding: 34px clamp(24px, 4vw, 64px) 48px; gap: 14px; }
   .bot > .wide-col { max-width: 760px; width: 100%; margin: 0 auto; }
 }

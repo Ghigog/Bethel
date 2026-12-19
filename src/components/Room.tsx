@@ -1,4 +1,5 @@
 import { COURSE_ICONS } from "./mascot-art";
+import { Hinge } from "./Hinge";
 
 const SETS: Record<string, string[]> = {
   desk: ["✉", "✦", "π", "∑", "Aa", "◎", "✎", "¶"],
@@ -70,7 +71,7 @@ export function Room({
         {!quiet && <div className="room-name">{name}</div>}
         {top}
       </div>
-      <div className="hinge" aria-hidden="true" />
+      <Hinge />
       <div className="bot">{wide ? <div className={`wide-col ${roomy ? "roomy" : ""}`}>{children}</div> : children}</div>
     </section>
   );
