@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { courseHref } from "@/lib/links";
 import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Mascot } from "@/components/Mascot";
@@ -30,7 +31,7 @@ export default async function ReadingPage({ params, searchParams }: { params: Pr
         <div className="row">
           <Mascot kind="worm" size={78} />
           <div className="grow" style={{ minWidth: 0 }}>
-            <div className="kicker"><Link href={`/library/${course.slug}`}>{course.name}</Link> · Module {mod.numeral} · Reading</div>
+            <div className="kicker"><Link href={courseHref(course.slug)}>{course.name}</Link> · Module {mod.numeral} · Reading</div>
             <div className="title-l" style={{ fontSize: 22 }}>{mod.title}</div>
             <div className="lbl">{mod.references.length ? `${read} of ${mod.references.length} read` : "No references"}</div>
           </div>
@@ -71,7 +72,7 @@ export default async function ReadingPage({ params, searchParams }: { params: Pr
         </div>
       )}
       {lesson && <Link className="btn" href={`/lesson/${lesson.id}`}>Back to {lesson.title}</Link>}
-      <Link className="btn alt" href={`/library/${course.slug}#lectio`}>Back to the course</Link>
+      <Link className="btn alt" href={courseHref(course.slug)}>Back to the course</Link>
     </Room>
   );
 }

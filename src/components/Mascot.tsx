@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState, useMemo } from "react";
 import { COMPASS, DING, EXAMINER, SPROUT, TICK, WORM } from "./mascot-art";
-import { play, soundOn } from "@/lib/client/sound";
+import { play } from "@/lib/client/sound";
 
 type Kind = "ding" | "worm" | "examiner" | "tick" | "sprout" | "compass";
 
@@ -56,7 +56,6 @@ export function Mascot({
       onClick={() => {
         setPoke((n) => n + 1);
         play(kind === "ding" ? "desk" : kind === "sprout" ? "grow" : "pop");
-        if (!soundOn()) window.dispatchEvent(new Event("gu-sound-hint"));
         onPoke?.();
         if (kind !== "examiner") setTimeout(() => setPoke(0), 900);
       }}

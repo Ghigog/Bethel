@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
+import { courseHref } from "@/lib/links";
 import { getLesson, readFile, referenceBook } from "@/lib/server/vault";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
@@ -94,7 +95,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         courseSlug={course.slug}
         stage={stage}
         pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
-        moduleIntroHref={intro ? `/library/${course.slug}#module-${module.number}` : null}
+        moduleIntroHref={intro ? courseHref(course.slug, `#module-${module.number}`) : null}
         exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
         hasKey={claudeReady()}
         opening={OPENING_QUESTION}

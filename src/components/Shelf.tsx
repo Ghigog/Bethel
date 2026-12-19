@@ -6,9 +6,11 @@ import { listCourses, courseProgress } from "@/lib/server/vault";
 import { courseStanding, OPEN_COURSE_LIMIT, orderedCourses } from "@/lib/server/plan";
 import { runningUnlocks } from "@/lib/server/jobs";
 import { ShelfPause } from "@/components/Pause";
+import { PianoRows } from "@/components/PianoRows";
+import { courseHref } from "@/lib/links";
 
 /** The shelf: every course as a book lying flat, spine out, with its symbol,
-    its name and how far through it you are. The open book sticks out. */
+    its name and how far through it you are. Clicking a book opens the course over the calendar; the open book sticks out, and clicking it again closes it. */
 export function shelfCourses() {
   const all = listCourses();
   const standing = courseStanding(all);
@@ -33,7 +35,7 @@ export function Shelf({ current }: { current?: string }) {
         </div>
         <Mascot kind="worm" size={84} />
       </div>
-      <nav className="pile" aria-label="Courses">
+      <PianoRows as="nav" rows=".book" className="pile" aria-label="Courses">
         {courses.map((c) => {
           const p = courseProgress(c);
           const pick = c.slug === current;
@@ -45,9 +47,10 @@ export function Shelf({ current }: { current?: string }) {
           return (
             <div key={c.slug} className={`shelf-item ${pick ? "pick" : ""} ${down.has(c.slug) ? "paused" : ""}`} style={{ marginRight: `calc(16px + ${inset}%)` }}>
             <Link
-              href={`/library/${c.slug}`}
+              href={pick ? "/" : courseHref(c.slug)}
+              scroll={false}
               className="book"
-              aria-current={pick ? "page" : undefined}
+              aria-current={pick ? "true" : undefined}
               style={{ height: thick, background: `linear-gradient(180deg, ${shade(c.color, 14)}, ${c.color} 45%, ${shade(c.color, -10)})` } as React.CSSProperties}
             >
               <span className="emblem">
@@ -66,7 +69,7 @@ export function Shelf({ current }: { current?: string }) {
         })}
         <Link href="/new" className="book ghost" title="Draft a new course">+ New course</Link>
         <span className="pile-base" aria-hidden="true" />
-      </nav>
+      </PianoRows>
       {standing.open.length > OPEN_COURSE_LIMIT && (
         <div className="note" style={{ fontSize: 13 }}>
           <b>{standing.open.length} courses are open.</b> The plan shares your hours between all of them. Stability asks for {OPEN_COURSE_LIMIT} at a time: you can pause one and reopen it later, with nothing lost. Hover a course and click its book to pause it.

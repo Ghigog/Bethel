@@ -14,9 +14,9 @@ export type PathStop = {
 
 /**
  * The course's progress bar. Each circle opens that module's menu in a drawer under the bar;
- * the same circle again, or the close button, folds it away.
+ * the same circle again, or the close button, folds it away. While none is open, `idle` sits under the bar.
  */
-export function ModulePath({ stops, initial = null }: { stops: PathStop[]; initial?: string | null }) {
+export function ModulePath({ stops, initial = null, idle }: { stops: PathStop[]; initial?: string | null; /** shown under the bar while no menu is open */ idle?: ReactNode }) {
   const [open, setOpen] = useState<string | null>(initial);
   const root = useRef<HTMLDivElement>(null);
   // older links point at #module-3 or #capstone: open that one instead
@@ -41,7 +41,8 @@ export function ModulePath({ stops, initial = null }: { stops: PathStop[]; initi
   };
 
   return (
-    <div ref={root}>
+    <>
+    <div ref={root} className="panel timeline">
       <div className="path big" aria-label="Module progress">
         {stops.map((s, i) => (
           <span key={s.key} style={{ display: "contents" }}>
@@ -75,5 +76,7 @@ export function ModulePath({ stops, initial = null }: { stops: PathStop[]; initi
         </div>
       </div>
     </div>
+    {!shown && idle}
+    </>
   );
 }

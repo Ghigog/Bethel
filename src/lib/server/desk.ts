@@ -1,3 +1,4 @@
+import { courseHref } from "../links";
 import { claudeReady } from "./claude";
 import { DAY_LONG, MONTHS, niceDate, parseYmd, ymd } from "../dates";
 import { Session } from "../schedule";
@@ -6,11 +7,11 @@ import { profile } from "./events";
 import { currentPlan } from "./plan";
 
 export function sessionHref(s: Session): string {
-  if (s.kind === "unlock") return `/library/${s.courseSlug}?unlock=${s.module}`;
+  if (s.kind === "unlock") return courseHref(s.courseSlug, `&unlock=${s.module}`);
   if (s.kind === "viva") return `/viva/${s.lessonId}`;
   if (s.kind === "defence") return `/capstone/${s.courseSlug}`;
   if (s.kind === "reading") return `/reading/${s.courseSlug}/${s.module}`;
-  if (s.kind === "capstone") return `/library/${s.courseSlug}#capstone`;
+  if (s.kind === "capstone") return courseHref(s.courseSlug, "#capstone");
   return `/lesson/${s.lessonId}`;
 }
 
