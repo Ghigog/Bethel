@@ -865,6 +865,7 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .course-sheet > .enter .lbl, .course-sheet > .row .lbl { color: rgba(255, 255, 255, 0.88); }
 .course-sheet .cover { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75); }
 .course-sheet .timeline { border-color: transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08); color: var(--ink); }
+.course-sheet .prose { max-width: none; }
 .course-sheet .proctor { background: rgba(255, 255, 255, 0.94); border-radius: 18px; padding: 14px 18px; color: var(--ink); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.06); }
 .course-sheet .proctor .kicker { color: color-mix(in srgb, var(--c) 75%, #000); }
 .sheet-close { position: absolute; top: 18px; right: 18px; width: 34px; height: 34px; border-radius: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none;
