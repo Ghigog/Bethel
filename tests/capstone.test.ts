@@ -92,31 +92,25 @@ describe("finishing the work", () => {
     expect(first.opened).not.toContain("<grand_challenge");
     expect(first.opened).not.toContain("<module_reading");
 
-    // lectio: the module's References are checkboxes in the syllabus, read one a week
+    // the module's References are checkboxes in the syllabus, there for the student's reference: never planned or examined
     const { getCourse, readFile, readingSummary } = await import("@/lib/server/vault");
-    const { markReference, readingNotes } = await import("@/lib/server/reading");
+    const { markReference } = await import("@/lib/server/reading");
     const { currentPlan } = await import("@/lib/server/plan");
     const { allEvents } = await import("@/lib/server/events");
     expect(getCourse("glass")!.modules[0].references).toMatchObject([{ index: 0, text: "*On Glass*, Chapter 2", state: "open" }]);
-    const planned = currentPlan("2026-12-07").sessions.filter((x) => x.kind === "reading");
-    expect(planned).toHaveLength(1);
-    expect(planned[0]).toMatchObject({ date: "2026-12-07", title: "On Glass, Chapter 2", minutes: 60, courseSlug: "glass", module: 1 });
+    expect(currentPlan("2026-12-07").sessions.some((x) => (x.kind as string) === "reading")).toBe(false);
     markReference("glass", 1, 0, "aside");
     expect(readFile(`${DIR}/Glass Grand Syllabus.md`)).toContain("> - [-] *On Glass*, Chapter 2");
-    expect(currentPlan("2026-12-07").sessions.some((x) => x.kind === "reading")).toBe(false);
-    markReference("glass", 1, 0, "read", '  Glass is a liquid that forgot\nto flow.  ', "2026-12-08");
+    markReference("glass", 1, 0, "read");
     expect(readFile(`${DIR}/Glass Grand Syllabus.md`)).toContain("> - [x] *On Glass*, Chapter 2");
     const g = getCourse("glass")!;
     expect(g.modules[0].references[0].state).toBe("read");
-    expect(readingNotes(g.modules[0])).toEqual([{ date: "2026-12-08", ref: "*On Glass*, Chapter 2", sentence: "Glass is a liquid that forgot to flow." }]);
     expect(readingSummary(g)).toEqual({ read: 1, total: 1, through: ["On Glass"] });
     expect(g.capstoneTitle).toBe("The Lantern"); // the rest of the syllabus is untouched
     expect(allEvents().filter((e) => e.type === "reading")).toHaveLength(1);
 
     const last = await sit("glass/i/2", "Pass");
-    expect(last.opened).toContain("<module_reading");
-    expect(last.opened).toContain('Kept: "Glass is a liquid that forgot to flow."');
-    expect(last.opened).toContain("Draw one of your questions from that reading");
+    expect(last.opened).not.toContain("<module_reading"); // the Examiner does not ask about the reading
     expect(last.opened).toContain('<grand_challenge module="I"');
     expect(last.opened).toContain("Cast one pane with no bubbles");
     expect(last.opened).toContain("a pass here says the Challenge has been solved");

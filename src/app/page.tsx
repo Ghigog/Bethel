@@ -207,7 +207,6 @@ function WeekCards({ cards, today }: { cards: Card[]; today: string }) {
 function code(x: Session): string {
   if (x.kind === "unlock") return `Module ${toNum(x.module || 0)}`;
   if (x.kind === "capstone" || x.kind === "defence") return "Capstone";
-  if (x.kind === "reading") return `Module ${toNum(x.module || 0)} reading`;
   if (!x.lessonId) return "";
   const [, m, n] = x.lessonId.split("/");
   return `${m.toUpperCase()}.${n}`;

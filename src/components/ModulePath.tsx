@@ -10,6 +10,8 @@ export type PathStop = {
   trackDone?: boolean;
   head: ReactNode;
   body: ReactNode;
+  /** shown under the bar's box while this stop is open, such as the module's books */
+  foot?: ReactNode;
 };
 
 /**
@@ -76,7 +78,7 @@ export function ModulePath({ stops, initial = null, idle }: { stops: PathStop[];
         </div>
       </div>
     </div>
-    {!shown && idle}
+    {shown ? shown.foot : idle}
     </>
   );
 }

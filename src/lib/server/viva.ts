@@ -12,7 +12,6 @@ import { CAPSTONE_NOTE, Course, getCourse, getLesson, Lesson, Module, readFile, 
 import { capstoneHours, capstoneId, modulesComplete } from "./plan";
 import { CLOSING_QUESTION, lessonReflections } from "./reflections";
 import { labEvidence, type LabEvidence } from "./board";
-import { readingBlock } from "./reading";
 import { exampleLesson } from "./generate";
 import { systemPrompt } from "./prompts";
 import { nestHeadings } from "../compose";
@@ -218,12 +217,6 @@ export async function startViva(lessonId: string, evidence: string, attachments:
       (last && module.challenge
         ? " This is the last lesson of the module, where its Grand Challenge is met. Judge the evidence against the grand_challenge from the syllabus as well as the lesson's own protocol: a pass here says the Challenge has been solved."
         : "");
-    // the senior goes round to see that the reading is happening: one question from it, at the end of the module
-    const reading = last ? readingBlock(module) : null;
-    if (reading) {
-      subject += `\n${reading}`;
-      begin += " The module_reading block lists what the student read for this module. Draw one of your questions from that reading, so that it is clear whether it was read with attention.";
-    }
   }
   if (memory.open.length)
     begin += cap

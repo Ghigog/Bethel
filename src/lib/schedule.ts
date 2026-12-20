@@ -4,7 +4,7 @@ import { addDays, weekday } from "./dates";
    so nothing is ever "behind". Pure function: easy to test. */
 
 /* "capstone" is the work on the Final Capstone, "defence" its examination. */
-export type TaskKind = "study" | "viva" | "unlock" | "capstone" | "defence" | "reading";
+export type TaskKind = "study" | "viva" | "unlock" | "capstone" | "defence";
 
 export type PlanTask = {
   course: string;
@@ -21,8 +21,6 @@ export type PlanTask = {
   notBefore?: string;
   /** The lesson whose Recovery Period `notBefore` comes from, and the first day of that rest. */
   restAfter?: { title: string; from: string };
-  /** Reading only: the lesson whose study must be finished, on an earlier day, before this is planned. */
-  afterLesson?: string;
 };
 
 /** A stretch of rest the plan keeps between two lessons. `until` is the first day study may resume. */
@@ -35,8 +33,6 @@ export type PlanInput = {
   studyDays: number[];
   weeklyHours: number;
   queues: PlanTask[][]; // one ordered queue per active course, in rotation order
-  /** Lectio: one reading session a week, taken first from that week's hours. `hours` is its length. */
-  reading?: { hours: number; items: PlanTask[] };
   horizonDays?: number;
 };
 
@@ -58,24 +54,11 @@ export function buildPlan(input: PlanInput): { sessions: Session[]; finish: Reco
       if (t.kind === "study" && t.restAfter && t.notBefore && t.notBefore > input.today && t.restAfter.from < t.notBefore)
         rests.push({ course: t.course, courseSlug: t.courseSlug, color: t.color, after: t.restAfter.title, from: t.restAfter.from, until: t.notBefore });
   let dayIndex = 0;
-  const reading = input.reading ? { hours: input.reading.hours, items: [...input.reading.items] } : null;
-  let readWeek = "";
   const horizon = input.horizonDays ?? 730;
-  for (let i = 0; i < horizon && (queues.some((q) => q.length) || (reading && reading.items.length)); i++) {
+  for (let i = 0; i < horizon && queues.some((q) => q.length); i++) {
     const date = addDays(input.today, i);
     if (!days.includes(weekday(date))) continue;
     let cap = perDay;
-    // the week's reading comes first, on the first study day of the week that is still to come
-    const wk = addDays(date, -((weekday(date) + 6) % 7));
-    // a module's reading waits until its first lesson has been studied: a module opens on its first lesson
-    const ri = reading && readWeek !== wk ? reading.items.findIndex((t) => !t.afterLesson || (studyDone[t.afterLesson] && studyDone[t.afterLesson] < date)) : -1;
-    if (reading && ri >= 0) {
-      readWeek = wk;
-      const t = reading.items.splice(ri, 1)[0];
-      const take = Math.min(reading.hours, cap);
-      cap = Math.max(0, +(cap - take).toFixed(3));
-      sessions.push({ ...t, kind: "reading", hours: take, date, minutes: Math.round(take * 60), part: 1, parts: 1 });
-    }
     const n = queues.length;
     for (let k = 0; k < n && cap >= MIN_SLOT; k++) {
       const qi = (dayIndex + k) % n;
