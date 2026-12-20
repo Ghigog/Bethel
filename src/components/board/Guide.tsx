@@ -33,6 +33,9 @@ export function Guide({ spec, api, rev, mapMode, setMapMode, map }: { spec: Boar
     return () => clearInterval(t);
   }, [anyRunning]);
 
+  const kpiTotal = spec.sections.reduce((n, s) => n + s.success.length, 0);
+  const kpiMet = spec.sections.reduce((n, s) => n + s.success.filter((_, i) => getState(api, s.id).met?.[i]).length, 0);
+
   function show(s: Section) {
     setOpen(open === s.id ? null : s.id);
     const f = byId(api, s.id);
@@ -44,6 +47,7 @@ export function Guide({ spec, api, rev, mapMode, setMapMode, map }: { spec: Boar
     <aside className="guide" aria-label="Lab guide" onClickCapture={() => setTimeout(() => setNow((n) => n + 1), 0)} onChangeCapture={() => setTimeout(() => setNow((n) => n + 1), 0)}>
       <div className="guide-head">
         <b>Lab guide</b>
+        {kpiTotal > 0 && <span className="lbl guide-kpi">KPI {kpiMet} of {kpiTotal}</span>}
         <span className="lbl">{work.filter((w) => !w.empty && w.section.kind !== "instruction").length} of {spec.sections.filter((s) => s.kind !== "instruction").length} begun</span>
       </div>
       {spec.sections.map((s, n) => {
@@ -74,6 +78,7 @@ export function Guide({ spec, api, rev, mapMode, setMapMode, map }: { spec: Boar
                 {s.kind === "table" && s.feed && <p className="lbl">Some cells fill themselves from “{spec.sections.find((x) => x.id === s.feed)?.title}”.</p>}
                 {s.kind === "trials" && <Trials s={s} api={api} spec={spec} />}
                 {s.kind === "photos" && s.items.map((item, j) => <PhotoButton key={j} api={api} sid={s.id} slot={`photo:0:${j}`} label={item} />)}
+                {s.success.length > 0 && <Success s={s} api={api} />}
                 {s.kind === "map" && <MapPanel s={s} api={api} spec={spec} mode={mapMode?.sid === s.id ? mapMode.mode : null} setMode={(m) => setMapMode(m ? { sid: s.id, mode: m } : null)} map={map} />}
               </div>
             )}
@@ -108,6 +113,24 @@ function Checklist({ s, api }: { s: Section; api: Api }) {
       {s.items.map((item, i) => (
         <label key={i} className="guide-check">
           <input type="checkbox" checked={!!ticks[i]} onChange={() => toggle(i)} /> {item}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+// the lesson's KPI items met in this section: the student ticks each one off as they reach it
+function Success({ s, api }: { s: Section; api: Api }) {
+  const met = getState(api, s.id).met || [];
+  function toggle(i: number) {
+    setState(api, s.id, { met: s.success.map((_, j) => (j === i ? !met[j] : !!met[j])) });
+  }
+  return (
+    <div className="guide-success">
+      <span className="lbl">KPI met here</span>
+      {s.success.map((item, i) => (
+        <label key={i} className="guide-check">
+          <input type="checkbox" checked={!!met[i]} onChange={() => toggle(i)} /> {item}
         </label>
       ))}
     </div>

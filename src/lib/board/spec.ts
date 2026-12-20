@@ -47,6 +47,7 @@ export type Section = {
   keep: string; // the name this section's work goes into the course Dossier under, or ""
   bring: string; // the Dossier name whose earlier work is shown here, or ""
   blindSpot: boolean; // show the Examiner's open blind spots here, for the student to answer
+  success: string[]; // the lesson's KPI (Success State) items met in this section, ticked off by the student
   /* filled in by Bethel when the board is opened, never by the generator */
   given: { from: string; text: string }[]; // earlier work and the Examiner's notes, shown under the directions
   startPins: { lon: number; lat: number; name: string }[]; // map: pins carried in from the Dossier
@@ -64,7 +65,7 @@ export const SPEC_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["kind", "title", "instructions", "items", "columns", "rows", "photos", "words", "timer", "waitMinutes", "blank", "feed", "figure", "lat", "lon", "widthKm", "layers", "circlesKm", "pins", "relief", "keep", "bring", "blindSpot"],
+        required: ["kind", "title", "instructions", "items", "columns", "rows", "photos", "words", "timer", "waitMinutes", "blank", "feed", "figure", "lat", "lon", "widthKm", "layers", "circlesKm", "pins", "relief", "keep", "bring", "blindSpot", "success"],
         properties: {
           kind: { type: "string", enum: [...KINDS] },
           title: { type: "string" },
@@ -89,6 +90,7 @@ export const SPEC_SCHEMA = {
           keep: { type: "string" },
           bring: { type: "string" },
           blindSpot: { type: "boolean" },
+          success: { type: "array", items: { type: "string" } },
         },
       },
     },
@@ -146,6 +148,7 @@ export function normaliseSpec(raw: unknown): BoardSpec {
       keep: str(o.keep, 60),
       bring: str(o.bring, 60),
       blindSpot: o.blindSpot === true,
+      success: list(o.success, 8, 240).filter(Boolean),
       given: [],
       startPins: [],
     };
@@ -192,6 +195,7 @@ export function clock(ms: number): string {
 /* What a section remembers that is not drawn: kept on its frame, so it travels inside the board file. */
 export type SectionState = {
   ticks?: boolean[]; // checklist
+  met?: boolean[]; // the section's success items, ticked off
   locked?: string; // prediction: when it was locked (ISO)
   text?: string; // writing
   timers?: ({ start?: number; ms?: number } | null)[]; // trials: running since `start`, or stopped at `ms`

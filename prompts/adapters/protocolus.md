@@ -96,7 +96,11 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
   asks the student to find their place first, by name, by coordinates or by "Where I am". It has no satellite
   photographs.
 
-Three fields work on any kind of section:
+Four fields work on any kind of section:
+
+- `success`: the lesson's KPI (Success State) items that the student meets in this section, copied in the lesson's
+  words. Put every KPI item in exactly one section, the one where the work that meets it is done; elsewhere `[]`. The
+  student ticks them off on the board, and the lesson no longer shows its KPI page.
 
 - `keep`: a short name ("Founding Statement", "Site map") under which this section's finished work is kept in the
   student's Dossier for later lessons. Set it where the Lab Protocol says the work will be used again; otherwise "".

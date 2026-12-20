@@ -8,6 +8,7 @@ import { citedBook, getLesson, readFile } from "@/lib/server/vault";
 import { scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
+import { readSpec } from "@/lib/server/board";
 import { assetUrlFor } from "@/lib/server/assets";
 import { lessonStage, restingUntil } from "@/lib/server/plan";
 import { niceDate } from "@/lib/dates";
@@ -25,7 +26,9 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { main, exercises } = splitExercises(body);
   const r = (md: string) => renderMarkdown(md, { assetUrl: assetUrlFor });
   // one section to a page; the module's introduction is lifted out and shown in the Library instead
-  const { module: intro, pages } = lessonPages(main);
+  // a board that carries the KPI items shows them there, so the lesson leaves its KPI page out
+  const spec = lesson.board ? readSpec(lesson) : null;
+  const { module: intro, pages } = lessonPages(main, { hideKpi: !!spec?.sections.some((s) => s.success.length) });
   const events = allEvents();
   const stage = lessonStage(lesson, events);
   // still inside the Recovery Period of the lesson before? Say so; the door stays open

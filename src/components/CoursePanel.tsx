@@ -128,11 +128,11 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
           <div className="pad prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(unboxCallouts(intro.md), { assetUrl: assetUrlFor }) }} />
         )}
         {m.apparatus && <div className="pad">{apparatus(m)}</div>}
-        {m.lessons.map((l) => {
+        {m.lessons.map((l, i) => {
           const st = lessonStage(l, events);
           return (
             <Link key={l.id} href={st === "viva" ? `/viva/${l.id}` : `/lesson/${l.id}`} className="lrow">
-              <span className={`stn ${st === "done" ? "done" : ""}`} style={{ width: 22, height: 22, fontSize: 11 }}>{st === "done" ? "✓" : l.number}</span>
+              <span className={`stn ${st === "done" ? "done" : ""}`} style={{ width: 22, height: 22, fontSize: 11 }}>{st === "done" ? "✓" : i + 1}</span>
               <span className="grow" style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 15 }}>{l.title}</b>
                 {m.challenge && l === m.lessons[m.lessons.length - 1] && <span className="lbl" style={{ display: "block", color: "var(--gold-ink)" }}>Grand Challenge</span>}

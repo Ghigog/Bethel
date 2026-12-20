@@ -154,7 +154,9 @@ export function boardText(spec: BoardSpec, scene: Scene): string {
       const head = `<section number="${i + 1}" kind="${w.section.kind}" title="${w.section.title.replace(/"/g, "'")}">`;
       const asked = (w.section.instructions ? `Asked: ${w.section.instructions}\n` : "") + w.section.given.map((g) => `Shown to the student (${g.from}): ${g.text}\n`).join("");
       const did = w.section.kind === "instruction" ? "" : `Student's work:\n${w.lines.length ? w.lines.join("\n") : "(nothing)"}\n`;
-      return `${head}\n${asked}${did}</section>`;
+      const met = sectionState(scene, w.section.id).met || [];
+      const kpi = w.section.success.length ? `KPI items met here, as the student ticked them:\n${w.section.success.map((k, j) => `[${met[j] ? "x" : " "}] ${k}`).join("\n")}\n` : "";
+      return `${head}\n${asked}${did}${kpi}</section>`;
     })
     .join("\n");
 }
