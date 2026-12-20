@@ -210,8 +210,9 @@ export function Reader(props: {
             {page < last ? (
               <button className="btn" onClick={() => turn(page + 1)}><span>Next: {props.pages[page + 1].title}</span> ›</button>
             ) : stage === "read" ? (
+              // the last page turns like the others: on to the exercise, which marks the lesson read
               <button className="btn" disabled={busy} onClick={() => mark("read")}>
-                I've read it
+                <span>Next: {exCount ? props.exercises[exCount - 1].title : "The Exercise"}</span> ›
               </button>
             ) : exCount > 0 ? (
               <button className="btn alt" onClick={() => pick(exCount)}>Go to the exercise</button>
