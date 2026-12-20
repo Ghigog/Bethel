@@ -4,7 +4,8 @@ import { Room } from "@/components/Room";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
 import { courseHref } from "@/lib/links";
-import { getLesson, readFile, referenceBook } from "@/lib/server/vault";
+import { citedBook, getLesson, readFile } from "@/lib/server/vault";
+import { scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
@@ -34,6 +35,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const nextLesson = module.lessons[idx + 1] || null;
   // as in the vault, the last lesson of a module is where its Grand Challenge is met
   const isChallenge = !nextLesson && !!module.challenge;
+  // the books this lesson draws on (its Scholar's Library, or the books it quotes), once each; a book already
+  // ticked read in the module's list is left out
+  const readKeys = new Set(module.references.filter((r) => r.state === "read").map((r) => citedBook(r.text).key));
+  const readFirst = stage === "read" ? uniqueBooks(scholarsLibrary(body).map((b) => b.book)).filter((b) => !readKeys.has(b.key)) : [];
 
   return (
     <Room
@@ -63,6 +68,20 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           {rest && (
             <div className="note">
               <b>Rest until {niceDate(rest.until)}.</b> The lesson before this one, {rest.after}, asks for a Recovery Period{rest.text ? `: ${rest.text.replace(/[.\s]+$/, "")}` : ""}. The plan keeps it. You may begin early if you choose.
+            </div>
+          )}
+          {readFirst.length > 0 && (
+            <div className="note stack" style={{ gap: 6 }}>
+              <b>Read first, if you can.</b>
+              <span>This lesson draws on these books. Read them now if you can, then come back to the lesson. If you cannot get hold of one, carry on: the lesson quotes what it needs.</span>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {readFirst.map((b) => (
+                  <li key={b.key}>
+                    <i>{b.title}</i>
+                    {b.author ? `, ${b.author}` : ""}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {lesson.recoveryText && stage !== "read" && <div className="lbl">Recovery Period after this lesson: {lesson.recoveryText}</div>}
