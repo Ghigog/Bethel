@@ -176,7 +176,7 @@ function trimPage(lines: string[]): string {
  *  own introduction (the `# Module …` heading and its Cartographer's Directive, which PROTOCOLUS writes
  *  into the first lesson) so it can be shown with the module instead. The file itself is not changed.
  *  A page starts at the Scholar's Library, at each numbered section (`### 1. The Theoretical Anchor`)
- *  and at any other heading of level 1 or 2; the short timing sections share one page. */
+ *  and at any other heading of level 1 or 2; the timing sections are left out. */
 export function lessonPages(main: string): { module: { title: string; md: string } | null; pages: LessonPage[] } {
   type Sec = { kind: "page" | "module" | "lesson" | "lead"; title: string; lines: string[] };
   const secs: Sec[] = [{ kind: "lead", title: "", lines: [] }];
@@ -222,14 +222,12 @@ export function lessonPages(main: string): { module: { title: string; md: string
       if (trimPage(s.lines)) carry.push(trimPage(s.lines), "");
       continue;
     }
-    const prev = pages[pages.length - 1];
-    if (prev && TIMING.test(s.title) && prev.title === "Time and rest") {
-      prev.md += "\n\n" + trimPage(s.lines);
-      continue;
-    }
+    // Temporal Weight, Deep Work Block and Recovery Period are for the plan and the calendar, not for reading:
+    // they stay in the file (the planner reads them) but are not shown as pages
+    if (TIMING.test(s.title)) continue;
     const md = trimPage([...(carry.length && s.title !== "Scholar's Library" ? carry : []), ...s.lines]);
     if (s.title !== "Scholar's Library") carry = [];
-    pages.push({ title: TIMING.test(s.title) ? "Time and rest" : s.title, md });
+    pages.push({ title: s.title, md });
   }
   if (carry.length) pages.push({ title: "Lesson", md: trimPage(carry) });
   const kept = pages.filter((p) => p.md.trim());

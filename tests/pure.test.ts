@@ -46,10 +46,10 @@ describe("markdown", () => {
     const { module, pages } = lessonPages(md);
     expect(module?.title).toBe("Module II: The River");
     expect(module?.md).toContain("Cartographer's Directive");
-    expect(pages.map((p) => p.title)).toEqual(["Scholar's Library", "The Theoretical Anchor", "The Practical Logic", "The Lab Protocol", "The KPI (Success State)", "Time and rest", "The Synaptic Bridge"]);
+    expect(pages.map((p) => p.title)).toEqual(["Scholar's Library", "The Theoretical Anchor", "The Practical Logic", "The Lab Protocol", "The KPI (Success State)", "The Synaptic Bridge"]);
     expect(pages[1].md).toContain("Opening words.");
     expect(pages[1].md).toContain("still the anchor");
-    expect(pages[5].md).toContain("Overnight.");
+    expect(pages.some((p) => p.md.includes("Overnight."))).toBe(false); // the timing sections are for the plan, not shown
     expect(pages.some((p) => p.md.includes("Follow the water"))).toBe(false);
   });
   it("shows the module introduction as plain text, without the callout box or its title", () => {
