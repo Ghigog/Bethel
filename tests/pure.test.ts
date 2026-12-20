@@ -46,11 +46,16 @@ describe("markdown", () => {
     const { module, pages } = lessonPages(md);
     expect(module?.title).toBe("Module II: The River");
     expect(module?.md).toContain("Cartographer's Directive");
-    expect(pages.map((p) => p.title)).toEqual(["Scholar's Library", "The Theoretical Anchor", "The Practical Logic", "The Lab Protocol", "The KPI (Success State)", "Time and rest", "The Synaptic Bridge"]);
+    expect(pages.map((p) => p.title)).toEqual(["Scholar's Library", "The Theoretical Anchor", "The Practical Logic", "The Lab Protocol", "The KPI (Success State)", "The Synaptic Bridge"]);
     expect(pages[1].md).toContain("Opening words.");
     expect(pages[1].md).toContain("still the anchor");
-    expect(pages[5].md).toContain("Overnight.");
+    expect(pages.some((p) => p.md.includes("Overnight."))).toBe(false); // the timing sections are for the plan, not shown
     expect(pages.some((p) => p.md.includes("Follow the water"))).toBe(false);
+  });
+  it("leaves the KPI page out when the board carries it", () => {
+    const md = "## Lesson I: Clay\n\n### 1. The Lab Protocol\nDo it.\n\n### 2. The KPI (Success State)\nA pot.\n\n### 3. The Synaptic Bridge\nNext.";
+    expect(lessonPages(md).pages.map((p) => p.title)).toContain("The KPI (Success State)");
+    expect(lessonPages(md, { hideKpi: true }).pages.map((p) => p.title)).toEqual(["The Lab Protocol", "The Synaptic Bridge"]);
   });
   it("shows the module introduction as plain text, without the callout box or its title", () => {
     expect(unboxCallouts("> [!quote] The Cartographer's Directive\n> Follow the water.\n>\n> Then **build**.")).toBe("Follow the water.\n\nThen **build**.");

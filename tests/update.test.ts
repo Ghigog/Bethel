@@ -21,7 +21,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ input: input.slice(-300), existing: /<existing_lesson>/.test(input) }) + "\\n");
   const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
   let text, structured;
-  if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "statement", title: "Claim", instructions: "State it.", items: [], columns: [], rows: [], photos: [], words: 60, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0, keep: "", bring: "", blindSpot: false } ] }; text = JSON.stringify(structured); }
+  if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "statement", title: "Claim", instructions: "State it.", items: [], columns: [], rows: [], photos: [], words: 60, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0, keep: "", bring: "", blindSpot: false, success: [] } ] }; text = JSON.stringify(structured); }
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Board drill\\n\\n## Briefing\\n\\nOn the board.";
   else if (/Pass 2, an update/.test(input)) {
     if (fs.existsSync(${JSON.stringify(failFlag)}) && /Lesson 3 of/.test(input)) { out({ type: "result", subtype: "error", is_error: true, result: "boom" }); process.exit(1); }

@@ -105,6 +105,14 @@ describe("reading a board back for the Examiner", () => {
   const box = (id: string, s: string, x: number, y: number) => ({ id, type: "rectangle", x, y, width: 200, height: 60, frameId: s, customData: { bethel: { s, k: id.split(":").slice(1).join(":"), own: true } } });
   const typed = (id: string, into: string, s: string, text: string) => ({ id, type: "text", x: 0, y: 0, width: 10, height: 10, text, originalText: text, containerId: into, frameId: s });
 
+  it("tells the Examiner which KPI items the student ticked, in the section that meets them", () => {
+    const kpi = { ...spec, sections: spec.sections.map((s, i) => (i === 0 ? { ...s, success: ["All four jars ready", "Water and oil measured"] } : s)) };
+    const first = kpi.sections[0].id;
+    const text = boardText(kpi, { elements: [frame(first, { met: [true, false] })] });
+    expect(text).toContain("KPI items met here, as the student ticked them:\n[x] All four jars ready\n[ ] Water and oil measured");
+    expect(normaliseSpec({ sections: [{ kind: "statement", title: "s", success: ["A", "", 3] }] }).sections[0].success).toEqual(["A", "3"]);
+  });
+
   it("says a new board is empty", () => {
     const work = readBoard(spec, { elements: spec.sections.map((s) => frame(s.id)) });
     expect(work.every((w) => w.empty)).toBe(true);

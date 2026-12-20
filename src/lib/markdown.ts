@@ -163,6 +163,7 @@ export type LessonPage = { title: string; md: string };
 
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const TIMING = /^(?:temporal weight|deep work block|recovery period|estimate\b)/i;
+const KPI = /^(?:the\s+)?kpi\b/i;
 
 /** Tidy a page: no rules or blank lines at either end. */
 function trimPage(lines: string[]): string {
@@ -176,8 +177,8 @@ function trimPage(lines: string[]): string {
  *  own introduction (the `# Module …` heading and its Cartographer's Directive, which PROTOCOLUS writes
  *  into the first lesson) so it can be shown with the module instead. The file itself is not changed.
  *  A page starts at the Scholar's Library, at each numbered section (`### 1. The Theoretical Anchor`)
- *  and at any other heading of level 1 or 2; the short timing sections share one page. */
-export function lessonPages(main: string): { module: { title: string; md: string } | null; pages: LessonPage[] } {
+ *  and at any other heading of level 1 or 2; the timing sections are left out, and the KPI with `hideKpi`. */
+export function lessonPages(main: string, opts: { hideKpi?: boolean } = {}): { module: { title: string; md: string } | null; pages: LessonPage[] } {
   type Sec = { kind: "page" | "module" | "lesson" | "lead"; title: string; lines: string[] };
   const secs: Sec[] = [{ kind: "lead", title: "", lines: [] }];
   let fence = false;
@@ -222,14 +223,15 @@ export function lessonPages(main: string): { module: { title: string; md: string
       if (trimPage(s.lines)) carry.push(trimPage(s.lines), "");
       continue;
     }
-    const prev = pages[pages.length - 1];
-    if (prev && TIMING.test(s.title) && prev.title === "Time and rest") {
-      prev.md += "\n\n" + trimPage(s.lines);
-      continue;
-    }
+    // Temporal Weight, Deep Work Block and Recovery Period are for the plan and the calendar, not for reading:
+    // they stay in the file (the planner reads them) but are not shown as pages
+    if (TIMING.test(s.title)) continue;
+    // where the Lab board carries the KPI items (ticked off in the sections that meet them), the lesson does not
+    // repeat them; the file keeps them for the Examiner
+    if (opts.hideKpi && KPI.test(s.title)) continue;
     const md = trimPage([...(carry.length && s.title !== "Scholar's Library" ? carry : []), ...s.lines]);
     if (s.title !== "Scholar's Library") carry = [];
-    pages.push({ title: TIMING.test(s.title) ? "Time and rest" : s.title, md });
+    pages.push({ title: s.title, md });
   }
   if (carry.length) pages.push({ title: "Lesson", md: trimPage(carry) });
   const kept = pages.filter((p) => p.md.trim());
