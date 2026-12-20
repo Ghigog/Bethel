@@ -1,14 +1,10 @@
-import { ymd } from "../dates";
 import { lessonPages, splitExercises } from "../markdown";
 import { record } from "./events";
 import { parseDoc } from "./frontmatter";
 import { citedBook, Course, fileExists, getCourse, Lesson, Module, readFile, Reference, setReference, writeFile } from "./vault";
 
-/* Lectio. The Rule sets fixed hours for reading and has each monk read a book through (ch. 48).
-   Here the reading is the References the syllabus already gives each module: the plan sets one
-   session a week for them, you keep one sentence from what you read, and the Examiner asks about
-   it at the module's Grand Challenge. No book has to be uploaded, and a source you cannot get
-   hold of can be set aside. */
+/* A module's books: the References the syllabus gives it, and the books its lessons quote. They are there for the
+   student's own reference, ticked off on the course as they are read. Nothing plans or examines them. */
 
 /** One book a lesson draws on. Older lessons list them in a `## Scholar's Library` at the top (title and author, then its
  *  utility in italics); newer ones have no such section and quote each book as evidence, in a `> [!quote] Author, *Title*` callout. */
@@ -92,58 +88,12 @@ export function moduleIntroduction(mod: Module): { title: string; md: string } |
   return lessonPages(splitExercises(parseDoc(readFile(first.path)).body).main).module;
 }
 
-export const READING_PROMPT = "Keep one sentence from what you read.";
-
-export type ReadingNote = { date: string; ref: string; sentence: string };
-
-export function readingNotesPath(mod: Module): string | null {
-  return mod.dir ? `${mod.dir}/Reading Notes.md` : null;
-}
-
-const LINE = /^- \*\*(\d{4}-\d{2}-\d{2})\*\* · (.+?): "(.*)"$/;
-
-export function readingNotes(mod: Module): ReadingNote[] {
-  const rel = readingNotesPath(mod);
-  if (!rel || !fileExists(rel)) return [];
-  const out: ReadingNote[] = [];
-  for (const l of readFile(rel).split(/\r?\n/)) {
-    const m = l.match(LINE);
-    if (m) out.push({ date: m[1], ref: m[2], sentence: m[3] });
-  }
-  return out;
-}
-
-/** The module being worked: the first with lessons still open. Its References are the current reading. */
-export function currentModule(c: Course): Module | null {
-  return c.modules.find((m) => m.lessons.length > 0 && m.lessons.some((l) => !l.completed)) || null;
-}
-
-/** Mark one reference read (keeping a sentence if one was written), set it aside, or reopen it. */
-export function markReference(slug: string, moduleNumber: number, index: number, state: Reference["state"], sentence = "", today = ymd(new Date())) {
+/** Mark one reference read, set it aside, or reopen it. */
+export function markReference(slug: string, moduleNumber: number, index: number, state: Reference["state"]) {
   const course = getCourse(slug);
   const mod = course?.modules.find((m) => m.number === moduleNumber);
   const ref = mod?.references[index];
   if (!course || !mod || !ref) throw new Error("Reference not found.");
   setReference(course, moduleNumber, index, state);
-  if (state !== "read") return;
-  const kept = sentence.replace(/\s+/g, " ").replace(/"/g, "'").trim().slice(0, 600);
-  const rel = readingNotesPath(mod);
-  if (kept && rel) {
-    const head = `# Reading Notes\n\n> [!quote] ${READING_PROMPT}\n> Module ${mod.numeral}: ${mod.title}\n`;
-    const current = fileExists(rel) ? readFile(rel).trimEnd() : head;
-    writeFile(rel, `${current}\n- **${today}** · ${ref.text.replace(/:\s*"/g, ', "')}: "${kept}"\n`);
-  }
-  if (ref.state !== "read") record("reading", { course: course.name, meta: { module: moduleNumber, ref: ref.text } });
-}
-
-/** What the Examiner is told about a module's reading at its Grand Challenge. Null if nothing was read. */
-export function readingBlock(mod: Module): string | null {
-  const read = mod.references.filter((r) => r.state === "read");
-  if (!read.length) return null;
-  const notes = readingNotes(mod);
-  const lines = mod.references.map((r) => {
-    const kept = notes.filter((n) => n.ref === r.text.replace(/:\s*"/g, ', "')).map((n) => `"${n.sentence}"`);
-    return `- ${r.text} (${r.state === "read" ? "read" : r.state === "aside" ? "set aside: not available to the student" : "not yet read"})${kept.length ? `. Kept: ${kept.join(" ")}` : ""}`;
-  });
-  return `<module_reading note="The References the syllabus sets for this module, and one sentence the student kept from each reading.">\n${lines.join("\n")}\n</module_reading>`;
+  if (state === "read" && ref.state !== "read") record("reading", { course: course.name, meta: { module: moduleNumber, ref: ref.text } });
 }

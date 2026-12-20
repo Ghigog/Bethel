@@ -10,14 +10,12 @@ export function sessionHref(s: Session): string {
   if (s.kind === "unlock") return courseHref(s.courseSlug, `&unlock=${s.module}`);
   if (s.kind === "viva") return `/viva/${s.lessonId}`;
   if (s.kind === "defence") return `/capstone/${s.courseSlug}`;
-  if (s.kind === "reading") return `/reading/${s.courseSlug}/${s.module}`;
   if (s.kind === "capstone") return courseHref(s.courseSlug, "#capstone");
   return `/lesson/${s.lessonId}`;
 }
 
 export function sessionVerb(s: Session): string {
   if (s.kind === "defence") return "Capstone Defence";
-  if (s.kind === "reading") return "Reading";
   if (s.kind === "capstone") return s.parts > 1 ? `Capstone work, part ${s.part} of ${s.parts}` : "Capstone work";
   return s.kind === "viva" ? "Viva Voce" : s.kind === "unlock" ? "Unlock module" : s.parts > 1 ? `Study, part ${s.part} of ${s.parts}` : "Read and exercise";
 }

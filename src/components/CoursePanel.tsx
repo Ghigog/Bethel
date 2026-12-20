@@ -5,6 +5,7 @@ import { ModuleBrief } from "@/components/ModuleBrief";
 import { ModulePath } from "@/components/ModulePath";
 import { CourseCover, shade } from "@/components/Room";
 import { ScrollHere } from "@/components/ScrollHere";
+import { SheetBooks } from "@/components/SheetBooks";
 import { UnlockModule } from "@/components/UnlockModule";
 import { getCourse, courseProgress, readFile, citedBook } from "@/lib/server/vault";
 import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
@@ -68,7 +69,7 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
     uniqueBooks(m.references.map((r) => r.text)).map((b) => {
       const refs = m.references.filter((r) => citedBook(r.text).key === b.key);
       const state = refs.every((r) => r.state === "read") ? "read" : refs.every((r) => r.state === "aside") ? "aside" : "open";
-      return { ...b, state };
+      return { ...b, state: state as "open" | "read" | "aside", refs: refs.map((r) => r.index) };
     });
   const standing = courseStanding();
   const laid = standing.laid.some((c) => c.slug === course.slug);
@@ -108,26 +109,7 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
   // the module's books, at the foot of the course sheet while the module is open
   const bookList = (m: Mod) => {
     const books = booksFor(m);
-    if (!books.length) return null;
-    const read = books.filter((b) => b.state === "read").length;
-    return (
-      <Link key="books" href={`/reading/${course.slug}/${m.number}`} className="sheet-books">
-        <span className="sheet-books-head">
-          <span className="kicker">Books for Module {m.numeral}</span>
-          <span className="sheet-books-count">{read}/{books.length} read</span>
-        </span>
-        {books.map((b) => (
-          <span key={b.key} className={`sheet-book ${b.state}`}>
-            <span className="sheet-book-spine" aria-hidden="true" />
-            <span className="grow" style={{ minWidth: 0 }}>
-              <b>{b.title}</b>
-              {b.author && <span className="lbl">{b.author}</span>}
-            </span>
-            <span className="sheet-book-state">{b.state === "read" ? "✓ Read" : b.state === "aside" ? "Set aside" : "To read"}</span>
-          </span>
-        ))}
-      </Link>
-    );
+    return books.length ? <SheetBooks key="books" slug={course.slug} module={m.number} numeral={m.numeral} books={books} /> : null;
   };
   // what to get hold of for the module, from its syllabus callout
   const apparatus = (m: Mod) =>
