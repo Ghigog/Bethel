@@ -4,8 +4,8 @@ import { Room } from "@/components/Room";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
 import { courseHref } from "@/lib/links";
-import { citedBook, getLesson, isLastLesson, readFile } from "@/lib/server/vault";
-import { scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
+import { getLesson, isLastLesson, readFile } from "@/lib/server/vault";
+import { moduleReading, scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
 import { readSpec } from "@/lib/server/board";
@@ -41,7 +41,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const upNext = nextLesson ? { href: `/lesson/${nextLesson.id}`, title: nextLesson.title, written: true } : module.planned[0] ? { href: courseHref(course.slug, `#module-${module.number}`), title: module.planned[0].title, written: false } : null;
   // the books this lesson draws on (its Scholar's Library, or the books it quotes), once each; a book already
   // ticked read in the module's list is left out
-  const readKeys = new Set(module.references.filter((r) => r.state === "read").map((r) => citedBook(r.text).key));
+  const readKeys = new Set(moduleReading(course, module).filter((b) => b.state === "read").map((b) => b.key));
   const readFirst = stage === "read" ? uniqueBooks(scholarsLibrary(body).map((b) => b.book)).filter((b) => !readKeys.has(b.key)) : [];
 
   return (

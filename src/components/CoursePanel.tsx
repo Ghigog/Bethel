@@ -8,8 +8,8 @@ import { ScrollHere } from "@/components/ScrollHere";
 import { SheetBooks } from "@/components/SheetBooks";
 import { NextLesson } from "@/components/NextLesson";
 import { UnlockModule } from "@/components/UnlockModule";
-import { getCourse, courseProgress, readFile, citedBook, isLastLesson, moduleFinished, proctorStatement } from "@/lib/server/vault";
-import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
+import { getCourse, courseProgress, readFile, isLastLesson, moduleFinished, proctorStatement } from "@/lib/server/vault";
+import { moduleIntroduction, moduleReading } from "@/lib/server/reading";
 import { courseStanding, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
 import { currentPlan } from "@/lib/server/plan";
@@ -53,14 +53,6 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
   const proctor = course.syllabusPath ? proctorStatement(parseDoc(readFile(course.syllabusPath)).body) : null;
   const finish = plan.finish[`course:${course.slug}`];
   const cap = capstoneState(course, events);
-  // the books a module needs: its References (the reading that is counted), one entry per book. A book is read once
-  // every reference to it in the module is read, and set aside when every one is set aside.
-  const booksFor = (m: (typeof course.modules)[number]) =>
-    uniqueBooks(m.references.map((r) => r.text)).map((b) => {
-      const refs = m.references.filter((r) => citedBook(r.text).key === b.key);
-      const state = refs.every((r) => r.state === "read") ? "read" : refs.every((r) => r.state === "aside") ? "aside" : "open";
-      return { ...b, state: state as "open" | "read" | "aside", refs: refs.map((r) => r.index) };
-    });
   const standing = courseStanding();
   const laid = standing.laid.some((c) => c.slug === course.slug);
   const finished = standing.finished.some((c) => c.slug === course.slug);
@@ -98,7 +90,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
   );
   // the module's books, at the foot of the course sheet while the module is open
   const bookList = (m: Mod) => {
-    const books = booksFor(m);
+    const books = moduleReading(course, m);
     return books.length ? <SheetBooks key="books" slug={course.slug} module={m.number} numeral={m.numeral} books={books} /> : null;
   };
   // what to get hold of for the module, from its syllabus callout

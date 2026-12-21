@@ -13,8 +13,8 @@ in about 150 to 250 words of plain text:
 - the single principle the lesson teaches, and the claim it makes about it;
 - why a professional works this way (the Practical Logic);
 - if, and only if, the Lab has the student calculate something, the formula and the step that uses it;
-- the set reading that supports it (from this module's References first, then the rest of the syllabus's Reading List; no
-  other book), by author, title and chapter or passage, and what each one shows. Name the passage but do
+- the books that support it (this module's References first, then the rest of the syllabus's Reading List, then another
+  authoritative book where it serves better), by author, title and chapter or passage, and what each one shows. Name the passage but do
   not quote it: the writer looks the words up;
 - the Lab: what the student does, in order, with which materials, and what they have in their hands at the end;
 - the Success State: what can be measured or checked to show the Lab worked;
@@ -41,19 +41,18 @@ order and the length of the paragraphs follow the thought, so that no two sectio
 form. The Lab Protocol stays what it is in the template, numbered steps to carry out. In the last lesson the Synaptic
 Bridge and the Scholar's Friction are prose too.
 
-**Every lesson draws on the set reading.** The set reading is what the syllabus gives: this module's References first, then
-the rest of the course's Reading List, which includes any material the student named. The student gets hold of those
-books and no others, so the lesson teaches from them. Never cite, quote or lean on a book that is not in the syllabus,
-even a better one, and even where the original prompt allows "external authoritative sources" or the brief names one.
-Every lesson uses at least one set book, for its main principle wherever the set reading covers it.
+**Every lesson draws on the reading.** Start from the set reading: this module's References first, then the rest of the
+course's Reading List, which includes any material the student named. Use it wherever it covers what the lesson teaches.
+Where another authoritative book proves a claim better, or the set reading says nothing on it, you may draw on that book
+too: the app lists it with the module's books as this lesson's material, so choose one worth the student's reading.
 
-**Books inside the argument.** Where a set book proves a claim, put a
+**Books inside the argument.** Where a book proves a claim, put a
 short excerpt right beside the claim it supports, in a `> [!quote] Author, *Title*` callout (for example Herodotus,
 *The Histories*, beside a claim about water), and let the prose around it lead into the excerpt and pick up from it.
 Quote only words you are sure the book contains, and keep a quote to a sentence or two; if you are not sure of the exact
 words, put in the same callout what the book reports, in your own words and without quotation marks. Where you were able
 to read the passage itself in a public-domain library, quote it word for word and name the translator in the callout's
-title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where the set reading says nothing on a claim, prove it with a
+title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where no book fits, prove the claim with a
 documented observation or a measurement someone made, in the prose, saying whose it is; or with something the student
 can go and see for themselves. A formula, a definition or a worked sum proves nothing: it only restates the claim.
 

@@ -928,6 +928,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .sheet-book.missing .sheet-book-spine { background: var(--line); }
 /* the open module's books, at the foot of the course sheet, still on the course's colour */
 .sheet-books { display: flex; flex-direction: column; gap: 8px; }
+.sheet-book + .sheet-books-head { margin-top: 10px; }
 .sheet-books-head { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 6px 0; }
 .course-sheet .sheet-books .kicker { color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
 .sheet-books-count { font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, 0.9); }
