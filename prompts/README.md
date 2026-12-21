@@ -11,7 +11,7 @@ lesson (with its Exercise I) and Viva Voce: the fixed house standard every new l
 
 | Original | Runs when |
 | --- | --- |
-| 1. ARCHITECTUS | You draft a new course at the Drafting Table |
+| 1. ARCHITECTUS | You draft a new course from New course on the shelf |
 | 2. PROTOCOLUS | You unlock a module: Lesson Map plan, then each lesson file in full |
 | 3. EXERCITIUM | Right after, Exercise I for every lesson; later, any extra exercise you ask for |
 | 4. VIVA VOCE | You sit a Viva Voce in the Examination Hall |

@@ -1,7 +1,7 @@
-The student tells you, in their own words in `<student_request>`, what they want to learn, and may list books,
-authors, editions or other material in `<named_material>`. Treat that request as the subject the original prompt asks
-for. Name the course yourself: `{Subject}` in the heading is a short name for it, one to five words (it becomes the
-course's name in the app, as in "Stoicism" or "Byzantine History"), not the student's sentence.
+The student names the course in `<course_name>`. They may say in `<student_request>`, in their own words, what they
+want to learn in it, and list books, authors, editions or other material in `<named_material>`. The name and the
+request together are the subject the original prompt asks for; with no request, take the subject from the name. The
+name is theirs and is already on their shelf: write it exactly as given for `{Subject}` in the heading.
 
 Where the student named material, it comes first. Put every item in the Reading List (fill in the full title and author
 where they gave only part, and keep an edition or translation they named), mark each one *(your choice)* after the

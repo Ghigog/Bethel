@@ -879,6 +879,21 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
   .course-sheet { padding: 16px 14px 18px; border-radius: 22px; }
   .sheet-close { top: 12px; right: 12px; }
 }
+/* the white card on a sheet that holds the new course form, or why a draft stopped */
+.sheet-card { background: rgba(255, 255, 255, 0.96); border-radius: 18px; padding: 18px; color: var(--ink); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.06); }
+[data-theme="dark"] .sheet-card { background: var(--surface); }
+/* a course being drafted: the pieces not written yet, greyed out in their places */
+.lines { display: flex; flex-direction: column; gap: 9px; padding: 5px 0; width: 100%; }
+.lines i { height: 9px; border-radius: 5px; background: var(--line-2); }
+.lines i:last-child:not(:first-child) { width: 62%; }
+.course-sheet .missing .kicker { color: var(--mut-2); }
+.course-sheet .proctor.missing { background: rgba(255, 255, 255, 0.8); }
+[data-theme="dark"] .course-sheet .proctor.missing { background: var(--surface); }
+.mnum.missing { background: var(--line-2); color: var(--mut-2); }
+.path.big .stn.missing { border: 2px dashed var(--line); background: var(--surface-2); color: var(--mut-2); }
+.sheet-book.still { cursor: default; }
+.sheet-book.still:hover { transform: none; }
+.sheet-book.missing .sheet-book-spine { background: var(--line); }
 /* the open module's books, at the foot of the course sheet, still on the course's colour */
 .sheet-books { display: flex; flex-direction: column; gap: 8px; }
 .sheet-books-head { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 6px 0; }

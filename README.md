@@ -1,19 +1,20 @@
 # Bethel
 
-A study app for a self-directed university. Say at the Drafting Table what you want to learn, and name any books or material you want it built on, and Claude drafts the course and its reading list, and work through each lesson, exercise and Viva Voce with Claude. Everything is kept as plain Markdown, and you can export it whenever you like.
+A study app for a self-directed university. Name a course, say what you want to learn and any books or material you want it built on, and Claude drafts the course and its reading list, and work through each lesson, exercise and Viva Voce with Claude. Everything is kept as plain Markdown, and you can export it whenever you like.
 
-Bethel keeps no books. The books on a course's reading list are the student's own to get hold of. While writing a lesson, Claude may search a few free libraries of public-domain texts (Perseus, Project Gutenberg, Wikisource, CCEL, New Advent, The Latin Library and others, listed in `PUBLIC_DOMAIN_LIBRARIES` in `src/lib/server/claude.ts`) and read a passage, so a quote from an old book is word for word; anything else it puts in its own words and names the book. Courses only come from the Drafting Table. An older vault's `06_Sources` folder is left on disk and in the export, but nothing reads it.
+Bethel keeps no books. The books on a course's reading list are the student's own to get hold of. While writing a lesson, Claude may search a few free libraries of public-domain texts (Perseus, Project Gutenberg, Wikisource, CCEL, New Advent, The Latin Library and others, listed in `PUBLIC_DOMAIN_LIBRARIES` in `src/lib/server/claude.ts`) and read a passage, so a quote from an old book is word for word; anything else it puts in its own words and names the book. Courses only come from New course on the shelf. An older vault's `06_Sources` folder is left on disk and in the export, but nothing reads it.
 
 ## What's in it
 
-Four campus rooms. There is no menu: everything starts from the Study, and Settings sits in the bottom right corner.
+Three campus rooms. There is no menu: everything starts from the Study, and Settings sits in the bottom right corner.
 
 | Room | Resident | What it does |
 |---|---|---|
 | Study (`/`) | | This week's sessions, your stats, rank and seals, a calendar where you set your study days and the time of day you study, and the shelf of courses. The side bar folds away with the button in its top right corner. Picking a book from the shelf (`/?course=<slug>`) opens the course beside them, and with none picked the module of the next due lesson is open there: its module bar, the Proctor's Statement, and each open module's lessons, with its books listed underneath. The old Porter's Desk, Observatory, Study and Library in one screen (`/study`, `/week` and `/library/...` lead here) |
 | Reading Room (`/lesson/...`) | | Lesson one section to a page (tap Next, or swipe), exercises, write a new exercise, mark progress. The module's introduction and Cartographer's Directive, written into its first lesson, show with the module on the course instead |
 | Examination Hall (`/viva/...`, `/capstone/...`) | The Examiner | Typed Viva Voce: critique, 3 stress tests, a Socratic probe, timing audit, verdict. Also the Capstone Defence |
-| Drafting Table (`/new`) | Compass | Draft a new course from what you want to learn, built on any books or material you name |
+
+**New course**, at the foot of the shelf, opens on the Study in place of the open course (`/?new=1`; `/new` leads here). Name the course, say what you want to learn, and press Create: its book goes on the shelf at once. The syllabus is drafted on the server, so you can leave; the book's bar shows how far it is, and opening the book shows the course page filling in, with the pieces not written yet greyed out and the model that writes each one named. When it is whole the book becomes the course. A draft that stops (Claude failed, or the server restarted) keeps its book, with what you asked for, to try again or take off the shelf. Drafts are kept in `drafts.json` in the data folder; nothing goes in the vault until the syllabus is finished.
 
 The vault's prompt pipeline (`02_Prompts`) lives in `prompts/` as app-ready versions (ARCHITECTUS, PROTOCOLUS, EXERCITIUM, VIVA VOCE, plus the shared tutor voice). HORARIUM is replaced by a deterministic scheduler that always plans from today, so nothing is ever overdue.
 

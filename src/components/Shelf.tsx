@@ -6,7 +6,10 @@ import { courseStanding, orderedCourses } from "@/lib/server/plan";
 import { runningUnlocks } from "@/lib/server/jobs";
 import { ShelfPause } from "@/components/Pause";
 import { PianoRows } from "@/components/PianoRows";
-import { courseHref } from "@/lib/links";
+import { DraftWatch } from "@/components/DraftWatch";
+import { DRAFT_MODULES } from "@/lib/draft";
+import { draftMarks, listDrafts } from "@/lib/server/drafts";
+import { courseHref, NEW_COURSE } from "@/lib/links";
 
 /** The shelf: every course as a book lying flat, spine out, with its symbol,
     its name and how far through it you are. Clicking a book opens the course on the touch screen; the open book sticks out, and clicking it again closes it. */
@@ -19,12 +22,14 @@ export function shelfCourses() {
   return { courses: [...openOrdered, ...standing.laid, ...standing.finished], standing };
 }
 
-/** `current` is the book the student picked; `shown` is the course on the touch screen, picked or not. */
+/** A course being drafted has its book here from the moment it is created, with the bar showing how far the syllabus is.
+    `current` is the book the student picked; `shown` is the course on the touch screen, picked or not. */
 export function Shelf({ current, shown }: { current?: string; shown?: string }) {
   const { courses, standing } = shelfCourses();
   const down = new Set(standing.laid.map((c) => c.slug));
   const done = new Set(standing.finished.map((c) => c.slug));
   const writing = new Set(runningUnlocks().map((w) => w.slug));
+  const drafts = listDrafts();
   const most = Math.max(1, ...courses.map((c) => c.modules.length));
   return (
     <PianoRows as="nav" className="pile" aria-label="Courses">
@@ -59,7 +64,28 @@ export function Shelf({ current, shown }: { current?: string; shown?: string }) 
           </div>
         );
       })}
-      <Link href="/new" className="book ghost" title="Draft a new course">+ New course</Link>
+      {drafts.map((d) => (
+        <div key={d.slug} className={`shelf-item ${d.slug === shown ? "pick" : ""}`} style={{ marginRight: `calc(16px + ${Math.max(0, Math.round((1 - DRAFT_MODULES[d.depth] / most) * 400) / 10)}%)` }}>
+          <Link
+            href={d.slug === current ? "/" : courseHref(d.slug)}
+            scroll={false}
+            className="book"
+            aria-current={d.slug === shown ? "true" : undefined}
+            style={{ height: 57, background: `linear-gradient(180deg, ${shade(d.color, 14)}, ${d.color} 45%, ${shade(d.color, -10)})` }}
+          >
+            <span className="emblem">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: COURSE_ICONS[d.icon] || COURSE_ICONS.book }} />
+            </span>
+            <span className="grow" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+              <span className="book-name">{d.name}</span>
+              <span className="book-bar"><span style={{ width: `${d.pct}%` }} /></span>
+            </span>
+            <span className="book-count">{d.status === "running" ? "Drafting…" : "Stopped"}</span>
+          </Link>
+        </div>
+      ))}
+      <DraftWatch drafts={draftMarks(drafts)} open={shown} />
+      <Link href={NEW_COURSE} scroll={false} className="book ghost" title="Draft a new course">+ New course</Link>
       <span className="pile-base" aria-hidden="true" />
     </PianoRows>
   );
