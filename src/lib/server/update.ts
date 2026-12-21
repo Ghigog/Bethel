@@ -4,6 +4,7 @@ import { dossierNames } from "./dossier";
 import { lessonEvents } from "./events";
 import { parseDoc, setField } from "./frontmatter";
 import { LOOKUP_NOTE, moduleContext, planBoard, writeExercise } from "./generate";
+import { lessonStep } from "./models";
 import { systemPrompt } from "./prompts";
 import { reflectionsPath } from "./reflections";
 import { writeSpec } from "./board";
@@ -83,6 +84,7 @@ export async function updateModule(slug: string, moduleNumber: number, onEvent: 
     const { main, exercises } = splitLesson(body);
     onEvent({ type: "stage", label: `Updating Lesson ${l.number}: ${l.title}`, step: step++, steps });
     const md = await streamMarkdown({
+      step: lessonStep(l === last),
       system: systemPrompt("protocolus"),
       effort: "high",
       content: [

@@ -231,11 +231,12 @@ export async function startViva(lessonId: string, evidence: string, attachments:
     { type: "text", text: `<evidence_of_work>\n${evidence || (lab ? "(The student wrote no summary; their work is on the Lab board above.)" : "(The student attached files instead of writing a summary.)")}\n</evidence_of_work>\n\n${begin}` },
   ];
   const r = await generateJSON<{ opening: string; precision: string; deviation: string; questions: { title: string; text: string }[]; probe: string; blindSpotTitle: string; blindSpot: string }>({
+    step: "viva",
     system: system(),
     content: first,
     schema: OPEN_SCHEMA,
     effort: "high",
-    maxTokens: 16000,
+    maxTokens: 24000,
   });
   const questions: VivaQuestion[] = [
     ...r.questions.slice(0, 3).map((q) => ({ title: q.title.replace(/[:.]\s*$/, ""), text: q.text, kind: "stress" as const, turns: [], followUp: null })),
@@ -288,12 +289,13 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
     const allow = !q.followUp && q.turns.length === 0 && followUpsSoFar < MAX_FOLLOWUPS;
     const user = `Question ${s.current + 1}${q.followUp ? " (follow-up)" : ""}: ${ask}\n\nThe student's answer:\n${text}\n\nGrade this answer. ${allow ? "If it is thin or misses the mechanism, you may ask one short follow-up." : "No follow-up this time: leave followUp empty."}`;
     const g = await generateJSON<{ feedback: string; mood: Mood; followUp: string }>({
+      step: "viva",
       system: system(),
       history: s.history,
       content: [{ type: "text", text: user }],
       schema: GRADE_SCHEMA,
       effort: "medium",
-      maxTokens: 4000,
+      maxTokens: 8000,
     });
     s.history.push({ role: "user", content: [{ type: "text", text: user }] }, { role: "assistant", content: [{ type: "text", text: JSON.stringify(g) }] });
     q.turns.push({ ask, answer: text, feedback: g.feedback, mood: g.mood });
@@ -307,12 +309,13 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
   s.timing.answer = text;
   const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
   const c = await generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
+    step: "viva",
     system: system(),
     history: s.history,
     content: [{ type: "text", text: user }],
     schema: CLOSE_SCHEMA,
     effort: "high",
-    maxTokens: 4000,
+    maxTokens: 8000,
   });
   s.history.push({ role: "user", content: [{ type: "text", text: user }] }, { role: "assistant", content: [{ type: "text", text: JSON.stringify(c) }] });
   s.timing.note = c.timingNote;
