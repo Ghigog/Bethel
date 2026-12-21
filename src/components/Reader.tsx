@@ -15,13 +15,11 @@ export function Reader(props: {
   courseSlug: string;
   stage: Stage;
   pages: { title: string; html: string }[];
-  moduleIntroHref?: string | null;
   exercises: { title: string; html: string }[];
   hasKey: boolean;
   nextLesson: { id: string; title: string } | null;
   vivaDone: boolean;
   board: boolean;
-  opening: string;
   closing: string;
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
 }) {
@@ -41,6 +39,9 @@ export function Reader(props: {
   const pageKey = `bethel:lesson-page:${props.lessonId}`;
   const last = props.pages.length - 1;
   const [page, setPage] = useState(0);
+  // the page that sets the Lab carries the way to its board; a lesson with no such page has it on the last one
+  const labAt = props.pages.findIndex((p) => /\blab\b/i.test(p.title));
+  const labPage = labAt < 0 ? last : labAt;
   useEffect(() => {
     const kept = Number(window.localStorage.getItem(pageKey));
     if (kept > 0 && kept <= last) setPage(kept);
@@ -51,19 +52,25 @@ export function Reader(props: {
 
   const liveHtml = useMemo(() => (writing ? renderMarkdown(writing.replace(/^```(?:markdown)?\s*\n?/, "")) : ""), [writing]);
 
+  // from the foot of a page, go back up to its start; with the start already in view, the page stays still
+  function backToTop() {
+    const el = top.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function turn(i: number) {
     const to = Math.max(0, Math.min(last, i));
     if (to === page) return;
     setPage(to);
     window.localStorage.setItem(pageKey, String(to));
     play("tap");
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    backToTop();
   }
 
   function pick(i: number) {
     setTab(i);
     play("tap");
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    backToTop();
   }
 
   async function mark(step: "read" | "exercise") {
@@ -142,8 +149,6 @@ export function Reader(props: {
         )}
       </div>
 
-      {(stage === "read" || stage === "exercise") && !ask && <p className="ora">{props.opening}</p>}
-
       {ask && (
         <div className="ora-close enter">
           <label className="field">
@@ -179,16 +184,6 @@ export function Reader(props: {
               Page {page + 1} of {props.pages.length}
             </div>
           )}
-          {page === 0 && props.moduleIntroHref && (
-            <Link href={props.moduleIntroHref} className="note" style={{ color: "inherit" }}>
-              This module's introduction is in the Library, with the module.
-            </Link>
-          )}
-          {props.board && (
-            <Link href={`/board/${props.lessonId}`} className="note" style={{ color: "inherit" }}>
-              <b>The Lab board.</b> Do this lesson's Lab on its whiteboard. It saves as you draw and you can download it.
-            </Link>
-          )}
           <article
             key={page}
             className="prose enter"
@@ -203,6 +198,9 @@ export function Reader(props: {
               if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) turn(page + (dx < 0 ? 1 : -1));
             }}
           />
+          {props.board && page === labPage && (
+            <Link href={`/board/${props.lessonId}`} className="btn alt">Open the Lab board</Link>
+          )}
           <div className="pager">
             {page > 0 ? (
               <button className="btn alt" onClick={() => turn(page - 1)}>‹ Back</button>

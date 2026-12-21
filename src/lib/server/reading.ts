@@ -81,7 +81,7 @@ export function moduleBooks(mod: Module): ModuleBook[] {
 }
 
 /** The module's own introduction: the `# Module …` heading and Cartographer's Directive that PROTOCOLUS
- *  writes at the top of the first lesson. Shown with the module in the Library, not inside the lesson. */
+ *  writes at the top of the first lesson. Shown with the module on the course sheet, not inside the lesson. */
 export function moduleIntroduction(mod: Module): { title: string; md: string } | null {
   const first = mod.lessons[0];
   if (!first || !fileExists(first.path)) return null;

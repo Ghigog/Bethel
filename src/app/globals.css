@@ -682,7 +682,7 @@ button.wcard:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue-rin
 /* a Recovery Period in the plan: part of the rule, not a gap */
 .sess.rest { opacity: 0.75; border-style: dashed; box-shadow: none; cursor: default; }
 
-/* the opening question and closing reflection: quiet, never a task */
+/* the closing reflection: quiet, never a task */
 .ora { margin: 0; font-style: italic; font-size: 15px; color: var(--ink-3); text-align: center; letter-spacing: 0.01em; }
 .ora-close { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; border: 1px dashed var(--line-2); }
 .ora-close .ora { text-align: left; }

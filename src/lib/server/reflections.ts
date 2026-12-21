@@ -6,7 +6,6 @@ import { fileExists, Lesson, readFile, writeFile } from "./vault";
    student writes is kept beside the lesson as "Lesson N - Reflections.md", so it exports with the
    vault and the Examiner can read it at the Viva Voce. It is never required and earns nothing. */
 
-export const OPENING_QUESTION = "Friend, what have you come for?";
 export const CLOSING_QUESTION = "What did you learn today, and where did you fall short?";
 
 export type Reflection = { date: string; after: "read" | "exercise"; text: string };

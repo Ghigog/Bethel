@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
-import { courseHref } from "@/lib/links";
 import { citedBook, getLesson, readFile } from "@/lib/server/vault";
 import { scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
@@ -12,7 +11,7 @@ import { readSpec } from "@/lib/server/board";
 import { assetUrlFor } from "@/lib/server/assets";
 import { lessonStage, restingUntil } from "@/lib/server/plan";
 import { niceDate } from "@/lib/dates";
-import { CLOSING_QUESTION, lessonReflections, OPENING_QUESTION } from "@/lib/server/reflections";
+import { CLOSING_QUESTION, lessonReflections } from "@/lib/server/reflections";
 import { allEvents } from "@/lib/server/events";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +24,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { body } = parseDoc(readFile(lesson.path));
   const { main, exercises } = splitExercises(body);
   const r = (md: string) => renderMarkdown(md, { assetUrl: assetUrlFor });
-  // one section to a page; the module's introduction is lifted out and shown in the Library instead
+  // one section to a page; the module's introduction is lifted out and shown on the course sheet instead
   // a board that carries the KPI items shows them there, so the lesson leaves its KPI page out
   const spec = lesson.board ? readSpec(lesson) : null;
-  const { module: intro, pages } = lessonPages(main, { hideKpi: !!spec?.sections.some((s) => s.success.length) });
+  const { pages } = lessonPages(main, { hideKpi: !!spec?.sections.some((s) => s.success.length) });
   const events = allEvents();
   const stage = lessonStage(lesson, events);
   // still inside the Recovery Period of the lesson before? Say so; the door stays open
@@ -96,10 +95,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         courseSlug={course.slug}
         stage={stage}
         pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
-        moduleIntroHref={intro ? courseHref(course.slug, `#module-${module.number}`) : null}
         exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
         hasKey={claudeReady()}
-        opening={OPENING_QUESTION}
         closing={CLOSING_QUESTION}
         reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
         nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
