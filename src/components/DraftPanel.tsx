@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CourseCover, shade } from "@/components/Room";
 import { DraftStopped, NewCourseForm } from "@/components/Drafting";
-import { ModuleBrief } from "@/components/ModuleBrief";
+import { ApparatusBrief, ModuleBrief } from "@/components/ModuleBrief";
 import { ModulePath, type PathStop } from "@/components/ModulePath";
 import { ScrollHere } from "@/components/ScrollHere";
 import { DRAFT_MODULES } from "@/lib/draft";
@@ -78,13 +78,10 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
       body: (
         <div className="pad stack">
           {m && (m.anchor || m.challenge) && <ModuleBrief anchor={m.anchor} challenge={m.challenge} />}
-          {!m?.anchor && <Missing title="Anchor" />}
-          {!m?.challenge && <Missing title="Challenge" />}
+          {!m?.anchor && <Missing title="Introductory anchor" />}
+          {!m?.challenge && <Missing title="Grand Challenge" />}
           {m?.apparatus ? (
-            <div className="apparatus">
-              <div className="kicker">Apparatus</div>
-              <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(m.apparatus) }} />
-            </div>
+            <ApparatusBrief md={m.apparatus} />
           ) : (
             (!m || writing) && <Missing title="Apparatus" />
           )}
