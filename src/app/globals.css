@@ -838,6 +838,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .board-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .board-name { min-width: 0; line-height: 1.2; }
 .board-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-status { flex: none; min-width: 84px; text-align: right; white-space: nowrap; } /* the same room whatever it says, so the bar never changes height under a hand that is drawing */
 .board-status.unsaved, .board-status.saving { opacity: 0.7; }
 .board-status.failed { color: #b3261e; font-weight: 800; }
 .board-dl { margin-left: 6px; }
