@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { childEnv, cliStatus, runCli } from "@/lib/server/cli";
+import { childEnv, cliStatus, runCli, testPlanToken } from "@/lib/server/cli";
 
 // A stand-in for the claude CLI: answers auth status, and replies to -p in stream-json.
 const FAKE = `#!/usr/bin/env node
@@ -11,6 +11,7 @@ if (a[0] === "--version") { console.log("9.9.9 (Claude Code)"); process.exit(0);
 if (a[0] === "auth") { console.log(JSON.stringify({ loggedIn: process.env.FAKE_SIGNED_OUT ? false : true, authMethod: "claude.ai", email: "me@example.com" })); process.exit(0); }
 let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on("end", () => {
   const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
+  if (process.env.CLAUDE_CODE_OAUTH_TOKEN === "sk-ant-oat01-bad") { out({ type: "result", subtype: "success", is_error: true, result: "Failed to authenticate. API Error: 401" }); return; }
   if (process.env.FAKE_FAIL) { out({ type: "result", subtype: "success", is_error: true, result: "Claude AI usage limit reached|1765000000" }); return; }
   const leaked = Object.keys(process.env).filter((k) => k.startsWith("ANTHROPIC_"));
   const schema = a.includes("--json-schema");
@@ -22,6 +23,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
 `;
 
 beforeAll(() => {
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "bethel-cli-"));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
   const bin = path.join(dir, "claude");
   fs.writeFileSync(bin, FAKE, { mode: 0o755 });
@@ -56,6 +58,42 @@ describe("Claude Code provider", () => {
   it("explains a usage limit", async () => {
     process.env.FAKE_FAIL = "1";
     await expect(runCli({ system: "s", prompt: "p" })).rejects.toThrow(/usage limit/);
+    delete process.env.FAKE_FAIL;
+  });
+
+  it("signs in with the plan token from Settings, over the server's own", async () => {
+    const { setSecret } = await import("@/lib/server/settings");
+    const own = { PATH: "/bin", CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-own" } as unknown as NodeJS.ProcessEnv;
+    expect(childEnv(own).CLAUDE_CODE_OAUTH_TOKEN).toBe("sk-ant-oat01-own");
+    setSecret("claude_plan_token", "sk-ant-oat01-pasted");
+    expect(childEnv(own).CLAUDE_CODE_OAUTH_TOKEN).toBe("sk-ant-oat01-pasted");
+    setSecret("claude_plan_token", null);
+    expect(childEnv(own).CLAUDE_CODE_OAUTH_TOKEN).toBe("sk-ant-oat01-own");
+  });
+
+  it("saves only a plan token that works, and never sends it back", async () => {
+    const { planToken } = await import("@/lib/server/settings");
+    const { POST, DELETE } = await import("@/app/api/settings/token/route");
+    const post = (token: string) => POST(new Request("http://x", { method: "POST", body: JSON.stringify({ token }) }));
+    expect((await post("sk-ant-api03-something")).status).toBe(400);
+    const bad = await post("sk-ant-oat01-bad");
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toMatch(/not accepted/);
+    expect(planToken()).toBeNull();
+    // wrapped by the terminal it was copied from
+    const good = await post("sk-ant-oat01-good\n  wxyz ");
+    expect(good.status).toBe(200);
+    const body = JSON.stringify(await good.json());
+    expect(body).toContain('"tokenHint":"wxyz"');
+    expect(body).not.toContain("sk-ant-oat01");
+    expect(planToken()).toBe("sk-ant-oat01-goodwxyz");
+    await DELETE();
+    expect(planToken()).toBeNull();
+  });
+
+  it("takes a token whose plan has reached its limit, and says so", async () => {
+    process.env.FAKE_FAIL = "1";
+    expect(await testPlanToken("sk-ant-oat01-full")).toMatchObject({ ok: true, note: expect.stringMatching(/usage limit/) });
     delete process.env.FAKE_FAIL;
   });
 });
