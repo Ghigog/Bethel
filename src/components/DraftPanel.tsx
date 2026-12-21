@@ -82,7 +82,7 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
           ) : (
             (!m || writing) && <Missing title="Apparatus" />
           )}
-          <Missing title="Lessons" note={`${modelName("lesson", provider())} writes these when you unlock the module, and ${modelName("grandChallenge", provider())} the last one`} />
+          <Missing title="Lessons" note={`${modelName("lesson", provider())} writes these as you reach them, and ${modelName("grandChallenge", provider())} the last one`} />
         </div>
       ),
       foot: (

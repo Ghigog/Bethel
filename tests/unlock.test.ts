@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-/* Runs the whole unlock (PROTOCOLUS plan, each lesson, Exercise I each) against a fake `claude` CLI. */
+/* Runs the unlock (PROTOCOLUS plan, the first lesson) and the lessons written ahead after it against a fake `claude` CLI. */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bb-unlock-"));
 process.env.DATA_DIR = tmp;
 const log = path.join(tmp, "calls.log");
@@ -18,14 +18,23 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ sys: sys.slice(0, 80), input: input.slice(-200), model: a[a.indexOf("--model") + 1], brief: (/<lesson_brief[^>]*>\\n(.*)\\n<\\/lesson_brief>/.exec(input) || [])[1] }) + "\\n");
   const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
   out({ type: "system", subtype: "init", model: "claude-" + a[a.indexOf("--model") + 1] + "-5-5" });
+  if (process.env.FAKE_FAIL && input.includes(process.env.FAKE_FAIL)) { out({ type: "result", subtype: "error", is_error: true, result: "Overloaded" }); return; }
   let text, structured;
   if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "slots", title: "Three facts", instructions: "Record three facts.", items: ["Fact 1", "Fact 2", "Fact 3"], columns: [], rows: [], photos: [], words: 0, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0 }, { kind: "nonsense", title: "x" } ] }; text = JSON.stringify(structured); }
-  else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f", brief: "Two strings, one fifth." }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g", brief: "Twelve fifths, one circle." } ] }; text = JSON.stringify(structured); }
+  else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f", brief: "Two strings, one fifth." }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g", brief: "Twelve fifths, one circle." }, { title: "Tune by Ear", hours: 2, tags: ["ear"], focus: "h", brief: "Beats slow to nothing." }, { title: "Tune a Lyre (Grand Challenge)", hours: 4, tags: ["lyre"], focus: "i", brief: "All of it at once." } ] }; text = JSON.stringify(structured); }
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\n> [!question] Why?\\n> Think.";
   else text = "## Scholar's Library\\n\\n- **Book** by Someone\\n\\n---\\n\\n# Lesson\\n\\n### 1. The Theoretical Anchor\\n$3:2$";
   out({ type: "result", subtype: "success", is_error: false, result: text, ...(structured ? { structured_output: structured } : {}) });
 });
 `;
+
+const calls = () => fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) as { sys: string; model: string; brief?: string }[];
+
+/** Wait for the lessons being written ahead. */
+async function settled() {
+  const { getJob, aheadKey } = await import("@/lib/server/jobs");
+  while (getJob(aheadKey("weaving", 1))?.status === "running") await new Promise((r) => setTimeout(r, 20));
+}
 
 beforeAll(() => {
   const bin = path.join(tmp, "claude");
@@ -35,50 +44,90 @@ beforeAll(() => {
 });
 
 describe("unlocking a module", () => {
-  it("plans, writes each lesson in full, then Exercise I for each, all from the original prompts", async () => {
+  it("plans the module, then writes only its first lesson, with its board and Exercise I", async () => {
     const { saveSettings } = await import("@/lib/server/settings");
     saveSettings({ provider: "cli" });
     const { unlockModule } = await import("@/lib/server/generate");
     const { getCourse } = await import("@/lib/server/vault");
+    const { lessonsDue } = await import("@/lib/server/ahead");
     const stages: string[] = [];
-    const by: string[] = [];
-    const files = await unlockModule("weaving", 1, (e) => {
+    const half: number[] = [];
+    await unlockModule("weaving", 1, (e) => {
       if (e.type === "stage") stages.push(e.label);
-      if (e.type === "model") by.push(e.model);
+      if (e.type === "stage") half.push(getCourse("weaving")!.modules[0].lessons.length);
     });
-    expect(files).toHaveLength(2);
-    expect(stages).toEqual(["Laying out the lessons", "Writing Lesson 1: Hear the Fifth", "Laying out the Lab board for Lesson 1", "Writing Lesson 2: Map the Circle", "Laying out the Lab board for Lesson 2", "Writing Exercise I for Lesson 1", "Writing Exercise I for Lesson 2"]);
-    // the version is the one Claude Code says it used
-    expect(by).toEqual(["Opus 5.5", "Sonnet 5.5", "Sonnet 5.5", "Opus 5.5", "Sonnet 5.5", "Sonnet 5.5", "Sonnet 5.5"]);
-    const lessons = getCourse("weaving")!.modules[0].lessons;
-    expect(lessons.map((l) => l.exerciseCount)).toEqual([1, 1]);
-    // a newly written lesson has its Lab board
-    expect(lessons.map((l) => l.board)).toEqual([true, true]);
-    const calls = fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
-    expect(calls).toHaveLength(7);
-    expect(calls[0].sys).toContain("Lead Laboratory Instructor");
-    expect(calls[5].sys).toContain("Senior Research Fellow");
-    // Opus plans the module and writes its last lesson; Sonnet writes the rest. Each lesson gets its own brief.
-    expect(calls.map((c) => c.model)).toEqual(["opus", "sonnet", "sonnet", "opus", "sonnet", "sonnet", "sonnet"]);
-    expect([calls[1].brief, calls[3].brief]).toEqual(["Two strings, one fifth.", "Twelve fifths, one circle."]);
-    // each lesson's board plan is kept beside it, cleaned of anything Bethel cannot lay out
+    expect(stages).toEqual(["Laying out the lessons", "Writing Lesson 1: Hear the Fifth", "Laying out the Lab board and Exercise I for Lesson 1"]);
+    // the lesson shows only once all of it is there
+    expect(half).toEqual([0, 0, 0]);
+    const mod = getCourse("weaving")!.modules[0];
+    expect(mod.lessons.map((l) => [l.number, l.exerciseCount, l.board, l.hours])).toEqual([[1, 1, true, 2]]);
+    expect(mod.planned.map((l) => [l.number, l.title, l.hours])).toEqual([[2, "Map the Circle", 3], [3, "Tune by Ear", 2], [4, "Tune a Lyre (Grand Challenge)", 4]]);
+    expect(lessonsDue(mod)).toBe(1);
+    const c = calls();
+    expect(c.map((x) => x.model)).toEqual(["opus", "sonnet", "sonnet", "sonnet"]);
+    expect(c[0].sys).toContain("Lead Laboratory Instructor");
+    expect(c.some((x) => x.sys.includes("Senior Research Fellow"))).toBe(true);
+    expect(c[1].brief).toBe("Two strings, one fifth.");
+    // the lesson's board plan is kept beside it, cleaned of anything Bethel cannot lay out
     const { readSpec } = await import("@/lib/server/board");
-    const spec = readSpec(lessons[0])!;
+    const spec = readSpec(mod.lessons[0])!;
     expect(spec.sections.map((x) => [x.id, x.kind, x.items.length])).toEqual([["s1", "slots", 3]]);
   });
 
-  it("keeps a half-written module out of the course map until every lesson is written", async () => {
+  it("stays two lessons ahead of the ones passed, and ends with the Grand Challenge from Opus", async () => {
+    const { writeAhead, lessonsDue } = await import("@/lib/server/ahead");
+    const { getCourse, moduleFinished, isLastLesson, updateLessonField } = await import("@/lib/server/vault");
+    const { modulesComplete } = await import("@/lib/server/plan");
+    const mod = () => getCourse("weaving")!.modules[0];
+    const pass = (n: number) => updateLessonField(mod().lessons[n - 1], "completed", true);
+    const written = async () => {
+      writeAhead("weaving", 1);
+      await settled();
+      return mod().lessons.map((l) => l.number);
+    };
+    expect(await written()).toEqual([1, 2]);
+    // nothing more until a lesson is passed
+    expect(await written()).toEqual([1, 2]);
+    pass(1);
+    expect(await written()).toEqual([1, 2, 3]);
+    expect(isLastLesson(mod(), mod().lessons[2])).toBe(false);
+    pass(2);
+    pass(3);
+    // every written lesson is passed, but the module is not finished while its outline holds more
+    expect(moduleFinished(mod())).toBe(false);
+    expect(modulesComplete(getCourse("weaving")!)).toBe(false);
+    expect(await written()).toEqual([1, 2, 3, 4]);
+    expect(lessonsDue(mod())).toBe(0);
+    expect(isLastLesson(mod(), mod().lessons[3])).toBe(true);
+    const last = calls().filter((c) => c.brief).pop()!;
+    expect([last.brief, last.model]).toEqual(["All of it at once.", "opus"]);
+    pass(4);
+    expect(moduleFinished(mod())).toBe(true);
+  });
+
+  it("plans the time of lessons not written yet", async () => {
+    const { getCourse } = await import("@/lib/server/vault");
+    const { courseQueue } = await import("@/lib/server/plan");
+    const c = getCourse("weaving")!;
+    const m = c.modules[0];
+    const [l] = m.lessons.splice(3, 1);
+    m.planned = [{ number: 4, title: l.title, hours: 4, tags: [], focus: "", brief: "" }];
+    expect(courseQueue(c, []).slice(0, 2).map((t) => [t.kind, t.lessonId, t.hours])).toEqual([["study", "weaving/i/4", 3.5], ["viva", "weaving/i/4", 0.5]]);
+  });
+
+  it("keeps the outline when a lesson fails, and goes on from it on the next try", async () => {
     const { unlockModule } = await import("@/lib/server/generate");
     const { getCourse } = await import("@/lib/server/vault");
     const root = path.join(tmp, "vault/03_Courses/Weaving");
     fs.renameSync(path.join(root, "Module I"), path.join(tmp, "module-i-kept"));
-    const seen: number[] = [];
-    await unlockModule("weaving", 1, (e) => {
-      if (e.type === "stage" && e.label.startsWith("Writing Lesson 2")) seen.push(getCourse("weaving")!.modules[0].lessons.length);
-    });
-    expect(seen).toEqual([0]);
-    expect(getCourse("weaving")!.modules[0].lessons).toHaveLength(2);
-    expect(fs.readdirSync(root).some((d) => d.endsWith("(writing)"))).toBe(false);
+    process.env.FAKE_FAIL = "Pass 2";
+    await expect(unlockModule("weaving", 1)).rejects.toThrow();
+    delete process.env.FAKE_FAIL;
+    expect(getCourse("weaving")!.modules[0]).toMatchObject({ lessons: [], planned: [{ number: 1 }, { number: 2 }, { number: 3 }, { number: 4 }] });
+    const stages: string[] = [];
+    await unlockModule("weaving", 1, (e) => e.type === "stage" && stages.push(e.label));
+    expect(stages[0]).toBe("Writing Lesson 1: Hear the Fifth");
+    expect(getCourse("weaving")!.modules[0].lessons).toHaveLength(1);
   });
 
   it("never writes a module that already has lessons", async () => {

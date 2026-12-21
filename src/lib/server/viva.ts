@@ -8,10 +8,11 @@ import { allEvents, nowTs, record } from "./events";
 import { examinerRecord, recordBlock } from "./memory";
 import { parseDoc } from "./frontmatter";
 import { safeName, safeVaultPath } from "./paths";
-import { CAPSTONE_NOTE, Course, getCourse, getLesson, Lesson, Module, readFile, updateLessonField, Verdict, writeFile } from "./vault";
+import { CAPSTONE_NOTE, Course, getCourse, getLesson, isLastLesson, Lesson, Module, moduleFinished, readFile, updateLessonField, Verdict, writeFile } from "./vault";
 import { capstoneHours, capstoneId, modulesComplete } from "./plan";
 import { CLOSING_QUESTION, lessonReflections } from "./reflections";
 import { labEvidence, type LabEvidence } from "./board";
+import { writeAhead } from "./ahead";
 import { exampleLesson } from "./generate";
 import { systemPrompt } from "./prompts";
 import { nestHeadings } from "../compose";
@@ -200,7 +201,7 @@ export async function startViva(lessonId: string, evidence: string, attachments:
   } else {
     const { lesson, module } = sub;
     hours = lesson.hours;
-    const last = module.lessons[module.lessons.length - 1]?.id === lesson.id;
+    const last = isLastLesson(module, lesson);
     subject =
       `<lesson course="${course.name}" module="${lesson.numeral}" number="${lesson.number}" estimate_hours="${lesson.hours}">\n${parseDoc(readFile(lesson.path)).body}\n</lesson>` +
       (last && module.challenge ? `\n<grand_challenge module="${module.numeral}" title="${module.title}">\n${module.challenge}\n</grand_challenge>` : "");
@@ -440,7 +441,9 @@ function finishViva(s: VivaState) {
   updateLessonField(lesson, "completed", true);
   const fresh = getCourse(course.slug)!;
   const mod = fresh.modules.find((m) => m.number === module.number)!;
-  if (mod.lessons.length && mod.lessons.every((l) => l.completed)) {
+  // one more lesson passed: write the next one of the outline, to stay ahead of the student
+  writeAhead(course.slug, module.number);
+  if (moduleFinished(mod)) {
     record("module", { course: course.name, meta: { module: mod.number } });
     if (modulesComplete(fresh)) {
       record("course", { course: course.name });
