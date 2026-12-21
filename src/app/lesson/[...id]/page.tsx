@@ -1,6 +1,7 @@
 import { claudeReady } from "@/lib/server/claude";
 import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
+import { Board } from "@/components/Board";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
 import { courseHref } from "@/lib/links";
@@ -27,7 +28,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const r = (md: string) => renderMarkdown(md, { assetUrl: assetUrlFor });
   // one section to a page; the module's introduction is lifted out and shown on the course sheet instead
   // a lesson with a laid-out board has its Lab Protocol and KPI there, not here
-  const { pages, labAt } = lessonPages(main, { onBoard: lesson.board && !!readSpec(lesson) });
+  const spec = lesson.board ? readSpec(lesson) : null;
+  const { pages, lab, kpi } = lessonPages(main, { onBoard: !!spec });
   const events = allEvents();
   const stage = lessonStage(lesson, events);
   // still inside the Recovery Period of the lesson before? Say so; the door stays open
@@ -43,6 +45,67 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const readKeys = new Set(module.references.filter((r) => r.state === "read").map((r) => citedBook(r.text).key));
   const readFirst = stage === "read" ? uniqueBooks(scholarsLibrary(body).map((b) => b.book)).filter((b) => !readKeys.has(b.key)) : [];
 
+  const notes = (
+    <>
+      {isChallenge && <div className="lbl" style={{ color: "var(--gold-ink)", fontWeight: 800 }}>Grand Challenge · the module is finished when this lesson's Viva Voce is passed</div>}
+      {lesson.verdict && <div className="pill gold" style={{ alignSelf: "flex-start" }}>{lesson.verdict}</div>}
+      {rest && (
+        <div className="note">
+          <b>Rest until {niceDate(rest.until)}.</b> The lesson before this one, {rest.after}, asks for a Recovery Period{rest.text ? `: ${rest.text.replace(/[.\s]+$/, "")}` : ""}. The plan keeps it. You may begin early if you choose.
+        </div>
+      )}
+      {readFirst.length > 0 && (
+        <div className="note stack" style={{ gap: 6 }}>
+          <b>Read first, if you can.</b>
+          <span>This lesson draws on these books. Read them now if you can, then come back to the lesson. If you cannot get hold of one, carry on: the lesson quotes what it needs.</span>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {readFirst.map((b) => (
+              <li key={b.key}>
+                <i>{b.title}</i>
+                {b.author ? `, ${b.author}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+  const reader = (
+    <Reader
+      lessonId={lesson.id}
+      stage={stage}
+      pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
+      exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
+      hasKey={claudeReady()}
+      closing={CLOSING_QUESTION}
+      reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
+      nextLesson={upNext}
+      vivaDone={!!lesson.vivaPath}
+      recovery={lesson.recoveryText || undefined}
+      verdict={lesson.verdict || undefined}
+      intro={
+        lesson.board && (
+          <>
+            {image && <img className="reader-img" src={image} alt="" />}
+            {notes}
+          </>
+        )
+      }
+    />
+  );
+
+  // a lesson with a Lab board is worked on the board, with its pages, Exercise and Viva Voce in the panel beside it
+  if (lesson.board) {
+    // the sections carry the Lab Protocol step by step in short; the board keeps it in full above them, with the KPI
+    // when no section has it to tick off
+    const text = [lab, spec?.sections.some((s) => s.success.length) ? "" : kpi].filter(Boolean).join("\n\n");
+    return (
+      <Board protocol={spec && text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+        {reader}
+      </Board>
+    );
+  }
+
   return (
     <Room
       name="The Reading Room"
@@ -55,55 +118,11 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           <div className="title-l" style={{ fontSize: 22 }}>{lesson.title}</div>
           <div className="lbl">{lesson.hours} hours · {module.title}</div>
           {image && <img className="reader-img" src={image} alt="" />}
-          <div className="steps" aria-label="Lesson steps">
-            {(["read", "exercise", "viva"] as const).map((s, i) => {
-              const order = { read: 0, exercise: 1, viva: 2, done: 3 }[stage];
-              return (
-                <div key={s} className={`step ${order > i ? "done" : order === i ? "now" : ""}`}>
-                  {order > i ? "✓ " : ""}
-                  {s === "read" ? "Read" : s === "exercise" ? "Exercise" : "Viva Voce"}
-                </div>
-              );
-            })}
-          </div>
-          {isChallenge && <div className="lbl" style={{ color: "var(--gold-ink)", fontWeight: 800 }}>Grand Challenge · the module is finished when this lesson's Viva Voce is passed</div>}
-          {lesson.verdict && <div className="pill gold" style={{ alignSelf: "flex-start" }}>{lesson.verdict}</div>}
-          {rest && (
-            <div className="note">
-              <b>Rest until {niceDate(rest.until)}.</b> The lesson before this one, {rest.after}, asks for a Recovery Period{rest.text ? `: ${rest.text.replace(/[.\s]+$/, "")}` : ""}. The plan keeps it. You may begin early if you choose.
-            </div>
-          )}
-          {readFirst.length > 0 && (
-            <div className="note stack" style={{ gap: 6 }}>
-              <b>Read first, if you can.</b>
-              <span>This lesson draws on these books. Read them now if you can, then come back to the lesson. If you cannot get hold of one, carry on: the lesson quotes what it needs.</span>
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
-                {readFirst.map((b) => (
-                  <li key={b.key}>
-                    <i>{b.title}</i>
-                    {b.author ? `, ${b.author}` : ""}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {lesson.recoveryText && stage !== "read" && <div className="lbl">Recovery Period after this lesson: {lesson.recoveryText}</div>}
+          {notes}
         </>
       }
     >
-      <Reader
-        lessonId={lesson.id}
-        courseSlug={course.slug}
-        stage={stage}
-        pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
-        exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
-        hasKey={claudeReady()}
-        closing={CLOSING_QUESTION}
-        reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
-        nextLesson={upNext}
-        vivaDone={!!lesson.vivaPath}
-        boardAt={lesson.board ? labAt : null}
-      />
+      {reader}
     </Room>
   );
 }

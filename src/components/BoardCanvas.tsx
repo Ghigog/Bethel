@@ -3,10 +3,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToCanvas, exportToSvg, getCommonBounds, getSceneVersion, newElementWith, serializeAsJSON } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
-import type { BoardProps } from "./Board";
+import type { CanvasProps } from "./Board";
 import type { BoardSpec, Section } from "@/lib/board/spec";
 import { layout, ROW } from "@/lib/board/layout";
-import { Guide, type MapActions, type MapMode } from "./board/Guide";
+import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
 import { type Api, type El, getState, live, make, mapArea, addPin, marksOf, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
 
@@ -36,7 +36,7 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, title, kicker, fileName, protocol }: BoardProps) {
+export default function BoardCanvas({ lessonId, title, kicker, fileName, protocol, back, panel, setPanel, leaving }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [initial, setInitial] = useState<Initial | null>(null);
   const [spec, setSpec] = useState<BoardSpec | null>(null);
@@ -46,11 +46,6 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
   const [api, setApi] = useState<Api | null>(null);
   const [rev, setRev] = useState(0);
   const [mapMode, setMapMode] = useState<MapMode>(null);
-  const [guide, setGuide] = useState(true);
-  // on a phone the guide would take half the screen: it starts closed, one press away
-  useEffect(() => {
-    if (window.innerWidth <= 760) setGuide(false);
-  }, []);
   const host = useRef<HTMLDivElement>(null);
   // what the server holds, as a fingerprint of the scene; a change that leaves it alone is not saved again
   const kept = useRef<string | null>(null);
@@ -225,7 +220,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
     if (!api) return;
     if (maps.length) tagNewMarks(api, maps);
     if (spec) settleTyped(api);
-    // the Lab guide reads the board; let it catch up once the hand pauses
+    // the controls on the board read it; let it catch up once the hand pauses
     const seen = `${getSceneVersion(api.getSceneElementsIncludingDeleted())}:${Object.keys(api.getAppState().selectedElementIds).join()}`;
     if (seen !== seenRef.current) {
       seenRef.current = seen;
@@ -262,6 +257,13 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
       flush();
     };
   }, [save, print]);
+
+  useEffect(() => {
+    leaving.current = () => void keepPicture(true);
+    return () => {
+      leaving.current = null;
+    };
+  }, [leaving, keepPicture]);
 
   function download(b: Blob, name: string) {
     const a = document.createElement("a");
@@ -333,7 +335,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
   return (
     <>
       <header className="board-bar">
-        <Link className="btn small alt" href={`/lesson/${lessonId}`} onClick={() => void keepPicture(true)}>‹ Lesson</Link>
+        <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
         <div className="grow board-name">
           <div className="kicker">{kicker}</div>
           <b>{title}</b>
@@ -344,7 +346,8 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
         <button className="btn small alt" disabled={!api} onClick={() => void picture("png")}>PNG</button>
         <button className="btn small alt board-dl" disabled={!api} onClick={() => void picture("svg")}>SVG</button>
         <button className="btn small alt" disabled={!api} onClick={() => void file()} title="Opens in Excalidraw, and in Obsidian with the Excalidraw plugin">.excalidraw</button>
-        {spec && <button className={`btn small ${guide ? "" : "alt"}`} onClick={() => setGuide(!guide)} aria-pressed={guide}>Lab guide</button>}
+        {spec && api && <Sections spec={spec} api={api} rev={rev} />}
+        <button className={`btn small ${panel ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-pressed={panel}>Lesson</button>
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
@@ -366,7 +369,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {spec && api && guide && <Guide protocol={protocol} spec={spec} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {spec && api && <OnBoard protocol={protocol} spec={spec} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
       </div>
     </>
   );

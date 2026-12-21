@@ -212,7 +212,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
             {board && (
               <div className="note">
                 {board === "work" ? <><b>Your Lab board goes to the Examiner as it stands:</b> what you wrote, timed, pinned and drew on it, with a picture of the board.</> : <><b>Your Lab board is empty.</b> The Examiner will see that.</>}{" "}
-                <a href={`/board/${lesson.id}`}>Open the board</a>
+                <a href={`/lesson/${lesson.id}`}>Open the board</a>
               </div>
             )}
             <div className="field">

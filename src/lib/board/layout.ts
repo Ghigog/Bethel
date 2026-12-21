@@ -5,7 +5,7 @@ import world from "./world.json";
 /* Turns a board plan into whiteboard furniture: one frame per section, holding a box of directions and
    the places the student writes, drops photographs or draws. The output is Excalidraw "skeleton" elements;
    the browser hands them to Excalidraw to finish (it measures and wraps the text). Element ids are
-   "<section>:<key>", which is how the Lab guide and the Examiner find things again. */
+   "<section>:<key>", which is how the controls and the Examiner find things again. */
 
 export type Sk = Record<string, unknown> & { id: string; type: string };
 export type Measure = (text: string, fontSize: number, width: number) => number;
@@ -24,6 +24,10 @@ const MUTED = "#868e96";
 export const FONT_PLAIN = 6; // Nunito: Bethel's own words
 export const FONT_HAND = 5; // Excalifont: the student's
 
+export const TIP = "Tick these off as you gather them. If you cannot get something, say so here:";
+export const LOCK_HINT = "Write it, then lock it below before you begin";
+export const PAGE_HINT = "Nothing written yet. Open the page below to write.";
+
 /** Good enough where no canvas is at hand (tests, the server). */
 export const roughMeasure: Measure = (text, fontSize, width) => {
   const per = Math.max(8, Math.floor(width / (fontSize * 0.52)));
@@ -31,7 +35,9 @@ export const roughMeasure: Measure = (text, fontSize, width) => {
   return Math.ceil(lines * fontSize * 1.3);
 };
 
-export function sectionWidth(kind: Kind): number {
+/** `phone`: a board laid out for a phone keeps the trials narrow, so their stopwatches can be pressed. */
+export function sectionWidth(kind: Kind, phone = false): number {
+  if (phone && kind === "trials") return NARROW;
   return WIDE_KINDS.includes(kind) ? WIDE : NARROW;
 }
 
@@ -69,7 +75,7 @@ function body(c: Ctx) {
         c.out.push({ type: "text", id: `${s.id}:check:${i}`, x, y: c.y, width: w, text: `☐  ${item}`, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: INK, locked: true, customData: tag(s, `check:${i}`) });
         c.y += c.measure(`☐  ${item}`, 16, w) + 8;
       });
-      c.y += words(c, "tip", "Tick these off in the Lab guide. If you cannot get something, say so here:", { size: 12 }) + 6;
+      c.y += words(c, "tip", TIP, { size: 12 }) + 6;
       place(c, "slot:0", x, c.y, w, 70);
       c.y += 70;
       break;
@@ -86,7 +92,7 @@ function body(c: Ctx) {
       });
       break;
     case "prediction":
-      place(c, "slot:0", x, c.y, w, 110, { hint: "Write it, then lock it in the Lab guide before you begin" });
+      place(c, "slot:0", x, c.y, w, 110, { hint: LOCK_HINT });
       c.y += 110;
       break;
     case "statement":
@@ -96,7 +102,7 @@ function body(c: Ctx) {
     case "writing": {
       const pw = 760;
       c.out.push({ type: "rectangle", id: `${s.id}:page`, x, y: c.y, width: pw, height: 300, strokeColor: "#d9cfae", backgroundColor: "#fffdf6", fillStyle: "solid", strokeWidth: 1, roughness: 0, locked: true, customData: tag(s, "page") });
-      c.out.push({ type: "text", id: `${s.id}:text`, x: x + 24, y: c.y + 20, width: pw - 48, text: `Open this page from the Lab guide to write${s.words ? ` (${s.words} words)` : ""}.`, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(s, "text") });
+      c.out.push({ type: "text", id: `${s.id}:text`, x: x + 24, y: c.y + 20, width: pw - 48, text: PAGE_HINT, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(s, "text") });
       c.y += 300;
       break;
     }
@@ -118,7 +124,7 @@ function body(c: Ctx) {
       break;
     }
     case "trials": {
-      const per = Math.min(4, s.items.length);
+      const per = Math.min(w < NARROW ? 2 : 4, s.items.length);
       const gap = 14;
       const cw = (w - gap * (per - 1)) / per;
       const shots = s.photos.length;
@@ -215,7 +221,7 @@ export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = R
   let y = TOP;
   let rowH = 0;
   spec.sections.forEach((s, n) => {
-    const width = sectionWidth(s.kind);
+    const width = sectionWidth(s.kind, row === 0);
     if (x > LEFT && x + width > LEFT + row) {
       y += rowH + GAP;
       x = LEFT;

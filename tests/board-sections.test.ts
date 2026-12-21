@@ -4,6 +4,7 @@ import path from "node:path";
 import { clock, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, readBoard } from "@/lib/board/extract";
+import { makeRoom } from "@/lib/board/room";
 import { between, distanceKm, fromWorld, kmPerPx, project, toWorld, unproject, zoomFor } from "@/lib/board/geo";
 
 /* Board plans written by hand from the Lab protocols in the vault: Alchemy I.1 (a bench experiment), Hierology I.2
@@ -178,5 +179,28 @@ describe("reading a board back for the Examiner", () => {
 
   it("formats a stopwatch", () => {
     expect([clock(47000), clock(370000), clock(3725000)]).toEqual(["0:47", "6:10", "1:02:05"]);
+  });
+});
+
+describe("making room for a section's controls", () => {
+  const f = (id: string, x: number, y: number, height: number) => ({ id, type: "frame", x, y, width: 400, height, customData: { bethel: { s: id, own: true } } });
+  const el = (id: string, frameId: string | null, y: number, more = {}) => ({ id, type: "rectangle", x: 0, y, width: 50, height: 20, frameId, ...more });
+  const board = [
+    f("s1", 0, 0, 300), f("s2", 500, 0, 500), f("s3", 0, 570, 200),
+    el("s1:do", "s1", 10, { customData: { bethel: { s: "s1", k: "do", own: true } } }), el("do-words", "s1", 12, { type: "text", containerId: "s1:do" }), el("s1:area", "s1", 60, { customData: { bethel: { s: "s1", k: "area", own: true } } }),
+    el("mark", "s1", 20), el("in3", "s3", 600), el("loose-low", null, 900), el("loose-word", null, 0, { type: "text", containerId: "loose-low" }), el("loose-high", null, 100),
+  ];
+  it("stretches the section, and moves the next row only as far as its own row really grew", () => {
+    expect(Object.fromEntries(makeRoom(board, "s1", 150))).toEqual({ s1: { dy: 0, dh: 150 } }); // still shorter than its neighbour
+    const m = makeRoom(board, "s1", 250);
+    expect(m.get("s3")).toEqual({ dy: 50, dh: 0 });
+    expect(m.get("in3")).toEqual({ dy: 50, dh: 0 });
+    // the student's notes under it go along, words with their box; those beside the row stay
+    expect([m.get("loose-low")?.dy, m.get("loose-word")?.dy, m.get("loose-high"), m.get("s2")]).toEqual([50, 50, undefined, undefined]);
+  });
+  it("opens a band between the directions and the work, taking the student's marks along", () => {
+    const m = makeRoom(board, "s1", 100, true);
+    expect([m.get("s1")?.dh, m.get("s1:area")?.dy, m.get("mark")?.dy]).toEqual([100, 100, 100]);
+    expect([m.has("s1:do"), m.has("do-words")]).toEqual([false, false]);
   });
 });
