@@ -182,7 +182,7 @@ function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; 
 
   return (
     <div className="daybar">
-      <div className="daybar-tip" style={{ left: `${left + width / 2}%` }} aria-hidden="true">
+      <div className="daybar-tip" style={{ "--mid": `${left + width / 2}%` } as React.CSSProperties} aria-hidden="true">
         {span(start, dur)}
       </div>
       <div

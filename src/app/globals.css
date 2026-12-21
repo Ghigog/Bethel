@@ -459,9 +459,10 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .stat-pill { background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
 .stat-pill b { font-size: 18px; font-weight: 800; color: var(--blue); margin-right: 2px; }
 [data-theme="dark"] .stat-pill { background: rgba(20, 30, 38, 0.85); color: var(--ink); }
-.study-me { margin-top: -52px; align-items: flex-end; gap: 16px; padding-left: 4px; position: relative; z-index: 2; }
-.study-me .grow { padding-bottom: 10px; }
-.study-me .title-l { font-size: 20px; }
+/* your rank beside its bar, with what the next one takes underneath */
+.rankline { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; padding: 4px 2px; }
+.rankline b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.rankline .lbl { grid-column: 2; font-size: 13px; }
 
 .coins { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; padding: 10px 12px; border-radius: 16px; border: 1px solid #cfe3ee; background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(232, 245, 252, 0.8) 50%, rgba(255, 255, 255, 0.95)); }
 [data-theme="dark"] .coins { background: linear-gradient(135deg, #1f272d, #1a2a36 50%, #1f272d); border-color: #2a3a46; }
@@ -473,7 +474,7 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .seal-card .sl { width: 44px; font-size: 20px; flex: none; }
 .seal-card b { font-size: 15px; }
 
-.cal { position: relative; margin-top: 22px; }
+.cal { position: relative; margin: 22px 0 14px; }
 .cal-rings { position: absolute; top: -16px; left: 0; right: 0; display: flex; justify-content: center; gap: 22%; z-index: 2; pointer-events: none; }
 .cal-rings i { width: 13px; height: 34px; border-radius: 7px; background: linear-gradient(90deg, #e9e2d6, #fffaf1 45%, #d9d0c2); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
 .cal-sheet { border-radius: 22px; overflow: hidden; background: #fffdf8; border: 1px solid #efe6d8; box-shadow: 0 6px 0 -1px #f5efe4, 0 6px 0 0 #e9e1d3, 0 12px 0 -2px #f1eadf, 0 12px 0 -1px #e4dccd, 0 14px 22px rgba(0, 0, 0, 0.06); color: #3a4047; }
@@ -499,8 +500,9 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .cal-d:focus-visible .dot { box-shadow: 0 0 0 4px var(--blue-ring); }
 
 .daybar { position: relative; padding-top: 50px; user-select: none; }
-.daybar-tip { position: absolute; top: 0; transform: translateX(-50%); background: #fff; border: 1px solid #d3d9dd; border-radius: 999px; padding: 4px 16px; font-size: 16px; font-weight: 800; color: #0f5e8c; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); pointer-events: none; }
-.daybar-tip::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: #fff; border-right: 1px solid #d3d9dd; border-bottom: 1px solid #d3d9dd; transform: rotate(45deg); }
+/* the tip slides along itself as it slides along the bar, so it stays inside the calendar at either end of the day */
+.daybar-tip { position: absolute; top: 0; left: var(--mid); transform: translateX(calc(-1 * var(--mid))); background: #fff; border: 1px solid #d3d9dd; border-radius: 999px; padding: 4px 16px; font-size: 16px; font-weight: 800; color: #0f5e8c; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); pointer-events: none; }
+.daybar-tip::after { content: ""; position: absolute; left: clamp(16px, var(--mid), calc(100% - 16px)); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: #fff; border-right: 1px solid #d3d9dd; border-bottom: 1px solid #d3d9dd; transform: rotate(45deg); }
 .daybar-track { position: relative; height: 44px; border-radius: 22px; touch-action: none; cursor: pointer; border: 2px solid #8d92cf; box-shadow: inset 0 2px 4px rgba(40, 40, 90, 0.2);
   background: linear-gradient(90deg, #7b80c2 0%, #8d8fcb 14%, #f2c3d6 23%, #cdeafb 32%, #d3eefc 50%, #c9e8fa 71%, #f6c4d2 79%, #9a90cb 88%, #7b80c2 100%); }
 .daybar-track .moon, .daybar-track .sun { position: absolute; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; }
@@ -640,10 +642,9 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 [data-theme="dark"] .brief-card.challenge { background: linear-gradient(180deg, rgba(224, 165, 38, 0.1), var(--panel-b) 60%); border-color: #5a4a26; }
 [data-theme="dark"] .brief-pass { color: var(--gold-ink); }
 
-/* a lapsed rank is dimmed, never removed; the sprout wilts with it */
+/* a lapsed rank is dimmed, never removed */
 .rankline.lapsed { opacity: 0.55; }
 .rankline.lapsed .fill { filter: grayscale(1); }
-.mascot-btn.wilted svg { filter: saturate(0.35); transform: rotate(-7deg); transform-origin: 50% 90%; }
 
 /* a Recovery Period in the plan: part of the rule, not a gap */
 .sess.rest { opacity: 0.75; border-style: dashed; box-shadow: none; cursor: default; }
@@ -859,8 +860,7 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .agent-alert { display: flex; gap: 10px; align-items: flex-start; }
 .agent-alert .agent-badge { position: static; flex: none; margin-top: 2px; }
 
-/* ---------- the Study page's right side: the calendar, or the course picked from the shelf over it ---------- */
-.cal-spot { max-width: 560px; width: 100%; margin: 0 auto; gap: 18px; }
+/* ---------- the Study page's right side: the course picked from the shelf, or the next due lesson's ---------- */
 .course-sheet { position: relative; border-radius: 26px; padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 16px; color: #fff; scroll-margin-top: 12px;
   border: 1px solid color-mix(in srgb, var(--c) 70%, #000); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.08), 0 10px 26px color-mix(in srgb, var(--c) 30%, transparent); }
 .course-sheet h1, .course-sheet .course-head h1 { color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15); padding-right: 40px; }
@@ -898,3 +898,21 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .sheet-book:disabled { cursor: progress; }
 .sheet-book.read .sheet-book-state { animation: rise 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 [data-theme="dark"] .sheet-book { background: var(--surface); }
+
+/* ---------- the Study's side bar folds away: the button sits in its top right corner, and stays there while the bar scrolls on desktop ---------- */
+.top > .side-toggle { z-index: 5; align-self: flex-end; flex: none; width: 34px; height: 34px; border-radius: 17px; margin: -46px 0 0; }
+.side-toggle:hover { color: var(--blue); }
+.side-toggle:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px #9bddf8; }
+.folding.folded .top > :not(.side-toggle):not(.only-phone) { display: none; }
+@media (max-width: 959px) {
+  .folding.folded .top { min-height: calc(var(--safe-top) + 58px); }
+  /* beside the "This week" heading when there is one */
+  .folding .top:has(> .only-phone) { padding-top: calc(var(--safe-top) + 22px); }
+  .folding .top:has(> .only-phone) > .side-toggle { margin: -8px 0 -36px; }
+}
+@media (min-width: 960px) {
+  .folding .top { padding-top: calc(var(--safe-top) + 10px); }
+  .folding .top > .side-toggle { position: sticky; top: 0; margin: 0 0 -4px; }
+  .folding.folded .top { width: 54px; padding-left: 0; padding-right: 0; }
+  .folding.folded .top > .side-toggle { align-self: center; }
+}

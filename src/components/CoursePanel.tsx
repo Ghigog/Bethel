@@ -9,7 +9,7 @@ import { SheetBooks } from "@/components/SheetBooks";
 import { UnlockModule } from "@/components/UnlockModule";
 import { getCourse, courseProgress, readFile, citedBook } from "@/lib/server/vault";
 import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
-import { courseStanding, OPEN_COURSE_LIMIT, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
+import { courseStanding, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
@@ -41,9 +41,11 @@ function proctorStatement(md: string): string | null {
   return text || null;
 }
 
-/** A course, opened from the shelf: a sheet in the course's colour over the calendar, with its progress bar,
-    the Proctor's Statement under it, and each module's menu folding down from the bar. */
-export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string }) {
+/** A course, opened from the shelf: a sheet in the course's colour on the touch screen, with its progress bar,
+    the Proctor's Statement under it, and each module's menu folding down from the bar.
+    `due` is set when no book was picked and the course is there for its next due lesson: the bar opens on that stop
+    (`m2`, `capstone`), and there is nothing to close. */
+export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: string; due?: string }) {
   let course = getCourse(slug);
   if (!course) return null;
   // an old rewrite that never finished (the server stopped part way) leaves the old lessons set aside: put them back
@@ -80,7 +82,7 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
     const st = getJob(unlockKey(course.slug, m.number))?.status;
     return want === m.number || st === "running" || (st && st !== "done" && !m.lessons.length);
   });
-  const startOpen = startMod ? `m${startMod.number}` : null;
+  const startOpen = startMod ? `m${startMod.number}` : due || null;
   const capLabel = cap.state === "passed" ? cap.verdict || "Defended" : cap.state === "ready" ? (cap.attempts ? "Back to the bench" : "Ready to defend") : "Locked";
   const capBody = course.capstone ? (
     <>
@@ -151,8 +153,12 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
   const sheet = { "--c": course.color, background: `linear-gradient(180deg, ${shade(course.color, 16)}, ${course.color} 140px, ${shade(course.color, -8)})` } as React.CSSProperties;
   return (
     <section className="course-sheet enter" style={sheet} aria-label={course.name}>
-      <ScrollHere />
-      <Link href="/" scroll={false} className="sheet-close" aria-label="Close the course and show the calendar">×</Link>
+      {!due && (
+        <>
+          <ScrollHere />
+          <Link href="/" scroll={false} className="sheet-close" aria-label="Close the course">×</Link>
+        </>
+      )}
       {(() => {
         const cover = <CourseCover color={course.color} icon={course.icon} size={64} />;
         const words = (
@@ -171,7 +177,7 @@ export function CoursePanel({ slug, unlock }: { slug: string; unlock?: string })
           <div className="row enter">{cover}{words}</div>
         ) : (
           <div className="enter">
-            <CourseHead slug={course.slug} name={course.name} paused={laid} crowded={standing.open.length >= OPEN_COURSE_LIMIT} color={course.color} cover={cover}>
+            <CourseHead slug={course.slug} name={course.name} paused={laid} color={course.color} cover={cover}>
               {words}
             </CourseHead>
           </div>

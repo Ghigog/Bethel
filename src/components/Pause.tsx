@@ -42,16 +42,16 @@ function usePause(slug: string, paused: boolean, duration: number) {
   return { closed, moving: busy || refreshing, toggle, error };
 }
 
-function label(name: string, paused: boolean, crowded: boolean) {
+function label(name: string, paused: boolean) {
   if (!paused) return `Pause ${name}: it is kept whole and leaves the plan until you reopen it.`;
-  return `Reopen ${name}.${crowded ? " You already have two courses open, so your hours will spread thinner." : ""}`;
+  return `Reopen ${name}.`;
 }
 
 /** The course page header. Hovering the cover, the title or the line under it shows the book,
     open or closed as the course stands; clicking anywhere on them pauses or reopens it. */
-export function CourseHead({ slug, name, paused, crowded, color, cover, children }: { slug: string; name: string; paused: boolean; crowded: boolean; color: string; cover: ReactNode; children: ReactNode }) {
+export function CourseHead({ slug, name, paused, color, cover, children }: { slug: string; name: string; paused: boolean; color: string; cover: ReactNode; children: ReactNode }) {
   const { closed, moving, toggle, error } = usePause(slug, paused, 900);
-  const tip = error || label(name, closed, crowded);
+  const tip = error || label(name, closed);
   return (
     <div className={`row course-head ${moving ? "moving" : ""}`} onClick={toggle} title={tip}>
       <span className="cover-slot">
@@ -68,9 +68,9 @@ export function CourseHead({ slug, name, paused, crowded, color, cover, children
 
 /** The book over a course's emblem on the shelf. It sits beside the shelf link, not inside it,
     so a click on the emblem pauses or reopens and a click anywhere else on the spine opens the course. */
-export function ShelfPause({ slug, name, paused, crowded, color }: { slug: string; name: string; paused: boolean; crowded: boolean; color: string }) {
+export function ShelfPause({ slug, name, paused, color }: { slug: string; name: string; paused: boolean; color: string }) {
   const { closed, moving, toggle, error } = usePause(slug, paused, 600);
-  const tip = error || label(name, closed, crowded);
+  const tip = error || label(name, closed);
   return (
     <button type="button" className={`book-toggle ${moving ? "on" : ""}`} onClick={toggle} aria-label={tip} title={tip} style={{ background: color }}>
       <BookIcon closed={closed} width={30} duration={600} fill={color} muted="rgba(255,255,255,0.6)" weight={1.8} />

@@ -6,11 +6,11 @@ Bethel keeps no books. The books on a course's reading list are the student's ow
 
 ## What's in it
 
-Four campus rooms, each with a resident. There is no menu: everything starts from the Study, and Settings sits in the bottom right corner.
+Four campus rooms. There is no menu: everything starts from the Study, and Settings sits in the bottom right corner.
 
 | Room | Resident | What it does |
 |---|---|---|
-| Study (`/`) | Sprout, and Wormsley the bookworm on the shelf | This week's sessions, your stats, rank and seals, the shelf of courses, and a calendar where you set your study days and the time of day you study. Picking a book from the shelf (`/?course=<slug>`) opens the course over the calendar: its module bar, the Proctor's Statement, and each open module's lessons, with its books listed underneath. The old Porter's Desk, Observatory, Study and Library in one screen (`/study`, `/week` and `/library/...` lead here) |
+| Study (`/`) | | This week's sessions, your stats, rank and seals, a calendar where you set your study days and the time of day you study, and the shelf of courses. The side bar folds away with the button in its top right corner. Picking a book from the shelf (`/?course=<slug>`) opens the course beside them, and with none picked the module of the next due lesson is open there: its module bar, the Proctor's Statement, and each open module's lessons, with its books listed underneath. The old Porter's Desk, Observatory, Study and Library in one screen (`/study`, `/week` and `/library/...` lead here) |
 | Reading Room (`/lesson/...`) | | Lesson one section to a page (tap Next, or swipe), exercises, write a new exercise, mark progress. The module's introduction and Cartographer's Directive, written into its first lesson, show with the module on the course instead |
 | Examination Hall (`/viva/...`, `/capstone/...`) | The Examiner | Typed Viva Voce: critique, 3 stress tests, a Socratic probe, timing audit, verdict. Also the Capstone Defence |
 | Drafting Table (`/new`) | Compass | Draft a new course from what you want to learn, built on any books or material you name |
@@ -36,9 +36,9 @@ Study is framed by two quiet lines, with no prayer and nothing to earn. Above an
 
 The References the syllabus gives each module are there for the student's own reference. While a module is open on the course, its books are listed at the foot of the course's coloured sheet; clicking one marks it read, or back to unread. They are the checkboxes already in the syllabus, so ticking one here ticks it in Obsidian too. Nothing plans or examines the reading: there are no reading sessions, no reading page and no Examiner question about it. A lesson not yet read lists the books it draws on under Read first, if you can, leaving out any already ticked read. Newly written lessons have no Scholar's Library section: each section is laid out as Point, Evidence, Explain, and the books are quoted as evidence beside the points they support, in `> [!quote] Author, *Title*` callouts, so the exact passage is in the lesson for the student to look up. Lessons written before keep their `## Scholar's Library` at the top. An older vault's `Reading Notes.md` files are left on disk and in the export, but nothing reads them. No books need uploading.
 
-## Stability
+## Pausing a course
 
-The app expects two courses open at a time; the shelf says so when more are open. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle in the open course (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
+Any number of courses can be open, and the plan shares your hours between them. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle in the open course (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
 
 ## Finishing the work
 

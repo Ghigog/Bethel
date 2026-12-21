@@ -48,9 +48,6 @@ export function capstoneHours(c: Course): number {
   return Math.min(20, Math.max(4, Math.round((c.totalHours || 80) * 0.1)));
 }
 
-/** Stability: the number of courses the app expects you to hold open at once. A warning, never a lock. */
-export const OPEN_COURSE_LIMIT = 2;
-
 /** Is the course's work over? Its Capstone defended, or every module finished where the syllabus sets no Capstone. */
 export function courseFinished(c: Course, events: GameEvent[]): boolean {
   return c.capstone ? capstoneState(c, events).state === "passed" : modulesComplete(c);
