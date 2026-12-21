@@ -1,9 +1,8 @@
 "use client";
-import { NeedsAgent } from "./Agent";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, streamPost } from "@/lib/client/api";
+import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 
 type Stage = "read" | "exercise" | "viva" | "done";
@@ -15,7 +14,6 @@ export function Reader(props: {
   onBoard: boolean;
   pages: { title: string; html: string }[];
   exercises: { title: string; html: string }[];
-  hasKey: boolean;
   nextLesson: { href: string; title: string; written: boolean } | null;
   vivaDone: boolean;
   /** what stands above the first page beside the board (a lesson without a board has it in the room's header) */
@@ -30,7 +28,6 @@ export function Reader(props: {
   const [stage, setStage] = useState<Stage>(props.stage);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [writing, setWriting] = useState(false);
   // the closing reflection: offered once a step is marked, never required
   const [ask, setAsk] = useState<"read" | "exercise" | null>(null);
   const [said, setSaid] = useState("");
@@ -50,7 +47,6 @@ export function Reader(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const exCount = props.exercises.length;
 
   // from the foot of a page, go back up to its start; with the start already in view, the page stays still
   function backToTop() {
@@ -99,24 +95,6 @@ export function Reader(props: {
     } catch (e) {
       setErr((e as Error).message);
     } finally {
-      setBusy(false);
-    }
-  }
-
-  async function write() {
-    setBusy(true);
-    setErr(null);
-    setWriting(true);
-    play("whoosh");
-    try {
-      await streamPost(`/api/lessons/${props.lessonId}/exercise`, {}, () => {});
-      play("correct");
-      router.refresh();
-    } catch (e) {
-      setErr((e as Error).message);
-      play("notyet");
-    } finally {
-      setWriting(false);
       setBusy(false);
     }
   }
@@ -175,11 +153,7 @@ export function Reader(props: {
               <div dangerouslySetInnerHTML={{ __html: e.html }} />
             </article>
           ))}
-          {!exCount && (
-            <div className="note">
-              {writing ? "Claude is writing this lesson's exercise. It takes a minute or two." : <>This lesson's exercise has not been written yet. {props.hasKey ? <button className="btn small alt" disabled={busy} onClick={write}>Write it</button> : <NeedsAgent className="btn small alt" />}</>}
-            </div>
-          )}
+          {!props.exercises.length && <div className="note">This lesson has no exercise written for it. Do its Lab Protocol, then say so below.</div>}
         </>
       )}
 

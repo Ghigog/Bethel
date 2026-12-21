@@ -1,4 +1,3 @@
-import { claudeReady } from "@/lib/server/claude";
 import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Board } from "@/components/Board";
@@ -75,7 +74,6 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       onBoard={lesson.board}
       pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
       exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
-      hasKey={claudeReady()}
       closing={CLOSING_QUESTION}
       reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
       nextLesson={upNext}
