@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ToDo } from "@/lib/board/extract";
 import type { Mark } from "@/lib/board/marks";
+import { Hinge } from "./Hinge";
 
 export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; back: string; /** a Viva Voce is open: the board is with the Examiner */ held?: boolean };
 export type CanvasProps = Omit<BoardProps, "held"> & { panel: boolean; setPanel: (open: boolean) => void; setTodo: (t: ToDo) => void; hand: React.RefObject<Hand | null>; /** the Examiner's marks, drawn over the board; null for none */ marks: Mark[] | null; setMarks: (m: Mark[] | null) => void; /** with the Examiner: nothing on it can be changed */ held: boolean };
@@ -59,13 +60,14 @@ export function Board({ children, held: heldAtFirst = false, ...props }: BoardPr
   };
   return (
     <div className="board">
-      <div className="board-work">
-        <BoardCanvas {...props} panel={panel} setPanel={keep} setTodo={setTodo} hand={hand} marks={marks} setMarks={setMarks} held={held} />
-      </div>
       <aside className="lesson-panel" aria-label="The lesson" hidden={!panel} onClickCapture={(e) => (e.target as HTMLElement).closest("a") && hand.current?.leave()}>
         <button className="btn small alt panel-close" onClick={() => keep(false)}>Back to the board</button>
         <BoardContext.Provider value={board}>{children}</BoardContext.Provider>
       </aside>
+      {panel && <Hinge />}
+      <div className="board-work">
+        <BoardCanvas {...props} panel={panel} setPanel={keep} setTodo={setTodo} hand={hand} marks={marks} setMarks={setMarks} held={held} />
+      </div>
     </div>
   );
 }

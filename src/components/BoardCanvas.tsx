@@ -437,6 +437,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
     <>
       <header className="board-bar">
         <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
+        <button className={`btn small ${panel ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-pressed={panel}>Lesson</button>
         <div className="grow board-name">
           <div className="kicker">{kicker}</div>
           <b>{title}</b>
@@ -450,7 +451,6 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
         <button className="btn small alt" disabled={!api} onClick={() => void file()} title="Opens in Excalidraw, and in Obsidian with the Excalidraw plugin">.excalidraw</button>
         {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
         {spec && api && <Sections spec={spec} api={api} rev={rev} />}
-        <button className={`btn small ${panel ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-pressed={panel}>Lesson</button>
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
