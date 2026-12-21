@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { claudeReady } from "@/lib/server/claude";
 import Link from "next/link";
-import { ModuleBrief } from "@/components/ModuleBrief";
+import { ApparatusBrief, ModuleBrief } from "@/components/ModuleBrief";
 import { ModulePath } from "@/components/ModulePath";
 import { CourseCover, shade } from "@/components/Room";
 import { ScrollHere } from "@/components/ScrollHere";
@@ -114,13 +114,7 @@ export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: stri
     return books.length ? <SheetBooks key="books" slug={course.slug} module={m.number} numeral={m.numeral} books={books} /> : null;
   };
   // what to get hold of for the module, from its syllabus callout
-  const apparatus = (m: Mod) =>
-    m.apparatus ? (
-      <div className="apparatus">
-        <div className="kicker">Apparatus</div>
-        <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(m.apparatus) }} />
-      </div>
-    ) : null;
+  const apparatus = (m: Mod) => (m.apparatus ? <ApparatusBrief md={m.apparatus} /> : null);
   // a written module's menu: its introduction, Apparatus and lessons; its books sit at the foot of the sheet
   const moduleMenu = (m: Mod) => {
     const intro = moduleIntroduction(m);

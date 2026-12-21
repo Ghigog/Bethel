@@ -41,3 +41,24 @@ export function ModuleBrief({ anchor, challenge, hours }: { anchor: string; chal
     </div>
   );
 }
+
+/** What to get hold of for the module, folded like its anchor and Grand Challenge. Starts closed: the list can be long. */
+export function ApparatusBrief({ md }: { md: string }) {
+  return (
+    <details className="brief-card apparatus enter" style={{ "--sd": ".16s" } as React.CSSProperties}>
+      <summary className="brief-head">
+        <span className="brief-badge" aria-hidden>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 3h6M10 3v6.2L4.9 18a2 2 0 0 0 1.7 3h10.8a2 2 0 0 0 1.7-3L14 9.2V3" />
+            <path d="M7.4 14.5h9.2" />
+          </svg>
+        </span>
+        <div>
+          <div className="kicker">Apparatus</div>
+          <div className="brief-title">What you'll need</div>
+        </div>
+      </summary>
+      <div className="prose brief-body" dangerouslySetInnerHTML={{ __html: renderMarkdown(md) }} />
+    </details>
+  );
+}
