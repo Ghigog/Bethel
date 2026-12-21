@@ -300,6 +300,8 @@ p { margin: 0; }
 .lrow { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line-2); color: inherit; }
 .lrow:first-child { border-top: 0; }
 .lrow:hover { background: var(--surface-2); }
+.lrow.unwritten { color: var(--mut-2); }
+.lrow.unwritten:hover { background: none; }
 .pill { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--mut); border: 1px solid var(--line-2); white-space: nowrap; }
 .pill.blue { background: var(--blue-soft); color: var(--blue-ink); border-color: transparent; }
 .pill.gold { background: var(--gold-soft); color: var(--gold-ink); border-color: transparent; }

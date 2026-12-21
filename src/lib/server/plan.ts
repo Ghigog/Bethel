@@ -3,7 +3,7 @@ import { restDays } from "../recovery";
 import { buildPlan, PlanTask, Rest, Session } from "../schedule";
 import { allEvents, GameEvent } from "./events";
 import { getSettings } from "./settings";
-import { Course, courseProgress, Lesson, listCourses } from "./vault";
+import { Course, courseProgress, Lesson, listCourses, moduleFinished } from "./vault";
 
 export type Stage = "read" | "exercise" | "viva" | "done";
 
@@ -27,8 +27,7 @@ export function capstoneId(slug: string): string {
 
 /** Every module in the syllabus written and every lesson passed: the course's work is done but for the Capstone. */
 export function modulesComplete(c: Course): boolean {
-  const withLessons = c.modules.filter((m) => m.lessons.length);
-  return c.modules.length > 0 && withLessons.length === c.modules.length && withLessons.every((m) => m.lessons.every((l) => l.completed));
+  return c.modules.length > 0 && c.modules.every(moduleFinished);
 }
 
 export type CapstoneState = { state: "none" | "locked" | "ready" | "passed"; verdict: string | null; attempts: number };
@@ -94,6 +93,11 @@ export function courseQueue(c: Course, events: GameEvent[]): PlanTask[] {
       // the exercise is already done: the Viva still waits for the night after it
       const worked = st === "viva" ? [...events].reverse().find((e) => e.lesson === l.id && e.type === "exercise") : null;
       q.push({ ...base, kind: "viva", lessonId: l.id, module: m.number, title: l.title, hours: 0.5, ...(worked ? { notBefore: addDays(worked.ts.slice(0, 10), 1) } : {}) });
+    }
+    // lessons still to be written have their place in the plan too, under the ids they will have
+    for (const l of m.planned) {
+      const task = { ...base, lessonId: `${c.slug}/${m.numeral.toLowerCase()}/${l.number}`, module: m.number, title: l.title };
+      q.push({ ...task, kind: "study", hours: Math.max(0.5, l.hours - 0.5) }, { ...task, kind: "viva", hours: 0.5 });
     }
   }
   const cap = capstoneState(c, events);

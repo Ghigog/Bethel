@@ -6,7 +6,7 @@ import { exampleLessonFile, exampleVivaFile, Phase, systemPrompt } from "./promp
 import { parseDoc } from "./frontmatter";
 import { splitExercises } from "../markdown";
 import { toRoman } from "./roman";
-import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, listDir, readFile, removePath, renamePath, slugify, writeFile } from "./vault";
+import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, listDir, Module, readFile, readOutline, renamePath, slugify, writeFile, writeOutline } from "./vault";
 import { COURSES } from "./paths";
 import { allEvents, record } from "./events";
 import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
@@ -139,16 +139,21 @@ export function restoreSetAside(slug: string, moduleNumber: number): boolean {
   return true;
 }
 
-/** PROTOCOLUS then EXERCITIUM, as in the vault: plan the Lesson Map, write each lesson file in full,
- *  then append Exercise I to each lesson. */
-export async function unlockModule(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void = () => {}): Promise<string[]> {
+/** Open a module: plan its Lesson Map, then write the first lesson. The rest are written as the student reaches them
+ *  (see ahead.ts). If Claude stops part way, the outline is kept and the next try goes on from it. */
+export async function unlockModule(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void = () => {}): Promise<string> {
   const course = getCourse(slug);
   if (!course) throw new Error("Course not found.");
   const mod = course.modules.find((m) => m.number === moduleNumber);
   if (!mod) throw new Error("Module not found in the syllabus.");
   // a module that has lessons is never written again: they and the progress on them are the student's
   if (mod.lessons.length) throw new Error("This module already has lessons.");
-  return writeModule(slug, moduleNumber, onEvent);
+  const r = reporter(onEvent);
+  if (!mod.planned.length) {
+    r.stage("lessonMap", "Laying out the lessons", 0, 3);
+    await outlineModule(course, mod, r);
+  }
+  return (await nextLesson(slug, moduleNumber, r, 1, 3))!;
 }
 
 /** What PROTOCOLUS is shown for every lesson of a module: the syllabus, the Examiner's record and the house example. */
@@ -161,12 +166,14 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
   const remember = recordIsEmpty(memory)
     ? ""
     : " The examiner_record holds the Examiner's notes on this student. As VIVA VOCE directs, use its timing audits to set each Temporal Weight by the student's real pace, and where a lesson touches an open blind spot, build its review into that lesson.";
+  // for one lesson of an outline: its hours are already set, but blind spots found since then can still be reviewed in it
+  const review = memory.open.length ? " The examiner_record holds the Examiner's notes on this student. Where this lesson touches an open blind spot, build its review into the lesson. Keep the Temporal Weight the lesson_map gives it." : "";
   const context = [
     { type: "text" as const, text: `<grand_syllabus>\n${syllabus}\n</grand_syllabus>` },
     ...(remember ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
     { type: "text" as const, text: `<example_lesson note="a finished lesson from the Civilization course; match its depth and richness, not its content. It was written before two changes, so follow the instructions over it where they differ: it has a Scholar's Library section (new lessons have none: the books are quoted as evidence inside the sections), and its sections are not yet written as Point, Evidence, Explain">\n${ex.main}\n</example_lesson>` },
   ];
-  return { context, remember, modName };
+  return { context, remember, review, modName };
 }
 
 /** Pass 3: the Lab board plan for one lesson. Null when Claude gives none; the board then opens blank. */
@@ -194,84 +201,89 @@ export async function planBoard(body: string, kept: string[], onProgress: () => 
   }
 }
 
-async function writeModule(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void): Promise<string[]> {
-  const course = getCourse(slug)!;
-  const mod = course.modules.find((m) => m.number === moduleNumber)!;
-  if (mod.lessons.length) throw new Error("This module already has lessons.");
-  const { context, remember, modName } = await moduleContext(course, mod);
-  // what earlier Labs of this course keep in the student's Dossier, and what this module's Labs add as they are planned
-  const kept = dossierNames(course);
+/** Reports a run of writing: its stages, the model at work on each, and the characters written so far. */
+function reporter(onEvent: (e: UnlockEvent) => void) {
   let chars = 0;
-  const tick = (n: number) => onEvent({ type: "progress", chars: (chars += n) });
+  return {
+    tick: (n: number) => onEvent({ type: "progress", chars: (chars += n) }),
+    stage: (by: Step, label: string, step: number, steps: number) => onEvent({ type: "stage", label, step, steps, model: modelName(by, provider()) }),
+    onModel: (model: string) => onEvent({ type: "model", model }),
+  };
+}
+type Reporter = ReturnType<typeof reporter>;
 
-  const stage = (by: Step, label: string, step: number, steps: number) => onEvent({ type: "stage", label, step, steps, model: modelName(by, provider()) });
-  const onModel = (model: string) => onEvent({ type: "model", model });
-
-  stage("lessonMap", "Laying out the lessons", 0, 1);
+/** Pass 1: the module's outline, saved beside its lessons. Each lesson is written from it later. */
+async function outlineModule(course: Course, mod: Module, r: Reporter) {
+  const { context, remember, modName } = await moduleContext(course, mod);
   const plan = await generateJSON<{ lessons: { title: string; hours: number; tags: string[]; focus: string; brief?: string }[] }>({
     step: "lessonMap",
     system: SYSTEM("protocolus"),
     effort: "high",
     maxTokens: 32000,
     schema: PLAN_SCHEMA,
-    onProgress: () => tick(1),
-    onModel,
+    onProgress: () => r.tick(1),
+    onModel: r.onModel,
     content: [...context, { type: "text", text: `Pass 1. The student wishes to tackle ${modName}. Give the Lesson Map plan now.${remember}` }],
   });
-  const L = plan.lessons;
-  if (!L.length) throw new Error("Claude didn't plan any lessons. Try again.");
-  const steps = 1 + L.length * 3;
-  const mapText = L.map((l, i) => `${i + 1}. ${l.title} (${l.hours} h): ${l.focus}`).join("\n");
+  if (!plan.lessons.length) throw new Error("Claude didn't plan any lessons. Try again.");
+  writeOutline(
+    mod.dir || `${course.dir}/Module ${mod.numeral}`,
+    plan.lessons.map((l, i) => ({
+      title: l.title.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/^Lesson\s+[IVXLC\d]+\s*[:.\-–]\s*/i, "").trim().slice(0, 90).trim() || `Lesson ${i + 1}`,
+      hours: Math.max(0.5, Math.round(l.hours * 2) / 2),
+      tags: l.tags,
+      focus: l.focus,
+      brief: l.brief?.trim() || "",
+    })),
+  );
+}
 
-  // lessons are written into a side folder the course map doesn't read, then moved into place
-  // together, so a half-written module never shows up as "open"
-  const dir = `${course.dir}/Module ${mod.numeral}`;
-  const staging = `${dir} (writing)`;
-  removePath(staging);
-  const written: string[] = [];
-  for (let i = 0; i < L.length; i++) {
-    const l = L[i];
-    const by = lessonStep(i === L.length - 1);
-    stage(by, `Writing Lesson ${i + 1}: ${l.title}`, 1 + i * 2, steps);
-    const md = await streamMarkdown({
-      step: by,
-      system: SYSTEM("protocolus"),
-      effort: "high",
-      content: [
-        ...context,
-        { type: "text", text: `<lesson_map module="${modName}">\n${mapText}\n</lesson_map>` },
-        ...(l.brief?.trim() ? [{ type: "text" as const, text: `<lesson_brief lesson="${i + 1}">\n${l.brief.trim()}\n</lesson_brief>` }] : []),
-        { type: "text", text: `Pass 2. Write the complete file for Lesson ${i + 1} of ${L.length}: "${l.title}".${i === 0 ? " It is the first lesson." : ""}${i === L.length - 1 ? " It is the last lesson." : ""}${remember}\n\n${LOOKUP_NOTE}` },
-      ],
-      lookup: true,
-      onModel,
-      onText: (t) => tick(t.length),
-    });
-    const body = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
-    const title = l.title.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/^Lesson\s+[IVXLC\d]+\s*[:.\-–]\s*/i, "").trim().slice(0, 90) || `Lesson ${i + 1}`;
-    const tags = ["lesson", ...l.tags.map((t) => slugify(t)).filter(Boolean)].slice(0, 6);
-    const fm = `---\naliases:\ntags:\n${tags.map((t) => `  - ${t}`).join("\n")}\nimage:\ntotal time (hrs): ${Math.max(0.5, Math.round(l.hours * 2) / 2)}\ndeadline:\ncompleted: false\nboard: true\n---\n\n`;
-    writeFile(`${staging}/Lesson ${i + 1} - ${title}.md`, fm + body + "\n");
-    written.push(`${dir}/Lesson ${i + 1} - ${title}.md`);
-    // the Lab's board: which sections it has. A lesson whose plan fails still has a board, a blank one.
-    stage("board", `Laying out the Lab board for Lesson ${i + 1}`, 2 + i * 2, steps);
-    const spec = await planBoard(body, kept, () => tick(1), onModel);
-    if (spec) writeSpec(`${staging}/Lesson ${i + 1} - ${title}.md`, spec);
-  }
-  if (fileExists(dir)) {
-    // the module folder already holds other files (a reading list, say): move the lessons in beside them
-    for (const f of listDir(staging)) renamePath(`${staging}/${f}`, `${dir}/${f}`);
-    removePath(staging);
-  } else renamePath(staging, dir);
+/** Pass 2 for the first lesson of the outline not yet written, then its Lab board and Exercise I. The lesson appears
+ *  in the course only when all of it is there. Returns its path, or null if the outline has nothing left to write. */
+export async function writeNextLesson(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void = () => {}): Promise<string | null> {
+  return nextLesson(slug, moduleNumber, reporter(onEvent), 0, 2);
+}
 
-  // EXERCITIUM: Exercise I for each lesson, appended to its file
-  const fresh = getCourse(slug)!.modules.find((m) => m.number === moduleNumber)!;
-  for (let i = 0; i < fresh.lessons.length; i++) {
-    const lesson = fresh.lessons[i];
-    stage("exercise", `Writing Exercise I for Lesson ${i + 1}`, 1 + L.length * 2 + i, steps);
-    await writeExercise(lesson.id, "", (t) => tick(t.length), onModel);
-  }
-  return written;
+async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step: number, steps: number): Promise<string | null> {
+  const course = getCourse(slug);
+  const mod = course?.modules.find((m) => m.number === moduleNumber);
+  const l = mod?.planned[0];
+  if (!course || !mod?.dir || !l) return null;
+  const outline = readOutline(mod.dir);
+  const isLast = l.number === outline.length;
+  const { context, review, modName } = await moduleContext(course, mod);
+  const by = lessonStep(isLast);
+  r.stage(by, `Writing Lesson ${l.number}: ${l.title}`, step, steps);
+  const md = await streamMarkdown({
+    step: by,
+    system: SYSTEM("protocolus"),
+    effort: "high",
+    content: [
+      ...context,
+      { type: "text", text: `<lesson_map module="${modName}">\n${outline.map((x) => `${x.number}. ${x.title} (${x.hours} h): ${x.focus}`).join("\n")}\n</lesson_map>` },
+      ...(l.brief ? [{ type: "text" as const, text: `<lesson_brief lesson="${l.number}">\n${l.brief}\n</lesson_brief>` }] : []),
+      { type: "text", text: `Pass 2. Write the complete file for Lesson ${l.number} of ${outline.length}: "${l.title}".${l.number === 1 ? " It is the first lesson." : ""}${isLast ? " It is the last lesson." : ""}${review}\n\n${LOOKUP_NOTE}` },
+    ],
+    lookup: true,
+    onModel: r.onModel,
+    onText: (t) => r.tick(t.length),
+  });
+  const body = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+  const tags = ["lesson", ...l.tags.map((t) => slugify(t)).filter(Boolean)].slice(0, 6);
+  const fm = `---\naliases:\ntags:\n${tags.map((t) => `  - ${t}`).join("\n")}\nimage:\ntotal time (hrs): ${l.hours}\ndeadline:\ncompleted: false\nboard: true\n---\n\n`;
+
+  // both are made from the finished lesson, so through the API they are written side by side. Claude Code takes them in
+  // turn: each call is a process of its own, and a small server hasn't the memory for two. A lesson whose board plan
+  // fails opens on a blank board, and one whose exercise fails can be given one in the Reading Room.
+  r.stage("exercise", `Laying out the Lab board and Exercise I for Lesson ${l.number}`, step + 1, steps);
+  const board = planBoard(body, dossierNames(course), () => r.tick(1), r.onModel);
+  if (provider() === "cli") await board;
+  const exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", onText: (t) => r.tick(t.length), onModel: r.onModel }).catch(() => "");
+  const spec = await board;
+  const path = `${mod.dir}/Lesson ${l.number} - ${l.title}.md`;
+  if (spec) writeSpec(path, spec);
+  writeFile(path, fm + body + "\n" + (exercise ? `\n---\n\n${exercise}\n` : ""));
+  return path;
 }
 
 /* ---------- EXERCITIUM: write the next exercise ---------- */
@@ -281,7 +293,14 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
   if (!found) throw new Error("Lesson not found.");
   const { lesson, course } = found;
   const text = readFile(lesson.path);
-  const numeral = toRoman(lesson.exerciseCount + 1);
+  const clean = await composeExercise({ course: course.name, body: parseDoc(text).body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, onText, onModel });
+  // re-read in case the file changed while we were writing
+  const current = readFile(lesson.path).trimEnd();
+  writeFile(lesson.path, `${current}\n\n---\n\n${clean}\n`);
+  return clean;
+}
+
+async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
   const ex = exampleLesson();
   const md = await streamMarkdown({
     step: "exercise",
@@ -289,16 +308,12 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
     effort: "high",
     content: [
       ...(ex?.exercise ? [{ type: "text" as const, text: `<example_exercise note="house style to match, from another lesson">\n${ex.exercise}\n</example_exercise>` }] : []),
-      { type: "text", text: `<lesson course="${course.name}">\n${parseDoc(text).body}\n</lesson>` },
-      { type: "text", text: `Write Exercise ${numeral} for this lesson now.${lesson.board ? " This lesson has a Lab board." : ""}${focus ? `\nThe student asks you to focus on: ${focus}` : ""}` },
+      { type: "text", text: `<lesson course="${o.course}">\n${o.body}\n</lesson>` },
+      { type: "text", text: `Write Exercise ${o.numeral} for this lesson now.${o.board ? " This lesson has a Lab board." : ""}${o.focus ? `\nThe student asks you to focus on: ${o.focus}` : ""}` },
     ],
-    onModel,
-    onText,
+    onModel: o.onModel,
+    onText: o.onText,
   });
-  const clean = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^\s*---\s*\n/, "").trim();
-  // re-read in case the file changed while we were writing
-  const current = readFile(lesson.path).trimEnd();
-  writeFile(lesson.path, `${current}\n\n---\n\n${clean}\n`);
-  return clean;
+  return md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^\s*---\s*\n/, "").trim();
 }
 

@@ -178,6 +178,8 @@ export function watchJob(key: string): Response {
 
 export const unlockKey = (slug: string, module: number) => `unlock:${slug}:${module}`;
 
+export const aheadKey = (slug: string, module: number) => `ahead:${slug}:${module}`;
+
 /** Every unlock still running, for showing "being written" across the app. */
 export function runningUnlocks(): { slug: string; module: number; label: string }[] {
   return [...live.values()]

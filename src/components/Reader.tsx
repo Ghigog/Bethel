@@ -17,7 +17,7 @@ export function Reader(props: {
   pages: { title: string; html: string }[];
   exercises: { title: string; html: string }[];
   hasKey: boolean;
-  nextLesson: { id: string; title: string } | null;
+  nextLesson: { href: string; title: string; written: boolean } | null;
   vivaDone: boolean;
   /** the page whose foot carries the way to the Lab board; null when the lesson has no board */
   boardAt: number | null;
@@ -282,10 +282,11 @@ export function Reader(props: {
       {err && <div className="note err">{err}</div>}
 
       {props.nextLesson && stage === "done" && (
-        <Link href={`/lesson/${props.nextLesson.id}`} className="sess">
+        <Link href={props.nextLesson.href} className="sess">
           <i style={{ background: "var(--blue)" }} />
           <div className="grow">
             <b>Next: {props.nextLesson.title}</b>
+            {!props.nextLesson.written && <div className="lbl">Being written</div>}
           </div>
           <span aria-hidden>›</span>
         </Link>

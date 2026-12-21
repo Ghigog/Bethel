@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
-import { citedBook, getLesson, readFile } from "@/lib/server/vault";
+import { courseHref } from "@/lib/links";
+import { citedBook, getLesson, isLastLesson, readFile } from "@/lib/server/vault";
 import { scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
@@ -35,7 +36,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const idx = module.lessons.findIndex((l) => l.id === lesson.id);
   const nextLesson = module.lessons[idx + 1] || null;
   // as in the vault, the last lesson of a module is where its Grand Challenge is met
-  const isChallenge = !nextLesson && !!module.challenge;
+  const isChallenge = isLastLesson(module, lesson) && !!module.challenge;
+  const upNext = nextLesson ? { href: `/lesson/${nextLesson.id}`, title: nextLesson.title, written: true } : module.planned[0] ? { href: courseHref(course.slug, `#module-${module.number}`), title: module.planned[0].title, written: false } : null;
   // the books this lesson draws on (its Scholar's Library, or the books it quotes), once each; a book already
   // ticked read in the module's list is left out
   const readKeys = new Set(module.references.filter((r) => r.state === "read").map((r) => citedBook(r.text).key));
@@ -98,7 +100,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         hasKey={claudeReady()}
         closing={CLOSING_QUESTION}
         reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
-        nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
+        nextLesson={upNext}
         vivaDone={!!lesson.vivaPath}
         boardAt={lesson.board ? labAt : null}
       />

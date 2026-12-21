@@ -1,9 +1,10 @@
+import { writeAhead } from "@/lib/server/ahead";
 import { restoreSetAside, unlockModule } from "@/lib/server/generate";
 import { getCourse } from "@/lib/server/vault";
 import { fail } from "@/lib/server/http";
 import { clearJob, getJob, startJob, unlockKey, watchJob } from "@/lib/server/jobs";
 
-/** Start writing a module (or join the one already being written). The work runs on the server: leaving the page doesn't stop it. */
+/** Start a module, its outline and first lesson (or join the one already being written). The work runs on the server: leaving the page doesn't stop it. */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const slug = (await params).slug;
   const course = getCourse(slug);
@@ -20,9 +21,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (getJob(key)?.status !== "running") {
     clearJob(key);
     startJob(key, async (send) => {
-      const files = await unlockModule(slug, n, (e) => send(e));
+      await unlockModule(slug, n, (e) => send(e));
+      writeAhead(slug, n);
       const mod = getCourse(slug)!.modules.find((m) => m.number === n)!;
-      return { module: n, lessons: mod.lessons.map((l) => ({ id: l.id, title: l.title, hours: l.hours })), files: files.length };
+      return { module: n, lessons: mod.lessons.map((l) => ({ id: l.id, title: l.title, hours: l.hours })) };
     });
   }
   return watchJob(key);
