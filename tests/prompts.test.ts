@@ -36,4 +36,21 @@ describe("teaching prompts", () => {
   it("exercises keep the embedded question callouts", () => {
     expect(systemPrompt("exercitium")).toContain("Embedded Inquiry");
   });
+  it("the Examiner is strict about missing work, and never about the person", () => {
+    const s = systemPrompt("viva");
+    expect(s).toContain("Missing work\nis a grave matter");
+    expect(s).toContain("Never aim it at the\nstudent's worth, intelligence or ability.");
+    expect(s).toContain("praise the work, never the person");
+    expect(s).toContain("cannot be passed on the strength of talk");
+    expect(s).toContain("handed in empty, the verdict is Re-examine");
+    expect(s).toContain("not an automatic failure");
+  });
+  it("the Examiner marks the board in three pens, by number, in few words", () => {
+    const s = systemPrompt("viva");
+    for (const pen of ["**green**, with a `tick`", "**red**, with a `cross`", "**blue**"]) expect(s).toContain(pen);
+    expect(s).toContain("0/4. These are not ticked.");
+    expect(s).toContain("`loud` is only for work that is missing outright.");
+    expect(s).toContain("The first question starts from the worst thing on the board");
+    expect(fs.readFileSync(path.join(process.cwd(), "prompts/adapters/viva.md"), "utf8")).not.toContain("—");
+  });
 });

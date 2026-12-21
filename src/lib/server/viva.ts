@@ -11,11 +11,14 @@ import { safeName, safeVaultPath } from "./paths";
 import { CAPSTONE_NOTE, Course, getCourse, getLesson, isLastLesson, Lesson, Module, moduleFinished, readFile, updateLessonField, Verdict, writeFile } from "./vault";
 import { capstoneHours, capstoneId, modulesComplete } from "./plan";
 import { CLOSING_QUESTION, lessonReflections } from "./reflections";
-import { labEvidence, type LabEvidence } from "./board";
+import { boardToDo, clearMarks, labEvidence, type LabEvidence, readBoard, readMarks, readSpec, writeMarks } from "./board";
 import { writeAhead } from "./ahead";
 import { exampleLesson } from "./generate";
 import { systemPrompt } from "./prompts";
 import { nestHeadings } from "../compose";
+import { boardText } from "../board/extract";
+import { cleanMarks, cleanTally, type Mark, MARKS_SCHEMA, type Pen, TALLY_SCHEMA, type TallyRow } from "../board/marks";
+import type { BoardSpec } from "../board/spec";
 
 /* The Examination Hall. A Viva Voce is a typed conversation:
    critique and questions first, then one answer at a time with inline feedback
@@ -38,6 +41,11 @@ export type VivaState = {
   evidence: string;
   /** the work was done on the lesson's board, and read from there */
   onBoard?: boolean;
+  /** the Examiner's marks on that board, and one line on each section (lessons with a planned board only) */
+  marks?: Mark[];
+  tally?: TallyRow[];
+  /** the student chose to hand the board in with work still to do */
+  unfinished?: boolean;
   attachments: { name: string; rel: string; type: string }[];
   opening: string;
   precision: string;
@@ -79,6 +87,21 @@ const OPEN_SCHEMA = {
     blindSpot: { type: "string", description: "Markdown. The blind spot and exactly what to review." },
   },
 };
+
+/** What the opening asks for. Only a lesson with a board is asked to mark one, and marks it before anything else. */
+function openSchema(marking: boolean): Record<string, unknown> {
+  if (!marking) return OPEN_SCHEMA;
+  return {
+    ...OPEN_SCHEMA,
+    required: ["marks", "tally", ...OPEN_SCHEMA.required],
+    properties: {
+      marks: MARKS_SCHEMA,
+      tally: TALLY_SCHEMA,
+      ...OPEN_SCHEMA.properties,
+      opening: { type: "string", description: "Two to four spoken sentences, in the examiner's voice: what marking the board found, the good first, then what is wrong or missing." },
+    },
+  };
+}
 
 const GRADE_SCHEMA = {
   type: "object",
@@ -145,7 +168,12 @@ export function openVivaFor(lessonId: string): VivaRow | null {
 }
 
 export function abandonViva(id: string) {
+  const row = getViva(id);
+  if (row?.status !== "open") return;
   getDb().prepare(`DELETE FROM viva_sessions WHERE id = ? AND status = 'open'`).run(id);
+  // its marks go with it, unless another examination has marked the board since
+  const sub = vivaSubject(row.state.lessonId);
+  if (sub?.kind === "lesson" && readMarks(sub.lesson)?.viva === id) clearMarks(sub.lesson);
 }
 
 /** What the student sees: never the hidden conversation history. */
@@ -179,7 +207,7 @@ export function saveEvidence(course: string, files: { name: string; type: string
   });
 }
 
-export async function startViva(lessonId: string, evidence: string, attachments: VivaState["attachments"]): Promise<VivaRow> {
+export async function startViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: { unfinished?: boolean } = {}): Promise<VivaRow> {
   const sub = vivaSubject(lessonId);
   if (!sub) throw new Error("Lesson not found.");
   const { course } = sub;
@@ -191,6 +219,8 @@ export async function startViva(lessonId: string, evidence: string, attachments:
   let subject: string;
   let begin: string;
   let lab: LabEvidence | null = null;
+  let plan: BoardSpec | null = null; // the board's sections, when there is a board to mark
+  let unfinished = false;
   let hours: number;
   if (cap) {
     hours = capstoneHours(course);
@@ -212,14 +242,29 @@ export async function startViva(lessonId: string, evidence: string, attachments:
     if (said.length)
       subject += `\n<student_reflections question="${CLOSING_QUESTION}" note="Written by the student after study sessions on this lesson. Part of the evidence of work: weigh the work against what they say they learned and where they say they fell short.">\n${said.map((r) => `- ${r.date}, ${r.after === "read" ? "after reading" : "after the exercise"}: ${r.text}`).join("\n")}\n</student_reflections>`;
     // the Lab board: what the student wrote, timed, pinned and drew there is the heart of the evidence
+    const spec = lesson.board ? readSpec(lesson) : null;
     lab = lesson.board ? labEvidence(lesson) : null;
+    // a board handed in without ever being touched is still a board to mark
+    if (!lab && options.unfinished && spec && readBoard(lesson) === null) lab = { text: boardText(spec, {}), images: [] };
+    if (lab) plan = spec;
     if (lab?.text)
       subject += `\n<lab_board note="The student did this lesson's Lab on a whiteboard inside the app. This is everything they put on it, section by section, read off the board by the app: their own words exactly, stopwatch times as recorded, pins with coordinates. A picture of the whole board follows, then its maps and drawings one by one and every photograph they added. Judge the Lab from this; an empty section is work not done.">\n${lab.text}\n</lab_board>`;
     begin =
-      "Begin the Viva Voce: write the critique, the three stress-test questions, the Socratic probe and the blind spot." +
+      (plan
+        ? "Begin the Viva Voce: mark the student's board, with its tally, then write the opening, the critique, the three stress-test questions, the Socratic probe and the blind spot."
+        : "Begin the Viva Voce: write the critique, the three stress-test questions, the Socratic probe and the blind spot.") +
       (last && module.challenge
         ? " This is the last lesson of the module, where its Grand Challenge is met. Judge the evidence against the grand_challenge from the syllabus as well as the lesson's own protocol: a pass here says the Challenge has been solved."
         : "");
+    const missing = lesson.board && options.unfinished ? boardToDo(lesson) : [];
+    if (missing.length) {
+      unfinished = true;
+      begin +=
+        "\n\nThe student was told that this board is not finished and chose to hand it in as it is. What is missing, as the app counts it:\n" +
+        missing.map((t) => `- ${t.id ? "Section " : ""}${t.title}: ${t.what.join(", ")}`).join("\n") +
+        (plan ? "\nEvery section in this list must get its own red mark that says what is missing there." : "") +
+        "\n\n";
+    }
   }
   if (memory.open.length)
     begin += cap
@@ -233,11 +278,11 @@ export async function startViva(lessonId: string, evidence: string, attachments:
     ...attachmentBlocks(attachments),
     { type: "text", text: `<evidence_of_work>\n${evidence || (lab ? "(The student wrote no summary; their work is on the Lab board above.)" : "(The student attached files instead of writing a summary.)")}\n</evidence_of_work>\n\n${begin}` },
   ];
-  const r = await generateJSON<{ opening: string; precision: string; deviation: string; questions: { title: string; text: string }[]; probe: string; blindSpotTitle: string; blindSpot: string }>({
+  const r = await generateJSON<{ marks?: unknown; tally?: unknown; opening: string; precision: string; deviation: string; questions: { title: string; text: string }[]; probe: string; blindSpotTitle: string; blindSpot: string }>({
     step: "viva",
     system: system(),
     content: first,
-    schema: OPEN_SCHEMA,
+    schema: openSchema(!!plan),
     effort: "high",
     maxTokens: 24000,
   });
@@ -250,6 +295,8 @@ export async function startViva(lessonId: string, evidence: string, attachments:
     kind: sub.kind,
     evidence,
     onBoard: !!lab,
+    ...(plan ? { marks: cleanMarks(r.marks, plan), tally: cleanTally(r.tally, plan) } : {}),
+    ...(unfinished ? { unfinished } : {}),
     attachments,
     opening: r.opening,
     precision: r.precision,
@@ -275,6 +322,7 @@ export async function startViva(lessonId: string, evidence: string, attachments:
   };
   const id = crypto.randomUUID();
   save(id, state, "open");
+  if (plan && sub.kind === "lesson") writeMarks(sub.lesson, { version: 1, viva: id, at: new Date().toISOString(), verdict: null, marks: state.marks!, tally: state.tally! });
   return { id, status: "open", state };
 }
 
@@ -330,7 +378,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
   // only blind spots the Examiner was actually shown can be resolved
   const named = new Set((c.resolved || []).map(String));
   s.resolved = (s.carried || []).filter((b) => named.has(b.lesson));
-  finishViva(s);
+  finishViva(id, s);
   save(id, s, "done");
   return { id, status: "done", state: s };
 }
@@ -340,8 +388,30 @@ function indent(text: string, tabs: number): string {
   return text.trim().split(/\r?\n/).map((l, i) => (i === 0 ? l : l.trim() ? pad + "  " + l : "")).join("\n");
 }
 
-/** Render the Viva Voce note in the vault's own shape (see 01_Templates/Viva Voce Template.md). */
-export function vivaMarkdown(s: VivaState): string {
+const PEN_SIGN: Record<Pen, string> = { green: "✓", red: "✗", blue: "·" };
+
+/** The Examiner's marks as a section of the note, in board order, so that they outlast the board. Empty without marks. */
+function marksMarkdown(s: VivaState, spec: BoardSpec | null): string {
+  if (!s.marks?.length) return "";
+  const at = (m: Mark) => (m.section ? parseInt(m.section.slice(1), 10) : Infinity); // remarks on the whole board come last
+  const where = (m: Mark): string => {
+    const sec = spec?.sections.find((x) => x.id === m.section);
+    if (m.where === "done") return " (done when)";
+    if (m.where !== "item") return "";
+    if (sec?.kind !== "table") return ` (${sec?.items[m.item] || `item ${m.item + 1}`})`;
+    return ` (${[sec.rows[m.item] || `row ${m.item + 1}`, m.column >= 0 ? sec.columns[m.column] : ""].filter(Boolean).join(", ")})`;
+  };
+  const title = (m: Mark) => (m.section ? spec?.sections.find((x) => x.id === m.section)?.title || `Section ${at(m)}` : "The board");
+  const lines = [...s.marks]
+    .sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)))
+    .map((m) => `- ${PEN_SIGN[m.pen]} **${title(m)}**${where(m)}${m.text ? `: ${m.text}` : ""}`);
+  const tally = s.tally?.length ? `> [!abstract] What the board shows\n${s.tally.map((t) => `> - ${PEN_SIGN[t.pen]} **${t.title}:** ${t.finding}`).join("\n")}\n\n` : "";
+  return `---\n\n# On the Board\n\n${tally}${lines.join("\n")}\n\n`;
+}
+
+/** Render the Viva Voce note in the vault's own shape (see 01_Templates/Viva Voce Template.md).
+ *  `spec` is the board's plan, which names the sections the marks are on. */
+export function vivaMarkdown(s: VivaState, spec: BoardSpec | null = null): string {
   const qs = s.questions
     .map((q, i) => {
       const lines = [`${i + 1}. **${q.title}:** ${indent(q.text, 1)}`];
@@ -376,7 +446,7 @@ ${s.precision.trim()}
 
 ${s.deviation.trim()}
 
----
+${marksMarkdown(s, spec)}---
 
 # Questions
 
@@ -427,7 +497,7 @@ function writeNote(dir: string, base: string, md: string) {
 }
 
 /** Write the note and check the lesson off on a pass. Rank and seals follow from the recorded verdict. */
-function finishViva(s: VivaState) {
+function finishViva(id: string, s: VivaState) {
   const sub = vivaSubject(s.lessonId);
   if (!sub) return;
   const meta = { verdict: s.verdict, ...(s.timeRatio ? { timeRatio: s.timeRatio } : {}), ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}) };
@@ -438,7 +508,9 @@ function finishViva(s: VivaState) {
     return;
   }
   const { lesson, course, module } = sub;
-  writeNote(path.posix.dirname(lesson.path), `Lesson ${lesson.number} - Viva Voce`, vivaMarkdown(s));
+  writeNote(path.posix.dirname(lesson.path), `Lesson ${lesson.number} - Viva Voce`, vivaMarkdown(s, readSpec(lesson)));
+  const marks = readMarks(lesson);
+  if (marks?.viva === id) writeMarks(lesson, { ...marks, verdict: s.verdict });
   record("viva", { course: course.name, lesson: lesson.id, meta });
   if (s.verdict === "Re-examine") return;
   updateLessonField(lesson, "completed", true);

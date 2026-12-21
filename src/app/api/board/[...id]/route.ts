@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import path from "node:path";
 import { getLesson } from "@/lib/server/vault";
-import { boardPath, emptyBoard, readBoard, writeBoard, writePicture } from "@/lib/server/board";
+import { boardPath, emptyBoard, readBoard, readMarks, writeBoard, writePicture } from "@/lib/server/board";
 import { openingSpec } from "@/lib/server/dossier";
 import { fail } from "@/lib/server/http";
 
-/* GET /api/board/<course>/<module>/<n>             { spec, scene }: the Lab's sections and the saved board (null if none yet)
+/* GET /api/board/<course>/<module>/<n>             { spec, scene, marks }: the Lab's sections, the saved board and the Examiner's marks on it (each null if none yet)
    GET /api/board/<course>/<module>/<n>?download=1  the same, as a .excalidraw file to keep
    PUT /api/board/<course>/<module>/<n>             save the whole scene
    PUT /api/board/<course>/<module>/<n>?picture=1   keep a PNG of the board, for the Examiner (&section=s3: of one section) */
@@ -23,7 +23,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const scene = readBoard(lesson);
   if (headers["Content-Disposition"]) return new Response(scene ?? emptyBoard(), { headers });
   // the plan as it opens today: with what the Dossier and the Examiner's record now hold
-  return new Response(`{"spec":${JSON.stringify(openingSpec(lesson.id))},"scene":${scene ?? "null"}}`, { headers });
+  return new Response(`{"spec":${JSON.stringify(openingSpec(lesson.id))},"scene":${scene ?? "null"},"marks":${JSON.stringify(readMarks(lesson))}}`, { headers });
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string[] }> }) {

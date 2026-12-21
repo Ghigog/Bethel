@@ -3,7 +3,8 @@ import path from "node:path";
 import { safeVaultPath } from "./paths";
 import type { Lesson } from "./vault";
 import { type BoardSpec, normaliseSpec } from "../board/spec";
-import { boardText, readBoard as readWork, type Scene, toDo } from "../board/extract";
+import type { MarksFile } from "../board/marks";
+import { boardText, readBoard as readWork, type Scene, type ToDo, toDo } from "../board/extract";
 
 /* A lesson's Lab board: one Excalidraw scene, kept in the vault beside the lesson file as
    "Lesson N - Title.excalidraw". It exports with the vault and opens in Excalidraw anywhere. */
@@ -83,6 +84,34 @@ export function writeSpec(path_: string, spec: BoardSpec) {
   fs.writeFileSync(full, JSON.stringify(spec, null, 2), "utf8");
 }
 
+/* ---------- the Examiner's marks: a layer of their own, never written into the student's board ---------- */
+
+/** "Lesson N - Title.marks.json", beside the board. */
+export function marksPath(lesson: Pick<Lesson, "path">): string {
+  return lesson.path.replace(/\.md$/i, "") + ".marks.json";
+}
+
+export function readMarks(lesson: Pick<Lesson, "path">): MarksFile | null {
+  try {
+    const f = JSON.parse(fs.readFileSync(safeVaultPath(marksPath(lesson)), "utf8")) as MarksFile | null;
+    return f && f.version === 1 && typeof f.viva === "string" && Array.isArray(f.marks) && Array.isArray(f.tally) ? f : null;
+  } catch {
+    return null; // none yet, or not readable
+  }
+}
+
+export function writeMarks(lesson: Pick<Lesson, "path">, file: MarksFile) {
+  const full = safeVaultPath(marksPath(lesson));
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  const tmp = `${full}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(file, null, 2), "utf8");
+  fs.renameSync(tmp, full);
+}
+
+export function clearMarks(lesson: Pick<Lesson, "path">) {
+  fs.rmSync(safeVaultPath(marksPath(lesson)), { force: true });
+}
+
 /* ---------- a picture of the board, for the Examiner ---------- */
 
 /** The whole board, or with `section` one map, drawing or figure on it, large enough to read. */
@@ -148,4 +177,15 @@ export function boardComplete(lesson: Pick<Lesson, "path">): boolean {
   } catch {
     return false;
   }
+}
+
+/** What is still to do on the lesson's board, section by section. A board never opened has everything to do. */
+export function boardToDo(lesson: Pick<Lesson, "path">): ToDo {
+  let scene: Scene;
+  try {
+    scene = JSON.parse(readBoard(lesson) || "{}") as Scene;
+  } catch {
+    throw new Error("The board could not be read."); // never told to the Examiner as work not done
+  }
+  return toDo(readSpec(lesson), scene);
 }

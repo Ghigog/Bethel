@@ -1,6 +1,7 @@
 import type { BoardSpec, Section, SectionState, Tag } from "./spec";
 import { clock, words } from "./spec";
 import { niceCoord } from "./geo";
+import { itemCount } from "./marks";
 
 /* Reads the student's work back out of a saved board, section by section, as plain text for the Examiner.
    Works on the board file's JSON alone, so the server can do it without a browser. */
@@ -182,13 +183,28 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
   });
 }
 
+/** The student's lines with the numbers the Examiner marks them by: rows, columns and items, all from 1. */
+function numbered(w: SectionWork): { key: string; lines: string[] } {
+  const s = w.section;
+  const names = (list: string[]) => list.map((x, i) => `${i + 1} "${x}"`).join(", ");
+  // cards and pieces are not listed one to a line, so their numbers are given apart
+  if (s.kind === "cards" || s.kind === "figure") return { key: s.items.length ? `Items by number: ${names(s.items)}\n` : "", lines: w.lines };
+  const head = s.kind === "table" ? 1 : 0;
+  const n = itemCount(s);
+  return {
+    key: s.kind === "table" ? `Columns by number: ${names(s.columns)}\n` : "",
+    lines: w.lines.map((l, i) => (i >= head && i < head + n ? `${head ? "Row " : ""}${i - head + 1}. ${l}` : l)),
+  };
+}
+
 /** The whole board as text, for the Examiner. */
 export function boardText(spec: BoardSpec, scene: Scene): string {
   return readBoard(spec, scene)
     .map((w, i) => {
       const head = `<section number="${i + 1}" kind="${w.section.kind}" title="${w.section.title.replace(/"/g, "'")}">`;
       const asked = (w.section.instructions ? `Asked: ${w.section.instructions}\n` : "") + w.section.given.map((g) => `Shown to the student (${g.from}): ${g.text}\n`).join("");
-      const did = w.section.kind === "instruction" ? "" : `Student's work:\n${w.lines.length ? w.lines.join("\n") : "(nothing)"}\n`;
+      const { key, lines } = numbered(w);
+      const did = w.section.kind === "instruction" ? "" : `${key}Student's work:\n${lines.length ? lines.join("\n") : "(nothing)"}\n`;
       const met = sectionState(scene, w.section.id).met || [];
       const kpi = w.section.success.length ? `KPI items met here, as the student ticked them:\n${w.section.success.map((k, j) => `[${met[j] ? "x" : " "}] ${k}`).join("\n")}\n` : "";
       return `${head}\n${asked}${did}${kpi}</section>`;
