@@ -20,6 +20,7 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
   const stageStart = useRef(job?.stageChars || 0);
   const latest = useRef(job?.chars || 0);
   const [stage, setStage] = useState<{ label: string; step: number; steps: number }>(job?.stage || { label: "Reading the syllabus", step: 0, steps: 1 });
+  const [model, setModel] = useState(job?.model || "");
   const [err, setErr] = useState<string | null>(job && !running ? job.error || null : null);
   const [done, setDone] = useState<{ title: string }[] | null>(null);
   const watching = useRef<AbortController | null>(null);
@@ -38,9 +39,11 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
           if (e.type === "snapshot") {
             stageStart.current = Number(e.stageChars) || 0;
             setChars((latest.current = Number(e.chars) || 0));
+            if (e.model) setModel(String(e.model));
             if (e.stage) setStage(e.stage as typeof stage);
           }
           if (e.type === "progress") setChars((latest.current = Number(e.chars) || 0));
+          if ((e.type === "stage" || e.type === "model") && e.model) setModel(String(e.model));
           if (e.type === "stage") stageStart.current = latest.current;
           if (e.type === "stage") setStage({ label: String(e.label), step: Number(e.step) || 0, steps: Number(e.steps) || 1 });
         },
@@ -94,9 +97,8 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
         <div className="panel pad row" aria-live="polite">
           <Mascot kind="worm" size={64} busy />
           <div className="grow">
-            <div className="lbl" style={{ fontWeight: 800 }}>{stage.label}…</div>
+            <div className="lbl" style={{ fontWeight: 800 }}>{model ? `Claude: ${model} is ${stage.label[0].toLowerCase()}${stage.label.slice(1)}` : stage.label}…</div>
             <div className="bar" style={{ marginTop: 6 }}><div className="fill" style={{ width: `${Math.max(4, pct)}%` }} /></div>
-            <div className="lbl" style={{ marginTop: 4 }}>Each lesson is written in full, then its first exercise. This takes several minutes. It keeps going if you leave: come back any time to see where it is.</div>
           </div>
         </div>
       ) : (
