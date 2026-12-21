@@ -22,6 +22,11 @@ describe("teaching prompts", () => {
     expect(s).toContain("continuous prose");
     expect(s).not.toMatch(/Point, Evidence|\*\*(Point|Evidence|Explain)\.?\*\*/);
   });
+  it("a formula is only for what the student calculates, and no prompt hands one over to copy", () => {
+    expect(systemPrompt("protocolus")).toContain("Formulas are tools, and most lessons have none.");
+    expect(systemPrompt("exercitium")).toContain("only when a step of this exercise's Praxis has the student calculate");
+    for (const p of ["architectus", "protocolus", "exercitium", "viva"] as const) expect(systemPrompt(p)).not.toMatch(/[φδ]/);
+  });
   it("exercises keep the embedded question callouts", () => {
     expect(systemPrompt("exercitium")).toContain("Embedded Inquiry");
   });

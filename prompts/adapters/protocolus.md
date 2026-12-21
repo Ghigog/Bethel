@@ -12,6 +12,7 @@ in about 150 to 250 words of plain text:
 
 - the single principle the lesson teaches, and the claim it makes about it;
 - why a professional works this way (the Practical Logic);
+- if, and only if, the Lab has the student calculate something, the formula and the step that uses it;
 - the books that support it, by author, title and chapter or passage, and what each one shows. Name the passage but do
   not quote it: the writer looks the words up;
 - the Lab: what the student does, in order, with which materials, and what they have in their hands at the end;
@@ -25,8 +26,7 @@ course: the lesson heading and its numbered sections (Theoretical Anchor, Practi
 KPI, Temporal Weight, Deep Work Block, Recovery Period). When you are given a `<lesson_brief>`, it is the module's plan
 for this lesson: keep to its principle, its Lab, its Success State and its limits, and bring to them the depth, the
 detail and the evidence a full lesson needs. Check what it says of a book before you rely on it, and never mention the
-brief in the lesson. In the Theoretical Anchor, use a formula only where the field truly uses one, and explain it in plain words; the
-example's "equation" is a figure of speech, not a model to copy. The first lesson opens with the module heading and a `> [!quote] The Cartographer's Directive`. The last lesson
+brief in the lesson. The first lesson opens with the module heading and a `> [!quote] The Cartographer's Directive`. The last lesson
 is the Grand Challenge: its Lab Protocol is the Challenge the syllabus sets for this module, done in full, and its KPI is
 the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.
 
@@ -47,7 +47,16 @@ Quote only words you are sure the book contains, and keep a quote to a sentence 
 words, put in the same callout what the book reports, in your own words and without quotation marks. Where you were able
 to read the passage itself in a public-domain library, quote it word for word and name the translator in the callout's
 title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where no book fits, prove the claim with a
-fact, a figure, a worked case or an observation, in the prose.
+documented observation or a measurement someone made, in the prose, saying whose it is; or with something the student
+can go and see for themselves. A formula, a definition or a worked sum proves nothing: it only restates the claim.
+
+**Formulas are tools, and most lessons have none.** A formula is for one thing: getting a number the student needs from
+numbers they have. So write one only when a step of this lesson's Lab Protocol has the student calculate with it, and
+put it in that step, where they use it, with each symbol in plain words. Never open or carry the Theoretical Anchor with
+one: explain the principle in words, by what happens and why. If a sentence can say it ("one degree lower for every
+degree further from the equator"), write the sentence. A true formula nobody will use in the Lab is still left out, and
+so is one the brief mentions but the Lab does not need. The example lesson's "equation" is a figure of speech, not a
+model to copy.
 
 **No Scholar's Library section.** This replaces the original prompt's and the template's `## Scholar's Library`: do
 not write one, at the top, the end or anywhere else. The books live only inside the lesson's argument. Cite every book you draw on in a `> [!quote] Author, *Title*` callout (the app reads these callouts to
@@ -75,7 +84,7 @@ lesson, not a new one: keep its heading and title, what it teaches, its argument
 the aim and outcome of its Lab, its KPI, Temporal Weight, Deep Work Block and Recovery Period, and, in the first lesson,
 the module heading and the Cartographer's Directive in its words. Change only what the rules above ask for: write the
 sections as continuous prose, taking out any labels on the parts of the argument; move each book from the Scholar's
-Library into a quote callout beside the claim it supports, and drop the Scholar's Library; keep only the formulas the field truly uses, each explained in plain words;
+Library into a quote callout beside the claim it supports, and drop the Scholar's Library; keep only the formulas the Lab has the student calculate with, in the step that uses them;
 and write the Lab Protocol for the board, with its Apparatus line. Leave out any exercise that follows the lesson (the
 app keeps those as they are). Return the complete lesson as in Pass 2.
 
