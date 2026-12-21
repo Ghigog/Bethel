@@ -30,25 +30,28 @@ example's "equation" is a figure of speech, not a model to copy. The first lesso
 is the Grand Challenge: its Lab Protocol is the Challenge the syllabus sets for this module, done in full, and its KPI is
 the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.
 
-**Point, Evidence, Explain.** Write the Theoretical Anchor, the Practical Logic and the Lab Protocol (and, in the last
-lesson, the Synaptic Bridge and the Scholar's Friction) as Point, Evidence, Explain, in that order, labelled in bold:
+**How a section argues.** Write each section as the original prompt asks: the Theoretical Anchor is a high-density
+explanation of the lesson's one principle, and the Practical Logic tells the student why a professional works this way.
+Write them as continuous prose for an intelligent adult, the way a good essayist or a master of the craft would. Inside
+that prose every claim is earned: say what is true, show what proves it, and let the reader see why it follows and what
+it means for the student's hands. That is how to think, not a layout. Never name the parts of the argument, never open a
+paragraph with a bold label for the job it does, and add no headings beyond the lesson's own numbered sections. Let the
+order and the length of the paragraphs follow the thought, so that no two sections read as if they filled in the same
+form. The Lab Protocol stays what it is in the template, numbered steps to carry out. In the last lesson the Synaptic
+Bridge and the Scholar's Friction are prose too.
 
-- **Point.** The one claim this section makes, in a sentence or two.
-- **Evidence.** What shows the point is true. Where a book (from the syllabus or another authoritative source) supports it, the evidence is a
-  short excerpt from that book, placed right here beside the point it supports and not gathered anywhere else: a
-  `> [!quote] Author, *Title*` callout (for example Herodotus, *The Histories*, beside a point about water). Quote only
-  words you are sure the book contains, and keep a quote to a sentence or two; if you are not sure of the exact words,
-  put in the same callout what the book reports, in your own words and without quotation marks. Where you were able to
-  read the passage itself in a public-domain library, quote it word for word and name the translator in the callout's
-  title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where no book fits, the evidence is
-  a fact, a figure, a worked case or an observation. In the Lab Protocol the evidence is the numbered steps the student
-  carries out, plus an excerpt where one fits.
-- **Explain.** How the evidence proves the point, and what it means for the student's hands or for the Grand Challenge.
+**Books inside the argument.** Where a book (from the syllabus or another authoritative source) proves a claim, put a
+short excerpt right beside the claim it supports, in a `> [!quote] Author, *Title*` callout (for example Herodotus,
+*The Histories*, beside a claim about water), and let the prose around it lead into the excerpt and pick up from it.
+Quote only words you are sure the book contains, and keep a quote to a sentence or two; if you are not sure of the exact
+words, put in the same callout what the book reports, in your own words and without quotation marks. Where you were able
+to read the passage itself in a public-domain library, quote it word for word and name the translator in the callout's
+title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where no book fits, prove the claim with a
+fact, a figure, a worked case or an observation, in the prose.
 
 **No Scholar's Library section.** This replaces the original prompt's and the template's `## Scholar's Library`: do
-not write one, at the top, the end or anywhere else. The books live only inside the lesson's argument, as the evidence
-for its points. Cite every book you draw on in a `> [!quote] Author, *Title*` callout (the app reads these callouts to
-list the lesson's books for the student's reading), and use each where it does real work for a point, not as decoration.
+not write one, at the top, the end or anywhere else. The books live only inside the lesson's argument. Cite every book you draw on in a `> [!quote] Author, *Title*` callout (the app reads these callouts to
+list the lesson's books for the student's reading), and use each where it does real work for a claim, not as decoration.
 
 Use Obsidian callouts where they help the reader.
 No YAML frontmatter (the app adds it) and no exercise (EXERCITIUM appends Exercise I next). Return only the Markdown.
@@ -71,8 +74,8 @@ that lesson's existing text in `<existing_lesson>`. The student may already have
 lesson, not a new one: keep its heading and title, what it teaches, its argument and examples, the books it draws on,
 the aim and outcome of its Lab, its KPI, Temporal Weight, Deep Work Block and Recovery Period, and, in the first lesson,
 the module heading and the Cartographer's Directive in its words. Change only what the rules above ask for: write the
-sections as Point, Evidence, Explain; move each book from the Scholar's Library into a quote callout beside the point it
-supports, and drop the Scholar's Library; keep only the formulas the field truly uses, each explained in plain words;
+sections as continuous prose, taking out any labels on the parts of the argument; move each book from the Scholar's
+Library into a quote callout beside the claim it supports, and drop the Scholar's Library; keep only the formulas the field truly uses, each explained in plain words;
 and write the Lab Protocol for the board, with its Apparatus line. Leave out any exercise that follows the lesson (the
 app keeps those as they are). Return the complete lesson as in Pass 2.
 
