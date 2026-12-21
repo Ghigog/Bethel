@@ -149,15 +149,15 @@ body {
   .top { width: clamp(340px, 34vw, 440px); padding: calc(var(--safe-top) + 34px) 26px 26px; position: sticky; top: 0; height: 100dvh; overflow-y: auto; gap: 14px; }
   .top { scrollbar-width: none; }
   .top::-webkit-scrollbar { display: none; }
-  /* the divider is the status screen's scroller: the app's bar, standing up */
-  .hinge { width: 16px; height: auto; border: 0; border-left: 1px solid var(--hinge-c); border-right: 1px solid var(--alt-edge); position: sticky; top: 0; height: 100dvh; cursor: default;
-    background: linear-gradient(90deg, var(--hinge-a), var(--hinge-b) 45%, var(--hinge-c)); }
-  .hinge::before { content: ""; position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--alt-d), var(--line-2) 60%, var(--alt-b)); border: 1px solid var(--line); box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.12); }
-  .hinge .aqua-thumb { position: absolute; left: 4px; right: 4px; cursor: grab; z-index: 1;
+  /* the divider is the status screen's scroller: the app's progress bar, standing up. The groove is the
+     whole divider, edge to edge, like .bar, with the thumb filling it as .fill does */
+  .hinge { width: 14px; height: auto; position: sticky; top: 0; height: 100dvh; cursor: default; padding: 1px;
+    background: linear-gradient(90deg, var(--alt-d), var(--line-2) 60%, var(--alt-b)); border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+    box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.12); }
+  .hinge .aqua-thumb { position: absolute; left: 1px; right: 1px; cursor: grab; z-index: 1;
     background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 82%, #000)); }
   .aqua-thumb::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 1px; width: 40%; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15)); }
   .aqua-thumb:active { cursor: grabbing; filter: brightness(0.96); }
-  [data-theme="dark"] .hinge { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px), linear-gradient(90deg, #1b2127, #2a3239 50%, #1b2127); border-color: #10151a; }
   .bot { padding: 34px clamp(24px, 4vw, 64px) 48px; gap: 14px; }
   .bot > .wide-col { max-width: 760px; width: 100%; margin: 0 auto; }
 }
