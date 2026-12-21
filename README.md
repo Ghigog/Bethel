@@ -79,9 +79,9 @@ Each step has its own model, set in `src/lib/server/models.ts` and used whicheve
 | --- | --- |
 | Drafting a course (the syllabus) | Opus |
 | Planning a module: its lessons, and the brief each is written from | Opus |
-| Writing a lesson | Sonnet |
-| Writing a module's last lesson, its Grand Challenge | Opus |
-| Lab board plans and exercises | Sonnet |
+| Writing a lesson, and then its exercise | Sonnet |
+| Writing a module's last lesson, its Grand Challenge, and its exercise | Opus |
+| Laying out each whiteboard, from the exercise | Sonnet |
 | The Viva Voce and the Capstone Defence | Opus |
 
 ## Data

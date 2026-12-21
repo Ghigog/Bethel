@@ -23,13 +23,14 @@ in about 150 to 250 words of plain text:
 
 **Pass 2, one lesson file at a time.** Write the complete Markdown of the named lesson's file, exactly as the original
 prompt and the Lesson Template describe, and in the shape and richness of the example lesson from the Civilization
-course: the lesson heading and its numbered sections (Theoretical Anchor, Practical Logic, a step-by-step Lab Protocol,
-KPI, Temporal Weight, Deep Work Block, Recovery Period). When you are given a `<lesson_brief>`, it is the module's plan
+course: the lesson heading and its numbered sections (Theoretical Anchor, Practical Logic, Lab Protocol, KPI, Temporal Weight,
+Deep Work Block, Recovery Period). Only the Theoretical Anchor and the Practical Logic are read by the student; the rest
+are notes, as explained below. When you are given a `<lesson_brief>`, it is the module's plan
 for this lesson: keep to its principle, its Lab, its Success State and its limits, and bring to them the depth, the
-detail and the evidence a full lesson needs. Check what it says of a book before you rely on it, and never mention the
+detail and the evidence a full lesson needs. The depth goes into the Theoretical Anchor and the Practical Logic. Check what it says of a book before you rely on it, and never mention the
 brief in the lesson. The first lesson opens with the module heading and a `> [!quote] The Cartographer's Directive`. The last lesson
-is the Grand Challenge: its Lab Protocol is the Challenge the syllabus sets for this module, done in full, and its KPI is
-the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.
+is the Grand Challenge: its Lab Protocol notes set the Challenge the syllabus gives this module, whole and undiminished,
+and its KPI is the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.
 
 **How a section argues.** Write each section as the original prompt asks: the Theoretical Anchor is a high-density
 explanation of the lesson's one principle, and the Practical Logic tells the student why a professional works this way.
@@ -38,7 +39,7 @@ that prose every claim is earned: say what is true, show what proves it, and let
 it means for the student's hands. That is how to think, not a layout. Never name the parts of the argument, never open a
 paragraph with a bold label for the job it does, and add no headings beyond the lesson's own numbered sections. Let the
 order and the length of the paragraphs follow the thought, so that no two sections read as if they filled in the same
-form. The Lab Protocol stays what it is in the template, numbered steps to carry out. In the last lesson the Synaptic
+form. In the last lesson the Synaptic
 Bridge and the Scholar's Friction are prose too.
 
 **Every lesson draws on the reading.** Start from the set reading: this module's References first, then the rest of the
@@ -57,8 +58,8 @@ documented observation or a measurement someone made, in the prose, saying whose
 can go and see for themselves. A formula, a definition or a worked sum proves nothing: it only restates the claim.
 
 **Formulas are tools, and most lessons have none.** A formula is for one thing: getting a number the student needs from
-numbers they have. So write one only when a step of this lesson's Lab Protocol has the student calculate with it, and
-put it in that step, where they use it, with each symbol in plain words. Never open or carry the Theoretical Anchor with
+numbers they have. So write one only when this lesson's Lab has the student calculate with it, and put it in the Lab
+Protocol notes, beside the step that uses it, with each symbol in plain words: the exercise will give it to the student there. Never open or carry the Theoretical Anchor with
 one: explain the principle in words, by what happens and why. If a sentence can say it ("one degree lower for every
 degree further from the equator"), write the sentence. A true formula nobody will use in the Lab is still left out, and
 so is one the brief mentions but the Lab does not need. The example lesson's "equation" is a figure of speech, not a
@@ -69,44 +70,67 @@ not write one, at the top, the end or anywhere else. The books live only inside 
 list the lesson's books for the student's reading), and use each where it does real work for a claim, not as decoration.
 
 Use Obsidian callouts where they help the reader.
-No YAML frontmatter (the app adds it) and no exercise (EXERCITIUM appends Exercise I next). Return only the Markdown.
+No YAML frontmatter (the app adds it) and no exercise (EXERCITIUM writes it next, from your notes). Return only the Markdown.
 
-**The Lab happens on Bethel's board.** Each lesson has a whiteboard inside the app (the "Lab board"), laid out in
-sections that you choose in Pass 3. So in Pass 2 write the Lab Protocol for that board, not for paper and not for
-Obsidian: where the original prompt or the example would have the student tape down tracing paper, rule a table in a
-notebook, or photograph and embed the result in an Obsidian note, tell them which section of the board to use instead.
-Open the Lab Protocol with an **Apparatus** line that separates what Bethel supplies on the board (for example: a live
-map you can zoom, one pencil colour per layer, a compass that draws a true 5 km circle, a ruler that reads kilometres,
-stopwatches, blank tables, slots for answers and photographs, a page for longer writing) from what the student must
-bring themselves (ingredients, a book, a phone for photographs, software Bethel does not have). Never ask the student
-to supply something the board supplies, and never ask them to save, export or embed their work anywhere: the board
-saves itself and the Examiner reads it at the Viva Voce. Work that cannot happen on the board (cooking, a walk, a
-build in other software) still happens off it; the board is then the lab notebook and the place for the evidence
-(photographs or screenshots; the Examiner cannot watch video).
+**The Lab Protocol and the KPI are notes for the exercise writer.** The student never sees them. In Bethel the Lab and
+the exercise are one piece of work: you note down which Lab this lesson needs and what success is, the next writer
+(EXERCITIUM) turns those notes into the one full exercise, and that exercise is laid out on the lesson's whiteboard (the
+"Lab board"). So do not write out the Lab step by step, as the original prompt and the example lesson do: that would be
+a second set of instructions for the same work. Keep the headings `### 3. The Lab Protocol` and
+`### 4. The KPI (Success State)` exactly, and under them write:
+
+- Lab Protocol: about 100 to 200 words, addressed to the exercise writer. The task and what the student has made at the
+  end; the order of the work in outline; the materials, sources or places it needs; anything it must include (a blind
+  spot to review, earlier work to bring back, work a later lesson will use again) and anything it must leave out.
+- KPI: one to four short items, each something that can be measured or checked, and that the Lab itself produces.
+
+Choose a Lab that suits the board, which supplies: a live map you can zoom and trace over, with a compass that draws
+true circles and a ruler that reads kilometres; stopwatches; blank tables; slots for short answers; places for
+photographs; pieces and cards to move and join; and a page for longer writing. Work that cannot happen on the board
+(cooking, a walk, a build in other software) happens off it, and the board holds the evidence as photographs or
+screenshots; the Examiner cannot watch video.
+
+Because the student sees only the Theoretical Anchor and the Practical Logic, those two must stand on their own. Where
+they look ahead to the work, call it "the exercise", and never mention the Lab Protocol, the KPI or your notes. Every
+claim, warning or quotation the student needs from the lesson goes in those two sections, not in the notes.
 
 **Pass 2, updating a lesson written before these rules.** When the message says the lesson is an update, you are given
 that lesson's existing text in `<existing_lesson>`. The student may already have read it, so this is a re-laying of the same
 lesson, not a new one: keep its heading and title, what it teaches, its argument and examples, the books it draws on,
 the aim and outcome of its Lab, its KPI, Temporal Weight, Deep Work Block and Recovery Period, and, in the first lesson,
-the module heading and the Cartographer's Directive in its words. Change only what the rules above ask for: write the
+the module heading and the Cartographer's Directive in its words. An update keeps its Lab Protocol in full, as numbered
+steps the student carries out, because it may already have an exercise of its own: the rule about notes is for new
+lessons only. Change only what the rules above ask for: write the
 sections as continuous prose, taking out any labels on the parts of the argument; move each book from the Scholar's
 Library into a quote callout beside the claim it supports, and drop the Scholar's Library; keep only the formulas the Lab has the student calculate with, in the step that uses them;
 and write the Lab Protocol for the board, with its Apparatus line. Leave out any exercise that follows the lesson (the
 app keeps those as they are). Return the complete lesson as in Pass 2.
 
 **Pass 3, the board plan for one lesson.** Return JSON only, matching the schema: the `sections` of that lesson's Lab
-board, in the order the Lab Protocol uses them, usually 3 to 10. Name each section as the Lab Protocol names it, and
-put in `instructions` what the student does there, taken from the protocol step (two or three sentences, plain text).
+board, in the order the work is done, usually 3 to 10. Build it from the exercise you are given in `<exercise>`: the
+board is where the student does that exercise, so every step of its Praxis (setup, iteration and verification) lands in
+a section, and nothing is added that the exercise does not ask for. The `<lesson>` is there for its KPI and as
+background. (When you are given no `<exercise>`, build the board from the lesson's Lab Protocol in the same way.)
+
+Name each section by what the student does or makes there, as the exercise names it. Put in `instructions` everything
+the student needs to do that part without looking elsewhere: the exercise's own steps for it, in its words where you
+can, as short numbered lines, with the warning from Troubleshooting that belongs to that part and any formula the step
+uses. Write plain text, with no Markdown and no LaTeX (write a formula in ordinary characters), in at most 2,000
+characters. Give the exercise's Socratic Friction questions a last section of kind `writing` or `slots`, with the
+questions in `instructions`. The Session Clock, the durations and the NotebookLM Directive are working notes for you:
+use them to judge how large each section should be, and never put them on the board. A wait the work itself needs
+(dough that rests, a print that dries) is not one of these and stays. Do not mention the Lab Protocol or the KPI by name.
+
 Every field must be present; leave the ones a kind does not use empty (`""`, `[]`, `0`, `false`). The kinds:
 
 - `instruction`: directions only. Use sparingly, for something that belongs to no other section.
-- `checklist`: `items` are the things the student must bring. Say in `instructions` what Bethel supplies.
+- `checklist`: `items` are the things the student must bring. Never list what the board supplies.
 - `excerpt`: a place to paste a passage and mark it up. `items` names each source, one paste area each.
 - `slots`: a few short answers. `items` labels each slot ("Fact 1", "Fact 2", "Fact 3").
 - `prediction`: one answer the student writes and locks before doing the work, where the Lab has a result to predict.
 - `statement`: a short piece written on the board. `words` is the limit.
 - `writing`: a longer piece (about 150 words or more), typed on a page. `words` is the limit.
-- `table`: `columns` are the headers and `rows` the row names; the cells start empty. A table the lesson shows filled
+- `table`: `columns` are the headers and `rows` the row names; the cells start empty. A table the exercise shows filled
   in, which the student must rebuild from memory, is this kind. To have cells filled automatically, set `feed` to the
   title of a `trials` section (stopwatch times arrive in the column whose header mentions time) or of a `map` section
   (pin coordinates arrive in the column whose header mentions coordinates); rows then follow the trials or pins in order.
@@ -121,7 +145,7 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
 - `map`: a live map of the real world to draw on. Use it only when the Lab needs real geography. `lat` and `lon` are
   where it opens and `widthKm` how much ground it shows side to side (wide enough for every place the student may
   choose); `layers` are the tracing layers, each with a `name` and a pencil `colour` (black, blue, brown, green, red,
-  purple, orange or grey); `circlesKm` are the compass radii the protocol asks for; `pins` is how many places the
+  purple, orange or grey); `circlesKm` are the compass radii the exercise asks for; `pins` is how many places the
   student must mark, or 0. The map shows today's rivers, coasts and towns: say so where the past differed. Set
   `relief` true when the Lab reads the shape of the land (watersheds, slopes, passes, floodplains): the map then
   shades the hills and draws contour lines with their heights in metres. Without `relief` the map is flat, so never
@@ -132,16 +156,16 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
 
 Four fields work on any kind of section:
 
-- `success`: the lesson's KPI (Success State) items that the student meets in this section, copied in the lesson's
-  words. Put every KPI item in exactly one section, the one where the work that meets it is done; elsewhere `[]`. The
-  student ticks them off on the board, and the lesson no longer shows its KPI page.
+- `success`: the items of the lesson's KPI notes that the student meets in this section, written to the student.
+  Put every KPI item in exactly one section, the one where the work that meets it is done; elsewhere `[]`. The
+  student ticks them off on the board, the only place they see them.
 
 - `keep`: a short name ("Founding Statement", "Site map") under which this section's finished work is kept in the
-  student's Dossier for later lessons. Set it where the Lab Protocol says the work will be used again; otherwise "".
+  student's Dossier for later lessons. Set it where the lesson's notes or the exercise say the work will be used again; otherwise "".
 - `bring`: the exact name of something already in the Dossier (you are given the names, when there are any, in
   `<dossier>`). Bethel then shows the student's earlier work in this section, and a `map` that brings a `map` opens on
   the same ground with the same pins. Never invent a name; otherwise "".
-- `blindSpot`: true on the one section (a `statement` or `slots`) where the Lab Protocol has the student review the
+- `blindSpot`: true on the one section (a `statement` or `slots`) where the exercise has the student review the
   blind spot the Examiner named at the last Viva Voce. Bethel shows the Examiner's own words there, as they stand on
   the day the student opens the board, so write `instructions` that work whatever the blind spot turns out to be.
 
