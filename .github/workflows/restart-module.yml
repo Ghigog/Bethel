@@ -1,0 +1,44 @@
+name: Write a module again
+
+# Run by hand: Actions > Write a module again > Run workflow. On the server, Bethel sets the module aside (nothing is
+# deleted) and writes it afresh, two lessons ahead of the student (deploy/restart-module.sh). A module with a passed
+# lesson is refused. The log is public, so the course's name is masked and never printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      course:
+        description: Part of the course's name, enough to tell it from the others
+        required: true
+      module:
+        description: Module number
+        default: "1"
+        required: true
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  restart:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: SSH key
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Write the module again
+        run: |
+          # read from the event file, not from an expression, so the name never appears in the printed command
+          echo "::add-mask::$(jq -r .inputs.course "$GITHUB_EVENT_PATH")"
+          scp -i ~/.ssh/deploy -o BatchMode=yes deploy/restart-module.sh "$DEPLOY_USER@$DEPLOY_HOST:/tmp/"
+          jq -c '{course: .inputs.course, module: (.inputs.module | tonumber)}' "$GITHUB_EVENT_PATH" \
+            | ssh -i ~/.ssh/deploy -o BatchMode=yes -o ServerAliveInterval=30 "$DEPLOY_USER@$DEPLOY_HOST" \
+              "bash /tmp/restart-module.sh; s=\$?; rm -f /tmp/restart-module.sh; exit \$s"

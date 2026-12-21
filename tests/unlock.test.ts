@@ -181,6 +181,42 @@ describe("unlocking a module", () => {
 
 });
 
+describe("writing a module again", () => {
+  it("keeps the old module aside with its history, and starts the new one unread", async () => {
+    const { findCourse, restartModule } = await import("@/lib/server/restart");
+    const { getCourse, updateLessonField } = await import("@/lib/server/vault");
+    const { lessonEvents, allEvents, record } = await import("@/lib/server/events");
+    const { getJob, unlockKey } = await import("@/lib/server/jobs");
+    const root = path.join(tmp, "vault/03_Courses/Weaving");
+    const mod = () => getCourse("weaving")!.modules[0];
+    expect(() => findCourse("nothing like it")).toThrow(/0 courses/);
+    expect(findCourse("WEAV").slug).toBe("weaving");
+    const id = mod().lessons[0].id;
+    record("read", { course: "Weaving", lesson: id });
+    record("viva", { course: "Weaving", lesson: "weaving/ii/1", meta: { resolved: [id, "weaving/i/10"] } });
+
+    // examined work is never set aside
+    updateLessonField(mod().lessons[0], "completed", true);
+    expect(() => restartModule("weaving", 1)).toThrow(/already passed/);
+    expect(lessonEvents(id)).toHaveLength(1);
+    updateLessonField(mod().lessons[0], "completed", false);
+
+    const old = fs.readdirSync(path.join(root, "Module I")).sort();
+    const kept = restartModule("weaving", 1);
+    expect(kept.lessons).toBeGreaterThan(0);
+    expect(fs.readdirSync(path.join(tmp, "vault", kept.aside)).sort()).toEqual(old);
+    expect(() => restartModule("weaving", 1)).toThrow();
+    while (getJob(unlockKey("weaving", 1))?.status === "running") await new Promise((r) => setTimeout(r, 20));
+    await settled();
+    expect(mod().lessons.map((l) => l.number)).toEqual([1, 2]);
+    expect(lessonEvents(id)).toEqual([]);
+    expect(allEvents().some((e) => e.type === "read" && e.lesson?.startsWith(`${id} (before`))).toBe(true);
+    const resolved = allEvents().pop()!.meta!.resolved as string[];
+    expect(resolved[0]).toMatch(/^weaving\/i\/1 \(before/);
+    expect(resolved[1]).toBe("weaving/i/10");
+  });
+});
+
 describe("background jobs", () => {
   it("keep running with nobody watching, and remember how they ended", async () => {
     const { startJob, getJob } = await import("@/lib/server/jobs");
