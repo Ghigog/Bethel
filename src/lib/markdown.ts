@@ -179,7 +179,7 @@ function trimPage(lines: string[]): string {
  *  into the first lesson) so it can be shown with the module instead. The file itself is not changed.
  *  A page starts at the Scholar's Library, at each numbered section (`### 1. The Theoretical Anchor`)
  *  and at any other heading of level 1 or 2; the timing sections are left out. With `onBoard` the Lab Protocol and its KPI are left out too, and handed back as
- *  `lab` and `kpi` for the Lab board to show. */
+ *  `lab` and `kpi`. */
 export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { module: { title: string; md: string } | null; pages: LessonPage[]; lab: string; kpi: string } {
   type Sec = { kind: "page" | "module" | "lesson" | "lead"; title: string; lines: string[] };
   const secs: Sec[] = [{ kind: "lead", title: "", lines: [] }];

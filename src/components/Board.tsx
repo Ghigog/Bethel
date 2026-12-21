@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
-export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; protocol: string | null; back: string };
+export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; back: string };
 export type CanvasProps = BoardProps & { panel: boolean; setPanel: (open: boolean) => void; leaving: React.RefObject<(() => void) | null> };
 
 // Excalidraw draws on a canvas and cannot be rendered on the server

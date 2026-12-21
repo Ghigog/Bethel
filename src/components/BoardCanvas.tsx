@@ -11,8 +11,11 @@ import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/
 import { type Api, type El, getState, live, make, mapArea, addPin, marksOf, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
 
 type Initial = NonNullable<React.ComponentProps<typeof Excalidraw>["initialData"]>;
+/** What is on the board, as last seen while it was open. */
+type Snapshot = { elements: ReturnType<Api["getSceneElementsIncludingDeleted"]>; appState: ReturnType<Api["getAppState"]>; files: ReturnType<Api["getFiles"]> };
 type Saved = "saved" | "unsaved" | "saving" | "failed";
 
+const NO_PLAN: BoardSpec = { version: 1, sections: [] };
 const SAVE_AFTER_MS = 1500;
 const PICTURE_EVERY_MS = 45000;
 
@@ -36,7 +39,7 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, title, kicker, fileName, protocol, back, panel, setPanel, leaving }: CanvasProps) {
+export default function BoardCanvas({ lessonId, title, kicker, fileName, exercise, back, panel, setPanel, leaving }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [initial, setInitial] = useState<Initial | null>(null);
   const [spec, setSpec] = useState<BoardSpec | null>(null);
@@ -49,6 +52,8 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
   const host = useRef<HTMLDivElement>(null);
   // what the server holds, as a fingerprint of the scene; a change that leaves it alone is not saved again
   const kept = useRef<string | null>(null);
+  // Excalidraw empties its scene as it closes, before the last save below runs: saves read this, never the live scene
+  const snap = useRef<Snapshot | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busy = useRef(false);
@@ -70,7 +75,8 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
         if (gone) return;
         setSpec(spec);
         // a board opened for the first time is laid out from the lesson's plan
-        fresh.current = !scene && !!spec;
+        // (or one left with nothing on it: a planned board always has its furniture)
+        fresh.current = !scene?.elements?.length && !!spec;
         // (the furniture is laid once Excalidraw has loaded its fonts, so the text is measured true: see below)
         const elements = scene?.elements || [];
         // the saved view is restored, but never a half-finished gesture or someone's open menu
@@ -109,10 +115,10 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
   }, [api, spec]);
 
   const print = useCallback(() => {
-    if (!api) return null;
-    const s = api.getAppState();
-    return `${getSceneVersion(api.getSceneElementsIncludingDeleted())}:${Object.keys(api.getFiles()).length}:${s.viewBackgroundColor}`;
-  }, [api]);
+    const s = snap.current;
+    if (!s) return null;
+    return `${getSceneVersion(s.elements)}:${Object.keys(s.files).length}:${s.appState.viewBackgroundColor}`;
+  }, []);
 
   /** The board as one picture, with the live maps underneath their windows. */
   const compose = useCallback(
@@ -122,6 +128,8 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
       if (!elements.length) return null;
       const pad = 24;
       const [minX, minY, maxX, maxY] = getCommonBounds(elements);
+      // read now: on leaving, the board has closed by the time the first picture is ready
+      const windows = only ? [] : maps.map((s) => ({ area: mapArea(api, s.id), ...getState(api, s.id) }));
       // keep the picture inside what a browser canvas (and the Examiner) will take
       const k = Math.min(scale, 6000 / Math.max(maxX - minX, maxY - minY));
       const ink = await exportToCanvas({ elements, appState: { ...api.getAppState(), exportBackground: false, exportWithDarkMode: false, viewBackgroundColor: "transparent" }, files: api.getFiles(), exportPadding: pad, getDimensions: (w: number, h: number) => ({ width: w * k, height: h * k, scale: k }) });
@@ -134,9 +142,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
       const g = out.getContext("2d")!;
       g.fillStyle = "#ffffff";
       g.fillRect(0, 0, out.width, out.height);
-      for (const s of only ? [] : maps) {
-        const area = mapArea(api, s.id);
-        const { view, relief = false } = getState(api, s.id);
+      for (const { area, view, relief = false } of windows) {
         if (!area || !view) continue;
         const pic = await mapPicture(view, area.width, area.height, false, relief, k);
         const MAP_CREDIT = credit((await loadStyle()).live, relief);
@@ -178,13 +184,14 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
 
   const save = useCallback(
     async (leaving = false) => {
-      if (!api || busy.current) return;
+      const s = snap.current;
+      if (!s || busy.current) return;
       const now = print();
       if (now === kept.current) return setSaved("saved");
       busy.current = true;
       setSaved("saving");
       try {
-        const body = serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), "local");
+        const body = serializeAsJSON(s.elements, s.appState, s.files, "local");
         // keepalive lets a small save finish while the page closes; a large one is refused by the browser, so only then
         const r = await fetch(url, { method: "PUT", body, headers: { "Content-Type": "application/json" }, keepalive: leaving && body.length < 60000 });
         if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error || `The board could not be saved (${r.status}).`);
@@ -202,7 +209,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
       if (print() !== kept.current && !leaving) queue();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [api, print, url, keepPicture],
+    [print, url, keepPicture],
   );
 
   // saved a moment after the first unsaved change, however long the hand keeps moving
@@ -220,6 +227,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
     if (!api) return;
     if (maps.length) tagNewMarks(api, maps);
     if (spec) settleTyped(api);
+    snap.current = { elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() };
     // the controls on the board read it; let it catch up once the hand pauses
     const seen = `${getSceneVersion(api.getSceneElementsIncludingDeleted())}:${Object.keys(api.getAppState().selectedElementIds).join()}`;
     if (seen !== seenRef.current) {
@@ -369,7 +377,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {spec && api && <OnBoard protocol={protocol} spec={spec} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {initial && api && <OnBoard exercise={exercise} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
       </div>
     </>
   );

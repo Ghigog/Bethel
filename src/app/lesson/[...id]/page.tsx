@@ -9,7 +9,6 @@ import { citedBook, getLesson, isLastLesson, readFile } from "@/lib/server/vault
 import { scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
-import { readSpec } from "@/lib/server/board";
 import { assetUrlFor } from "@/lib/server/assets";
 import { lessonStage, restingUntil } from "@/lib/server/plan";
 import { niceDate } from "@/lib/dates";
@@ -27,9 +26,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { main, exercises } = splitExercises(body);
   const r = (md: string) => renderMarkdown(md, { assetUrl: assetUrlFor });
   // one section to a page; the module's introduction is lifted out and shown on the course sheet instead
-  // a lesson with a laid-out board has its Lab Protocol and KPI there, not here
-  const spec = lesson.board ? readSpec(lesson) : null;
-  const { pages, lab, kpi } = lessonPages(main, { onBoard: !!spec });
+  // a lesson with a board keeps its Lab Protocol and KPI out of sight: they are the notes its exercise is written from
+  const { pages, lab, kpi } = lessonPages(main, { onBoard: lesson.board });
   const events = allEvents();
   const stage = lessonStage(lesson, events);
   // still inside the Recovery Period of the lesson before? Say so; the door stays open
@@ -74,6 +72,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     <Reader
       lessonId={lesson.id}
       stage={stage}
+      onBoard={lesson.board}
       pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
       exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
       hasKey={claudeReady()}
@@ -94,13 +93,13 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     />
   );
 
-  // a lesson with a Lab board is worked on the board, with its pages, Exercise and Viva Voce in the panel beside it
+  // a lesson with a board has its exercise there, and its pages and Viva Voce in the panel beside it
   if (lesson.board) {
-    // the sections carry the Lab Protocol step by step in short; the board keeps it in full above them, with the KPI
-    // when no section has it to tick off
-    const text = [lab, spec?.sections.some((s) => s.success.length) ? "" : kpi].filter(Boolean).join("\n\n");
+    // the board's sections carry the exercise out step by step; its text stands in full above them. A lesson whose
+    // exercise was never written shows the notes it would have come from, so the student is not left without directions
+    const text = exercises.length ? exercises.map((e) => `# ${e.title}\n\n${e.md}`).join("\n\n") : [lab, kpi].filter(Boolean).join("\n\n");
     return (
-      <Board protocol={spec && text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+      <Board exercise={text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}
       </Board>
     );

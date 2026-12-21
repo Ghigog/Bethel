@@ -855,8 +855,8 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 
 /* the Lab's controls, laid over the whiteboard in its own coordinates: only the controls themselves take the pointer */
 .on-board { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; transform-origin: 0 0; font-family: var(--font), sans-serif; font-size: 13.5px; color: var(--ink); }
-.on-board > section > *, .on-board .protocol { position: absolute; }
-.on-board button, .on-board input, .on-board label, .on-board .protocol { pointer-events: auto; touch-action: manipulation; }
+.on-board > section > *, .on-board .exercise { position: absolute; }
+.on-board button, .on-board input, .on-board label, .on-board .exercise { pointer-events: auto; touch-action: manipulation; }
 .on-board p { margin: 0; }
 .on-board .btn.small { white-space: nowrap; }
 .strip { pointer-events: none; transform-origin: 0 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -883,9 +883,9 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .watch { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; height: 32px; }
 .watch-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--blue); }
 .watch-clock.run { color: var(--warm); }
-.protocol { transform: translateY(-100%); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-.protocol-title { display: flex; width: 100%; padding: 8px 12px; background: none; border: 0; font: inherit; font-weight: 700; text-align: left; color: inherit; cursor: pointer; }
-.protocol .prose { padding: 0 16px 14px; font-size: 14.5px; line-height: 1.5; user-select: text; }
+.exercise { transform: translateY(-100%); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.exercise-title { display: flex; width: 100%; padding: 8px 12px; background: none; border: 0; font: inherit; font-weight: 700; text-align: left; color: inherit; cursor: pointer; }
+.exercise .prose { padding: 0 16px 14px; font-size: 14.5px; line-height: 1.5; user-select: text; }
 .page-do { margin: 0; background: var(--gold-soft); border-radius: 8px; padding: 7px 9px; line-height: 1.4; white-space: pre-wrap; }
 .sections { position: relative; display: flex; align-items: center; gap: 8px; }
 .sections-kpi { color: #8a6a12; font-weight: 600; }

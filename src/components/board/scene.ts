@@ -138,7 +138,7 @@ export function showSection(api: Api, sid: string, row = false) {
   if (row && !narrow) w = Math.max(...live(api).filter((e) => e.type === "frame" && Math.abs(e.y - f.y) < 5).map((e) => e.x + e.width)) - f.x;
   const z = Math.max(0.2, Math.min(1, (a.width - 2 * margin) / w));
   // the tools sit along the top of the board, and a section's name sits just above its frame
-  // (above the first section there is also the folded Lab Protocol)
+  // (above the first section there is also the folded exercise)
   const top = tagOf(f)?.s === "s1" ? 160 : 112;
   const spare = Math.max(0, a.width - 2 * margin - w * z) / 2;
   api.updateScene({ appState: { zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY: top / z - f.y } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });

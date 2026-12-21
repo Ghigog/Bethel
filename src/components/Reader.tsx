@@ -11,6 +11,8 @@ type Stage = "read" | "exercise" | "viva" | "done";
 export function Reader(props: {
   lessonId: string;
   stage: Stage;
+  /** the exercise is on the board beside this, so it has no tab here */
+  onBoard: boolean;
   pages: { title: string; html: string }[];
   exercises: { title: string; html: string }[];
   hasKey: boolean;
@@ -36,13 +38,14 @@ export function Reader(props: {
   const top = useRef<HTMLDivElement>(null);
   // the lesson is read a page at a time; the page you were on is kept for when you come back
   const pageKey = `bethel:lesson-page:${props.lessonId}`;
-  // one run of tabs: the lesson's pages, then the Exercise, then the Viva Voce
-  const EXERCISE = props.pages.length;
-  const VIVA = EXERCISE + 1;
-  const [page, setPage] = useState(props.stage === "exercise" ? EXERCISE : props.stage === "read" ? 0 : VIVA);
+  // one run of tabs: the lesson's pages, then the Exercise (unless it is on the board), then the Viva Voce
+  const PAGES = props.pages.length;
+  const EXERCISE = props.onBoard ? -1 : PAGES;
+  const VIVA = props.onBoard ? PAGES : PAGES + 1;
+  const [page, setPage] = useState(props.stage === "exercise" ? (props.onBoard ? 0 : EXERCISE) : props.stage === "read" ? 0 : VIVA);
   useEffect(() => {
     const kept = Number(window.localStorage.getItem(pageKey));
-    if (props.stage === "read" && kept > 0 && kept < EXERCISE) setPage(kept);
+    if ((props.stage === "read" || (props.onBoard && props.stage === "exercise")) && kept > 0 && kept < PAGES) setPage(kept);
     // only on the way in: marking a step turns the page itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey]);
@@ -61,7 +64,7 @@ export function Reader(props: {
     const to = Math.max(0, Math.min(VIVA, i));
     if (to === page) return;
     setPage(to);
-    if (to < EXERCISE) window.localStorage.setItem(pageKey, String(to));
+    if (to < PAGES) window.localStorage.setItem(pageKey, String(to));
     play("tap");
     backToTop();
   }
@@ -75,7 +78,7 @@ export function Reader(props: {
       setStage(step === "read" ? "exercise" : "viva");
       setAsk(step);
       setSaid("");
-      turn(step === "read" ? EXERCISE : VIVA);
+      turn(step === "read" && !props.onBoard ? EXERCISE : VIVA);
       router.refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -122,7 +125,7 @@ export function Reader(props: {
   const next = page + 1 === EXERCISE ? "Exercise" : page + 1 === VIVA ? "Viva Voce" : props.pages[page + 1]?.title;
   const tab = (i: number, label: string, title: string, done: boolean) => (
     <button key={i} role="tab" aria-selected={page === i} aria-label={title} title={title} className={`${page === i ? "on" : ""} ${done ? "past" : ""}`} onClick={() => turn(i)}>
-      {done && i >= EXERCISE ? "✓ " : ""}{label}
+      {done && i >= PAGES ? "✓ " : ""}{label}
     </button>
   );
 
@@ -130,7 +133,7 @@ export function Reader(props: {
     <div className="stack" ref={top}>
       <div className="seg lesson-tabs" role="tablist" aria-label="The lesson">
         {props.pages.map((p, i) => tab(i, String(i + 1), `Page ${i + 1}: ${p.title}`, at > 0))}
-        {tab(EXERCISE, "Exercise", "Exercise", at > 1)}
+        {!props.onBoard && tab(EXERCISE, "Exercise", "Exercise", at > 1)}
         {tab(VIVA, "Viva Voce", "Viva Voce", at > 2)}
       </div>
 
@@ -144,7 +147,7 @@ export function Reader(props: {
         </div>
       )}
 
-      {page < EXERCISE && (
+      {page < PAGES && (
         <>
           {page === 0 && props.intro}
           <article
@@ -192,7 +195,7 @@ export function Reader(props: {
               <Link className="btn" href={`/viva/${props.lessonId}`}>Enter the Examination Hall</Link>
             </>
           ) : (
-            <div className="note">The Viva Voce comes after the exercise. The Examiner reads your work and asks you about it.</div>
+            <div className="note">{props.onBoard ? "First work through the exercise on the board. Then the Examiner reads your board and asks you about it." : "The Viva Voce comes after the exercise. The Examiner reads your work and asks you about it."}</div>
           )}
           {props.recovery && <div className="lbl">Recovery Period after this lesson: {props.recovery}</div>}
         </div>
@@ -200,10 +203,10 @@ export function Reader(props: {
 
       <div className="pager">
         {page > 0 ? <button className="btn alt" onClick={() => turn(page - 1)}>‹ Back</button> : <span />}
-        {page === EXERCISE - 1 && stage === "read" ? (
-          // the last page turns like the others: on to the exercise, which marks the lesson read
-          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>Next: Exercise</span> ›</button>
-        ) : page === EXERCISE && at < 2 ? (
+        {page === PAGES - 1 && stage === "read" ? (
+          // the last page turns like the others: on to the exercise, and that marks the lesson read
+          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>{props.onBoard ? "Read. On to the board" : "Next: Exercise"}</span> ›</button>
+        ) : page === (props.onBoard ? VIVA : EXERCISE) && at < 2 ? (
           <button className="btn" disabled={busy} onClick={() => mark("exercise")}><span>I've done the exercise</span></button>
         ) : page < VIVA ? (
           <button className="btn" onClick={() => turn(page + 1)}><span>Next: {next}</span> ›</button>

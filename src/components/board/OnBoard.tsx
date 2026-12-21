@@ -23,7 +23,7 @@ const HINT: Partial<Record<Section["kind"], string>> = {
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
  *  work they belong to, and scroll and zoom with it. They are real buttons laid over the drawing, not part of it. */
-export function OnBoard({ protocol, spec, api, rev, mapMode, setMapMode, map }: { protocol: string | null; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
+export function OnBoard({ exercise, spec, api, rev, mapMode, setMapMode, map }: { exercise: string | null; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
   const [page, setPage] = useState<Section | null>(null);
   const [now, setNow] = useState(0);
   const [root, setRoot] = useState<Element | null>(null);
@@ -82,7 +82,7 @@ export function OnBoard({ protocol, spec, api, rev, mapMode, setMapMode, map }: 
       {createPortal(
         // anything pressed here changes the board at once: show it at once, not when the board next reports in
         <div ref={sheet} className="on-board" onClickCapture={() => setTimeout(again, 0)} onChangeCapture={() => setTimeout(again, 0)}>
-          {protocol && first && <Protocol html={protocol} x={first.x} y={first.y} phone={phone} api={api} />}
+          {exercise && (first || !spec.sections.length) && <Exercise html={exercise} x={first?.x ?? 40} y={first?.y ?? 200} phone={phone} api={api} />}
           {spec.sections.map((s, n) => {
             const f = byId(api, s.id);
             if (!f) return null;
@@ -171,8 +171,8 @@ function Strip({ api, sid, where, x, width, edge, k, children }: { api: Api; sid
   );
 }
 
-/** The Lab Protocol as the lesson gives it, folded above the first section. It opens upwards, off the work. */
-function Protocol({ html, x, y, phone, api }: { html: string; x: number; y: number; phone: boolean; api: Api }) {
+/** The exercise as it was written, folded above the first section, which carries it out step by step. It opens upwards, off the work. */
+function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: number; phone: boolean; api: Api }) {
   const [open, setOpen] = useState(false);
   const el = useRef<HTMLDivElement>(null);
   function toggle() {
@@ -185,9 +185,9 @@ function Protocol({ html, x, y, phone, api }: { html: string; x: number; y: numb
     });
   }
   return (
-    <div ref={el} className="protocol" style={{ left: x, top: y - 34, width: phone ? 460 : open ? 760 : 460 }}>
-      <button className="protocol-title" onClick={toggle} aria-expanded={open}>
-        <span className="grow">The Lab Protocol in full</span>
+    <div ref={el} className="exercise" style={{ left: x, top: y - 34, width: phone ? 460 : open ? 760 : 460 }}>
+      <button className="exercise-title" onClick={toggle} aria-expanded={open}>
+        <span className="grow">The exercise in full</span>
         <span aria-hidden>{open ? "▾" : "▸"}</span>
       </button>
       {open && <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
