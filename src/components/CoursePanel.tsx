@@ -7,7 +7,7 @@ import { CourseCover, shade } from "@/components/Room";
 import { ScrollHere } from "@/components/ScrollHere";
 import { SheetBooks } from "@/components/SheetBooks";
 import { UnlockModule } from "@/components/UnlockModule";
-import { getCourse, courseProgress, readFile, citedBook } from "@/lib/server/vault";
+import { getCourse, courseProgress, readFile, citedBook, proctorStatement } from "@/lib/server/vault";
 import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
 import { courseStanding, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
@@ -26,20 +26,6 @@ const STAGE: Record<Stage, { label: string; cls: string }> = {
   viva: { label: "Viva Voce", cls: "blue" },
   done: { label: "Passed", cls: "gold" },
 };
-
-/** The body of the syllabus's `> [!quote] The Proctor's Statement` callout, as Markdown. */
-function proctorStatement(md: string): string | null {
-  const lines = md.split("\n");
-  const at = lines.findIndex((l) => /^>\s*\[!quote\][-+]?\s*The Proctor.s Statement/i.test(l));
-  if (at < 0) return null;
-  const body: string[] = [];
-  for (const l of lines.slice(at + 1)) {
-    if (!l.startsWith(">")) break;
-    body.push(l.replace(/^>\s?/, ""));
-  }
-  const text = body.join("\n").trim();
-  return text || null;
-}
 
 /** A course, opened from the shelf: a sheet in the course's colour on the touch screen, with its progress bar,
     the Proctor's Statement under it, and each module's menu folding down from the bar.
@@ -169,7 +155,7 @@ export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: stri
             </h1>
             <div className="lbl" style={{ fontSize: 13 }}>
               {p.done} of {p.total} lessons passed{course.totalHours ? ` · ${course.totalHours} hours` : ""}
-              {laid ? " · paused: kept whole and out of the plan" : finish ? ` · unlocked lessons done by ${niceDate(finish)}` : p.total ? " · every unlocked lesson is done" : " · unlock Module I to begin"}
+              {laid ? " · paused: kept whole and out of the plan" : !course.modules.some((m) => m.lessons.length) ? " · unlock Module I to begin" : finish ? ` · unlocked lessons done by ${niceDate(finish)}` : " · every unlocked lesson is done"}
             </div>
           </div>
         );

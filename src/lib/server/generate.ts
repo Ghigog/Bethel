@@ -36,29 +36,25 @@ export const DEPTHS = {
 export type Depth = keyof typeof DEPTHS;
 
 export function cleanCourseName(subject: string): string {
-  return subject.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return subject.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").replace(/^[. ]+/, "").slice(0, 60).trim();
 }
 
-/** The course's name, as Claude gave it in the syllabus heading ("# Stoicism Grand Syllabus"). */
-export function syllabusName(md: string): string {
-  const h = md.match(/^#\s+(.+?)\s+Grand Syllabus\s*$/im) || md.match(/^#\s+(.+?)\s*$/m);
-  return cleanCourseName(h ? h[1].replace(/[*_`]/g, "") : "");
-}
-
-/** ARCHITECTUS: the student says what they want to learn, and may name books or other material to build it on.
+/** ARCHITECTUS: the student names the course, and may say what they want to learn in it and name books or other material to build it on.
  *  Bethel keeps no books: the named material goes into the syllabus's Reading List and References, and the student
  *  gets hold of it themselves. */
-export async function draftSyllabus(opts: { request: string; material: string; depth: Depth; weeklyHours: number; onText: (t: string) => void }): Promise<Course> {
+export async function draftSyllabus(opts: { name: string; request: string; material: string; depth: Depth; weeklyHours: number; onText: (t: string) => void }): Promise<Course> {
+  const base = cleanCourseName(opts.name);
+  if (!base) throw new Error("Give the course a name first.");
   const request = opts.request.trim();
   const material = opts.material.trim();
-  if (request.length < 2) throw new Error("Say what you want to learn first.");
   const d = DEPTHS[opts.depth] || DEPTHS.standard;
   const text = await streamMarkdown({
     step: "syllabus",
     system: SYSTEM("architectus"),
     effort: "high",
     content: [
-      { type: "text", text: `<student_request>\n${request}\n</student_request>` },
+      { type: "text", text: `<course_name>\n${base}\n</course_name>` },
+      ...(request ? [{ type: "text" as const, text: `<student_request>\n${request}\n</student_request>` }] : []),
       ...(material ? [{ type: "text" as const, text: `<named_material note="books, authors, editions or other material the student wants the course built on, in their own words">\n${material}\n</named_material>` }] : []),
       {
         type: "text",
@@ -73,12 +69,11 @@ export async function draftSyllabus(opts: { request: string; material: string; d
     onText: opts.onText,
   });
   const md = text.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").trim();
-  const base = syllabusName(md) || cleanCourseName(request) || "New Course";
   // a name already on the shelf gets a number, so a new course never lands in an old one's folder
   let name = base;
   for (let n = 2; listCourses().some((c) => c.slug === slugify(name)) || fileExists(`${COURSES}/${name}`); n++) name = `${base} (${n})`;
   const dir = `${COURSES}/${name}`;
-  writeFile(`${dir}/${name} Grand Syllabus.md`, `---\naliases:\ntags:\n  - course\n---\n\n${md.replace(/^#\s+.+?\s+Grand Syllabus\s*$/im, `# ${name} Grand Syllabus`)}\n`);
+  writeFile(`${dir}/${name} Grand Syllabus.md`, `---\naliases:\ntags:\n  - course\n---\n\n${md.replace(/^#\s+.+?\s+Grand Syllabus\s*$/im, () => `# ${name} Grand Syllabus`)}\n`);
   record("created", { course: name });
   return getCourse(slugify(name))!;
 }

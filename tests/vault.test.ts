@@ -97,13 +97,6 @@ describe("the vault", () => {
     expect(() => safeVaultPath("../../etc/passwd")).toThrow();
   });
 
-  it("names a new course from its syllabus heading", async () => {
-    const { syllabusName } = await import("@/lib/server/generate");
-    expect(syllabusName("# Byzantine History Grand Syllabus\n\n> [!quote] The Proctor's Statement")).toBe("Byzantine History");
-    expect(syllabusName("# **Stoicism** Grand Syllabus")).toBe("Stoicism");
-    expect(syllabusName("No heading at all")).toBe("");
-  });
-
   it("lets Claude Code read only the public-domain libraries", async () => {
     const { cliLookupRules } = await import("@/lib/server/claude");
     const rules = cliLookupRules();
@@ -123,10 +116,9 @@ describe("stability", () => {
     (await import("@/lib/server/settings")).saveSettings({ provider: "cli" });
     expect(mod.plan.courseStanding().open.map((c) => c.name)).toEqual(["Pottery", "Weaving"]);
     const draft = await import("@/app/api/courses/draft/route");
+    const r = await draft.POST(post("/api/courses/draft", { name: "Glassblowing", material: "Frederic Schuler, Glassforming" }));
+    expect(r.status).toBe(200);
     // the draft stops only because no Claude is connected here
-    const r = await draft.POST(post("/api/courses/draft", { request: "Glassblowing", material: "Frederic Schuler, Glassforming" }));
-    expect(r.status).not.toBe(409);
-    await r.text();
     expect(mod.vault.listCourses().map((c) => c.name)).toEqual(["Pottery", "Weaving"]);
   });
 
@@ -142,7 +134,7 @@ describe("stability", () => {
     expect(mod.vault.getCourse("weaving")).toEqual(before); // nothing in the vault is touched
     // with one course open there is room to draft again
     const draft = await import("@/app/api/courses/draft/route");
-    const res = await draft.POST(post("/api/courses/draft", { request: "Glassblowing", material: "Frederic Schuler, Glassforming" }));
+    const res = await draft.POST(post("/api/courses/draft", { name: "Lampwork", material: "Frederic Schuler, Glassforming" }));
     expect(res.status).not.toBe(409);
     await res.text();
     await standing.POST(post("/x", { laid: false }), params);

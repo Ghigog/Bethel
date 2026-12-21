@@ -4,7 +4,7 @@ import { dataDir } from "./paths";
 import { friendlyError, NoKeyError } from "./claude";
 
 /**
- * Long Claude work (unlocking a module) that keeps running on the server once started,
+ * Long Claude work (unlocking a module, drafting a course) that keeps running on the server once started,
  * whether or not anyone is watching. Pages read a job's state; the browser can attach to
  * its live events and detach again without stopping it.
  */
@@ -17,6 +17,7 @@ export type JobState = {
   chars: number;
   stageChars: number; // chars when the current stage began, so the bar can creep within a stage
   result?: Record<string, unknown>;
+  text?: string; // what a job that streams its writing has written so far; kept in memory only
   error?: string;
   nokey?: boolean;
 };
@@ -44,7 +45,7 @@ function readSaved(): Record<string, JobState> {
 
 function save(state: JobState) {
   const all = readSaved();
-  all[state.key] = state;
+  all[state.key] = { ...state, text: undefined };
   const now = Date.now();
   for (const [k, s] of Object.entries(all)) if (s.ended && now - Date.parse(s.ended) > KEEP_MS) delete all[k];
   try {
@@ -95,6 +96,7 @@ export function startJob(key: string, work: (send: (e: Record<string, unknown>) 
     }
   };
   const send = (e: Record<string, unknown>) => {
+    if (e.type === "text") state.text = (state.text || "") + String(e.text);
     if (e.type === "progress") state.chars = Number(e.chars) || 0;
     if (e.type === "stage") {
       state.stage = { label: String(e.label), step: Number(e.step) || 0, steps: Number(e.steps) || 1 };
@@ -114,6 +116,7 @@ export function startJob(key: string, work: (send: (e: Record<string, unknown>) 
       state.error = state.nokey ? "Claude is not set up yet. Add your API key in Settings." : friendlyError(e);
     }
     state.ended = new Date().toISOString();
+    delete state.text;
     save(state);
     emit(state.status === "done" ? { type: "done", ...state.result } : { type: "error", message: state.error, nokey: state.nokey });
     job.listeners.clear();

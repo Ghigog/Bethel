@@ -6,6 +6,7 @@ import { Mascot } from "./Mascot";
 import { Rhythm } from "./Rhythm";
 import { ClaudeConnect, PlaceField } from "./SettingsPanels";
 import { api } from "@/lib/client/api";
+import { NEW_COURSE } from "@/lib/links";
 import { play } from "@/lib/client/sound";
 
 const STEPS = ["Your rhythm", "Claude"];
@@ -22,7 +23,7 @@ export function Welcome({ name, place, studyDays, weeklyHours, connect, courses 
   async function finish() {
     await api("/api/settings", "POST", { onboarded: true });
     play("fanfare");
-    router.push(have.length ? "/" : "/new");
+    router.push(have.length ? "/" : NEW_COURSE);
     router.refresh();
   }
 

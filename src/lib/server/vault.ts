@@ -164,6 +164,20 @@ export function parseSyllabus(text: string): { modules: Omit<Module, "lessons" |
   return { modules, totalHours: tot ? parseInt(tot[1], 10) : null, capstone };
 }
 
+/** The body of the syllabus's `> [!quote] The Proctor's Statement` callout, as Markdown. */
+export function proctorStatement(md: string): string | null {
+  const lines = md.split("\n");
+  const at = lines.findIndex((l) => /^>\s*\[!quote\][-+]?\s*The Proctor.s Statement/i.test(l));
+  if (at < 0) return null;
+  const body: string[] = [];
+  for (const l of lines.slice(at + 1)) {
+    if (!l.startsWith(">")) break;
+    body.push(l.replace(/^>\s?/, ""));
+  }
+  const text = body.join("\n").trim();
+  return text || null;
+}
+
 const LESSON_RE = /^Lesson\s+(\d+)\s*-\s*(.+)\.md$/i;
 
 function readLesson(course: string, courseSlug: string, moduleNum: number, moduleDir: string, file: string, all: string[]): Lesson | null {
