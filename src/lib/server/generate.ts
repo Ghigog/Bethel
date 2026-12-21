@@ -85,7 +85,8 @@ export async function draftSyllabus(opts: { name: string; request: string; mater
 /** Pass 2 may look up passages in free public-domain libraries (see PUBLIC_DOMAIN_LIBRARIES). */
 export const LOOKUP_NOTE =
   "You can search and read a few free libraries of public-domain texts (Perseus, Project Gutenberg, Wikisource and the like). " +
-  "Before you write, look up the exact words of the passages you mean to quote from books old enough to be in the public domain, " +
+  "Use them only for the books the syllabus sets, never to find other books. " +
+  "Before you write, look up the exact words of the passages you mean to quote from set books old enough to be in the public domain, " +
   "and quote those word for word, naming the translation where it is one. Do all your looking up first and only then write the file, " +
   "with no notes about your searching in it. Look up only what you will quote, a few passages at most. " +
   "For a book that is not in those libraries, or a passage you could not find, keep to the rule: put what the book reports in your own words, without quotation marks, and name the book.";

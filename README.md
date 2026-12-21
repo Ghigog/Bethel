@@ -2,7 +2,7 @@
 
 A study app for a self-directed university. Name a course, say what you want to learn and any books or material you want it built on, and Claude drafts the course and its reading list, and work through each lesson, exercise and Viva Voce with Claude. Everything is kept as plain Markdown, and you can export it whenever you like.
 
-Bethel keeps no books. The books on a course's reading list are the student's own to get hold of. While writing a lesson, Claude may search a few free libraries of public-domain texts (Perseus, Project Gutenberg, Wikisource, CCEL, New Advent, The Latin Library and others, listed in `PUBLIC_DOMAIN_LIBRARIES` in `src/lib/server/claude.ts`) and read a passage, so a quote from an old book is word for word; anything else it puts in its own words and names the book. Courses only come from New course on the shelf. An older vault's `06_Sources` folder is left on disk and in the export, but nothing reads it.
+Bethel keeps no books. The books on a course's reading list are the student's own to get hold of. Lessons draw only on the books the syllabus sets, the ones you named among them. While writing a lesson, Claude may search a few free libraries of public-domain texts (Perseus, Project Gutenberg, Wikisource, CCEL, New Advent, The Latin Library and others, listed in `PUBLIC_DOMAIN_LIBRARIES` in `src/lib/server/claude.ts`) and read a passage, so a quote from an old book is word for word; anything else it puts in its own words and names the book. Courses only come from New course on the shelf. An older vault's `06_Sources` folder is left on disk and in the export, but nothing reads it.
 
 ## What's in it
 

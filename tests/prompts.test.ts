@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { LOOKUP_NOTE } from "@/lib/server/generate";
 import { systemPrompt } from "@/lib/server/prompts";
 
 const orig = (f: string) => fs.readFileSync(path.join(process.cwd(), "prompts", "original", f), "utf8").trim();
@@ -26,6 +27,10 @@ describe("teaching prompts", () => {
     expect(systemPrompt("protocolus")).toContain("Formulas are tools, and most lessons have none.");
     expect(systemPrompt("exercitium")).toContain("only when a step of this exercise's Praxis has the student calculate");
     for (const p of ["architectus", "protocolus", "exercitium", "viva"] as const) expect(systemPrompt(p)).not.toMatch(/[φδ]/);
+  });
+  it("lessons draw only on the books the syllabus sets", () => {
+    expect(systemPrompt("protocolus")).toContain("Never cite, quote or lean on a book that is not in the syllabus");
+    expect(LOOKUP_NOTE).toContain("only for the books the syllabus sets");
   });
   it("exercises keep the embedded question callouts", () => {
     expect(systemPrompt("exercitium")).toContain("Embedded Inquiry");
