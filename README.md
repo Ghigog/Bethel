@@ -6,11 +6,11 @@ Bethel keeps no books. The books on a course's reading list are the student's ow
 
 ## What's in it
 
-Four campus rooms, each with a resident. There is no menu: everything starts from the Study, and Settings sits in the bottom right corner.
+Four campus rooms. There is no menu: everything starts from the Study, and Settings sits in the bottom right corner.
 
 | Room | Resident | What it does |
 |---|---|---|
-| Study (`/`) | Sprout | This week's sessions, your stats, rank and seals, a calendar where you set your study days and the time of day you study, and the shelf of courses. Picking a book from the shelf (`/?course=<slug>`) opens the course beside them, and with none picked the module of the next due lesson is open there: its module bar, the Proctor's Statement, and each open module's lessons, with its books listed underneath. The old Porter's Desk, Observatory, Study and Library in one screen (`/study`, `/week` and `/library/...` lead here) |
+| Study (`/`) | | This week's sessions, your stats, rank and seals, a calendar where you set your study days and the time of day you study, and the shelf of courses. The side bar folds away with the button in its top right corner. Picking a book from the shelf (`/?course=<slug>`) opens the course beside them, and with none picked the module of the next due lesson is open there: its module bar, the Proctor's Statement, and each open module's lessons, with its books listed underneath. The old Porter's Desk, Observatory, Study and Library in one screen (`/study`, `/week` and `/library/...` lead here) |
 | Reading Room (`/lesson/...`) | | Lesson one section to a page (tap Next, or swipe), exercises, write a new exercise, mark progress. The module's introduction and Cartographer's Directive, written into its first lesson, show with the module on the course instead |
 | Examination Hall (`/viva/...`, `/capstone/...`) | The Examiner | Typed Viva Voce: critique, 3 stress tests, a Socratic probe, timing audit, verdict. Also the Capstone Defence |
 | Drafting Table (`/new`) | Compass | Draft a new course from what you want to learn, built on any books or material you name |

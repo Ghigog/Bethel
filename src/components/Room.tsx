@@ -1,4 +1,5 @@
 import { COURSE_ICONS } from "./mascot-art";
+import { FoldingRoom } from "./FoldingRoom";
 import { Hinge } from "./Hinge";
 
 const SETS: Record<string, string[]> = {
@@ -52,6 +53,7 @@ export function Room({
   wide = true,
   roomy = false,
   quiet = false,
+  folded,
 }: {
   name: string;
   doodles?: string;
@@ -63,16 +65,29 @@ export function Room({
   roomy?: boolean;
   /** leave the room's name off the status screen (it stays as the section's label) */
   quiet?: boolean;
+  /** give the status screen a button that folds it away, starting folded or open; left out, it has none */
+  folded?: boolean;
 }) {
+  const status = (
+    <>
+      <Doodles set={doodles} />
+      {!quiet && <div className="room-name">{name}</div>}
+      {top}
+    </>
+  );
+  const touch = (
+    <>
+      <Hinge />
+      <div className="bot">{wide ? <div className={`wide-col ${roomy ? "roomy" : ""}`}>{children}</div> : children}</div>
+    </>
+  );
+  if (folded !== undefined) return <FoldingRoom name={name} folded={folded} top={status}>{touch}</FoldingRoom>;
   return (
     <section className="room" aria-label={name}>
       <div className={`top ${blueprint ? "blueprint" : ""}`}>
-        <Doodles set={doodles} />
-        {!quiet && <div className="room-name">{name}</div>}
-        {top}
+        {status}
       </div>
-      <Hinge />
-      <div className="bot">{wide ? <div className={`wide-col ${roomy ? "roomy" : ""}`}>{children}</div> : children}</div>
+      {touch}
     </section>
   );
 }

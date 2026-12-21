@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Room, CourseCover } from "@/components/Room";
-import { Mascot } from "@/components/Mascot";
 import { SealShelf } from "@/components/SealShelf";
 import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
@@ -13,6 +13,7 @@ import { allEvents } from "@/lib/server/events";
 import { getCourse, listCourses } from "@/lib/server/vault";
 import { addDays, DAY_SHORT, parseYmd, weekday } from "@/lib/dates";
 import { SEALS } from "@/lib/game";
+import { SIDE_COOKIE } from "@/lib/side";
 import type { Session, Rest } from "@/lib/schedule";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,6 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
   const s = d.settings;
   const p = d.prof;
   const today = d.today;
-  const stage = p.streak.days >= 30 ? 3 : p.streak.days >= 7 ? 2 : p.streak.days >= 1 ? 1 : 0;
   const distinctions = allEvents().filter((e) => e.type === "viva" && e.meta?.verdict === "Pass with Distinction").length;
   const courses = listCourses();
   const hours = Math.round(courses.reduce((a, c) => a + c.modules.flatMap((m) => m.lessons).filter((l) => l.completed).reduce((b, l) => b + l.hours, 0), 0));
@@ -58,6 +58,7 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
       doodles="study"
       wide={false}
       quiet
+      folded={(await cookies()).get(SIDE_COOKIE)?.value === "folded"}
       top={
         <>
           {thisWeek && (
@@ -77,17 +78,10 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
             <Stat n={distinctions} label="distinctions" />
             <Stat n={hours} label="hours of study" />
           </div>
-          <div className="row study-me">
-            <Mascot kind="sprout" size={110} stage={stage} className={p.lapsed ? "wilted" : ""} />
-            <div className="grow">
-              <div className="title-l">{s.name}</div>
-              <div className="lbl" style={{ fontSize: 14 }}>{p.rank.rank}{p.lapsed ? " · lapsed" : ""}</div>
-            </div>
-          </div>
-
-          <div className={`row rankline ${p.lapsed ? "lapsed" : ""}`} style={{ gap: 14 }}>
-            <div className="bar grow"><div className="fill" style={{ width: `${p.rank.next ? Math.max(3, p.rank.next.pct) : 100}%` }} /></div>
-            <span className="lbl" style={{ fontSize: 13 }}>{p.rank.next ? `${p.rank.next.have} of ${p.rank.next.need} ${p.rank.next.label} to ${p.rank.next.name}` : "Top of the ladder"}</span>
+          <div className={`rankline ${p.lapsed ? "lapsed" : ""}`}>
+            <b>{p.rank.rank}{p.lapsed ? " · lapsed" : ""}</b>
+            <div className="bar"><div className="fill" style={{ width: `${p.rank.next ? Math.max(3, p.rank.next.pct) : 100}%` }} /></div>
+            <span className="lbl">{p.rank.next ? `${p.rank.next.have} of ${p.rank.next.need} ${p.rank.next.label} to ${p.rank.next.name}` : "Top of the ladder"}</span>
           </div>
 
           <SealShelf seals={SEALS} earned={p.seals} />
