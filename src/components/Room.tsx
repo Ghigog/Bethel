@@ -65,7 +65,7 @@ export function Room({
   roomy?: boolean;
   /** leave the room's name off the status screen (it stays as the section's label) */
   quiet?: boolean;
-  /** give the status screen a button that folds it away, starting folded or open; left out, it has none */
+  /** let the status screen fold away with a button, starting folded or open; left out, it stays put */
   folded?: boolean;
 }) {
   const status = (
@@ -75,19 +75,15 @@ export function Room({
       {top}
     </>
   );
-  const touch = (
-    <>
-      <Hinge />
-      <div className="bot">{wide ? <div className={`wide-col ${roomy ? "roomy" : ""}`}>{children}</div> : children}</div>
-    </>
-  );
+  const touch = wide ? <div className={`wide-col ${roomy ? "roomy" : ""}`}>{children}</div> : children;
   if (folded !== undefined) return <FoldingRoom name={name} folded={folded} top={status}>{touch}</FoldingRoom>;
   return (
     <section className="room" aria-label={name}>
       <div className={`top ${blueprint ? "blueprint" : ""}`}>
         {status}
       </div>
-      {touch}
+      <Hinge />
+      <div className="bot">{touch}</div>
     </section>
   );
 }

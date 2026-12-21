@@ -6,7 +6,8 @@ line of `2. PROTOCOLUS.md` now asks for a formula only where the field genuinely
 
 Each Claude call gets: the original prompt, a short note that the app does the file handling, the method document
 (Process for Experiential Pedagogy), the matching template, the Obsidian Structure Reference Guide, and the small
-output adapter in `adapters/` (how to hand the result back to the app). `examples/` holds a finished Civilization
+output adapter in `adapters/` (how to hand the result back to the app). `adapters/place.md` goes with every call, with the place
+the student gave in Settings: courses must fit their hemisphere, seasons and climate, and assume none when no place is given. `examples/` holds a finished Civilization
 lesson (with its Exercise I) and Viva Voce: the fixed house standard every new lesson is matched against.
 
 | Original | Runs when |

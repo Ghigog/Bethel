@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import { cleanPlace, getSettings } from "./settings";
 
 /**
  * The teaching prompts are the vault's originals, word for word (prompts/original, copied from
- * 02_Prompts, 01_Templates and 04_Documentation). The only addition is a short adapter that explains
- * how the app handles files instead of the AI. Nothing in the originals is trimmed or rewritten.
+ * 02_Prompts, 01_Templates and 04_Documentation). The only additions are a short adapter that explains
+ * how the app handles files instead of the AI, and a note on where the student lives. Nothing in the originals is trimmed or rewritten.
  */
 
 const DIR = path.join(process.cwd(), "prompts");
@@ -28,6 +29,17 @@ folders, creating, appending to or editing files, and using tools. Everything el
 structure, every section, the callouts, the LaTeX, the tone and the constraints. The template, the Obsidian Structure
 Reference Guide and the method document are included below because the original prompt refers to them.`;
 
+/** Where the student lives (Settings), and how to teach for it. Without a place, Claude must not assume one. */
+export function placeNote(place: string): string {
+  const p = cleanPlace(place);
+  return [
+    read("adapters", "place.md"),
+    p
+      ? `<student_place note="where the student lives, in their own words">\n${p}\n</student_place>\n\nWork out its hemisphere, approximate latitude, altitude and climate yourself. When a Lab map is about the place where the student lives, it can open there instead of at 0, 0.`
+      : "The student has not said where they live. Do not assume a hemisphere, a climate or a country: teach what holds everywhere, show how the answer changes with latitude and climate, and have the student work it out for their own place.",
+  ].join("\n\n");
+}
+
 export function systemPrompt(phase: Phase): string {
   const o = ORIGINAL[phase];
   return [
@@ -36,6 +48,7 @@ export function systemPrompt(phase: Phase): string {
     `<method_document name="Process for Experiential Pedagogy">\n${read("original", "Process for Experiential Pedagogy.md")}\n</method_document>`,
     `<template name="${o.template.replace(/\.md$/, "")}">\n${read("original", o.template)}\n</template>`,
     `<reference name="Obsidian Structure Reference Guide">\n${read("original", "Obsidian Structure Reference Guide.md")}\n</reference>`,
+    placeNote(getSettings().place),
     `## Output for the app\n\n${read("adapters", `${phase}.md`)}`,
   ].join("\n\n");
 }
