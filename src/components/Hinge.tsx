@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 
 /** The divider between the two screens. On desktop it is also the status screen's scroller:
-    a blue Aqua thumb in a pinstriped groove, in place of the browser's own scrollbar. */
-/** room at each end of the groove */
-const ARROWS = 0;
+    a blue Aqua thumb filling the groove edge to edge, like the progress bars, in place of the browser's own scrollbar. */
+/** the thumb's gap from each end of the groove, as .fill sits 1px inside .bar */
+const GAP = 1;
 
 export function Hinge() {
   const me = useRef<HTMLDivElement>(null);
@@ -15,10 +15,10 @@ export function Hinge() {
     if (!el) return;
     const wide = window.matchMedia("(min-width: 960px)");
     const sync = () => {
-      const track = me.current!.clientHeight - ARROWS - 10;
+      const track = me.current!.clientHeight - 2 * GAP;
       if (!wide.matches || el.scrollHeight <= el.clientHeight + 1) return setThumb(null);
       const h = Math.max(36, (el.clientHeight / el.scrollHeight) * track);
-      setThumb({ h, top: 5 + (el.scrollTop / (el.scrollHeight - el.clientHeight)) * (track - h) });
+      setThumb({ h, top: GAP + (el.scrollTop / (el.scrollHeight - el.clientHeight)) * (track - h) });
     };
     sync();
     const ro = new ResizeObserver(sync);
@@ -57,7 +57,7 @@ export function Hinge() {
             e.currentTarget.setPointerCapture(e.pointerId);
             const y0 = e.clientY;
             const s0 = el.scrollTop;
-            const ratio = (el.scrollHeight - el.clientHeight) / (me.current!.clientHeight - ARROWS - 10 - thumb.h);
+            const ratio = (el.scrollHeight - el.clientHeight) / (me.current!.clientHeight - 2 * GAP - thumb.h);
             const move = (ev: PointerEvent) => (el.scrollTop = s0 + (ev.clientY - y0) * ratio);
             const up = () => {
               window.removeEventListener("pointermove", move);
