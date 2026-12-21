@@ -129,6 +129,33 @@ export function NameField({ value }: { value: string }) {
   );
 }
 
+/** Where the student lives. Saved when they leave the field; an empty field is a fair answer. */
+export function PlaceField({ value }: { value: string }) {
+  const [v, setV] = useState(value);
+  const [saved, setSaved] = useState(value);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function save() {
+    if (v.trim() === saved) return;
+    setErr(null);
+    try {
+      const r = await api<{ settings: { place: string } }>("/api/settings", "POST", { place: v });
+      setV(r.settings.place);
+      setSaved(r.settings.place);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  return (
+    <label className="field">
+      <span className="lbl">Where do you live?</span>
+      <input className="input" name="place" autoComplete="off" autoCorrect="off" spellCheck={false} value={v} maxLength={80} placeholder="City and country" onChange={(e) => setV(e.target.value)} onBlur={save} />
+      <span className="lbl">New lessons use it for your seasons, sun, climate and materials.</span>
+      {err && <span className="note err">{err}</span>}
+    </label>
+  );
+}
 
 type CliState = { installed: boolean; loggedIn: boolean; account?: string; version?: string; message?: string };
 

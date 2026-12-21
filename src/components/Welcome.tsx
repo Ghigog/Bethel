@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Room } from "./Room";
 import { Mascot } from "./Mascot";
 import { Rhythm } from "./Rhythm";
-import { ClaudeConnect } from "./SettingsPanels";
+import { ClaudeConnect, PlaceField } from "./SettingsPanels";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 
@@ -14,7 +14,7 @@ const LINES = [
   "Last thing: Claude drafts your courses, suggests the reading list, writes the exercises and plays the Examiner. Paste your Claude API key, the same kind you use for your other apps.",
 ];
 
-export function Welcome({ name, studyDays, weeklyHours, connect, courses }: { connect: React.ComponentProps<typeof ClaudeConnect>; name: string; studyDays: number[]; weeklyHours: number; courses: string[] }) {
+export function Welcome({ name, place, studyDays, weeklyHours, connect, courses }: { connect: React.ComponentProps<typeof ClaudeConnect>; name: string; place: string; studyDays: number[]; weeklyHours: number; courses: string[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const have = courses;
@@ -50,6 +50,7 @@ export function Welcome({ name, studyDays, weeklyHours, connect, courses }: { co
       {step === 0 && (
         <div className="stack enter">
           <Rhythm studyDays={studyDays} weeklyHours={weeklyHours} />
+          <PlaceField value={place} />
           <button className="btn" onClick={() => { setStep(1); play("pop"); }}>Next</button>
         </div>
       )}

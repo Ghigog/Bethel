@@ -1,6 +1,6 @@
 import { Room } from "@/components/Room";
 import { Crest } from "@/components/Shell";
-import { Appearance, ClaudeConnect, NameField, SignOut } from "@/components/SettingsPanels";
+import { Appearance, ClaudeConnect, NameField, PlaceField, SignOut } from "@/components/SettingsPanels";
 import { getSettings } from "@/lib/server/settings";
 import { connectProps } from "@/lib/server/connect";
 import { authEnabled } from "@/lib/auth";
@@ -35,6 +35,7 @@ export default function SettingsPage() {
       </Section>
       <Section id="you" title="You">
         <NameField value={s.name} />
+        <PlaceField value={s.place} />
         <Appearance />
       </Section>
       <Section id="export" title="Export">

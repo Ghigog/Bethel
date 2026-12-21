@@ -9,6 +9,8 @@ export type Settings = {
   activeCourses: string[]; // course folder names, in rotation order; empty = all
   laidDown: string[]; // paused courses (folder names; the old name is kept so saved settings still load): kept whole, out of the plan, resumable
   name: string;
+  /** Where the student lives, in their own words ("Nairobi, Kenya"), so courses fit their seasons, sky and climate. Empty = not said. */
+  place: string;
   onboarded: boolean;
 };
 
@@ -20,8 +22,14 @@ const DEFAULTS: Settings = {
   activeCourses: [],
   laidDown: [],
   name: "Dylan",
+  place: "",
   onboarded: false,
 };
+
+/** A place as typed, on one line and safe to put inside a prompt block. */
+export function cleanPlace(place: unknown): string {
+  return typeof place === "string" ? place.replace(/[<>\s]+/g, " ").trim().slice(0, 80).trim() : "";
+}
 
 export function getSettings(): Settings {
   const rows = getDb().prepare(`SELECT key, value FROM settings WHERE key NOT LIKE 'secret:%'`).all() as {
