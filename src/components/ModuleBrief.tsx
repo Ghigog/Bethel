@@ -3,31 +3,32 @@ import { listify, splitChallenge } from "@/lib/brief";
 
 const html = (md: string) => ({ __html: renderMarkdown(listify(md)) });
 
+/** The two fold: the anchor starts open, the Grand Challenge starts closed because it is met in the module's last lesson. */
 export function ModuleBrief({ anchor, challenge, hours }: { anchor: string; challenge: string; hours?: number | null }) {
   const c = challenge ? splitChallenge(challenge) : null;
   return (
     <div className="brief">
       {anchor && (
-        <section className="brief-card anchor enter">
-          <div className="brief-head">
+        <details className="brief-card anchor enter" open>
+          <summary className="brief-head">
             <span className="brief-badge" aria-hidden>⚓</span>
             <div>
-              <div className="kicker">Anchor</div>
+              <div className="kicker">Introductory anchor</div>
               <div className="brief-title">What you'll master</div>
             </div>
-          </div>
+          </summary>
           <div className="prose brief-body" dangerouslySetInnerHTML={html(anchor)} />
-        </section>
+        </details>
       )}
       {c && (
-        <section className="brief-card challenge enter" style={{ "--sd": ".08s" } as React.CSSProperties}>
-          <div className="brief-head">
+        <details className="brief-card challenge enter" style={{ "--sd": ".08s" } as React.CSSProperties}>
+          <summary className="brief-head">
             <span className="brief-badge" aria-hidden>⚑</span>
             <div>
-              <div className="kicker">Challenge{hours ? ` · about ${hours} h` : ""}</div>
-              <div className="brief-title">{c.title || "Your challenge"}</div>
+              <div className="kicker">Grand Challenge{hours ? ` · about ${hours} h` : ""}</div>
+              <div className="brief-title">{c.title || "To finish the module"}</div>
             </div>
-          </div>
+          </summary>
           {c.body && <div className="prose brief-body" dangerouslySetInnerHTML={html(c.body)} />}
           {c.pass && (
             <div className="brief-pass">
@@ -35,7 +36,7 @@ export function ModuleBrief({ anchor, challenge, hours }: { anchor: string; chal
               <div className="prose" dangerouslySetInnerHTML={html(c.pass)} />
             </div>
           )}
-        </section>
+        </details>
       )}
     </div>
   );
