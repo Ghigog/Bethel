@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { renderMarkdown } from "@/lib/markdown";
 import { continueBlock, prefixLines, wordCount, wrap, type Edit } from "@/lib/compose";
 
 /** A roomy Markdown writing desk for long answers: headings, lists, quotes, bold and italic,
-    a preview, a full-page mode, and a draft kept on this device until it is sent. */
+    a full-page mode, and a draft kept on this device until it is sent. The writing shows as it
+    will read: every paragraph is rendered except the one you are in, which stays as plain text
+    to edit. */
 export function Writer({
   value,
   onChange,
@@ -33,7 +35,7 @@ export function Writer({
 }) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ta = boxRef || own;
-  const [preview, setPreview] = useState(false);
+  const [active, setActive] = useState<number | null>(null);
   const [full, setFull] = useState(false);
   const restored = useRef(false);
   const sel = useRef<[number, number] | null>(null);
@@ -56,7 +58,13 @@ export function Writer({
     } catch {}
   }, [draftKey, value]);
 
-  // put the caret back where an edit left it, as soon as the new text is on the page
+  // paragraphs are the text between blank lines; joining them again gives back the text exactly
+  const blocks = useMemo(() => value.split("\n\n"), [value]);
+  const rendered = useMemo(() => blocks.map((b) => (b.trim() ? renderMarkdown(b) : "")), [blocks]);
+  // an empty page is always a box ready to write in
+  const cur = value === "" ? 0 : active === null ? null : Math.min(active, blocks.length - 1);
+
+  // put the caret where an edit left it, as soon as the new text is on the page
   useLayoutEffect(() => {
     const el = ta.current;
     if (!el || !sel.current) return;
@@ -64,24 +72,20 @@ export function Writer({
     sel.current = null;
     el.focus();
     el.setSelectionRange(a, b);
-  }, [value, ta]);
+  }, [value, cur, ta]);
 
-  // grow with the writing, so the page scrolls instead of a little box
+  // the paragraph being edited grows with it, so the page scrolls instead of a little box
   useLayoutEffect(() => {
     const el = ta.current;
-    if (!el || preview || full) return;
+    if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight + 2}px`;
-  }, [value, preview, full, ta]);
+  }, [value, cur, full, ta]);
 
   const mounted = useRef(false);
   useEffect(() => {
-    const el = ta.current;
     if (!mounted.current) mounted.current = true;
-    else if (el && !preview) {
-      el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
-    }
+    else ta.current?.focus();
     if (!full) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -91,13 +95,42 @@ export function Writer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
 
+  /** Put the caret in paragraph i, at an offset in it (negative: counted back from its end). */
+  function enter(i: number, at: number) {
+    const len = blocks[i].length;
+    const x = at < 0 ? Math.max(0, len + at + 1) : Math.min(at, len);
+    sel.current = [x, x];
+    setActive(i);
+  }
+
+  function edit(i: number, text: string, caret: number) {
+    const parts = text.split("\n\n");
+    const next = [...blocks.slice(0, i), ...parts, ...blocks.slice(i + 1)];
+    // the caret belongs to the paragraph it is in after the blank line is made
+    let start = 0;
+    let k = 0;
+    for (let n = 0; n < parts.length; n++) {
+      if (caret >= start) k = n;
+      start += parts[n].length + 2;
+    }
+    let from = 0;
+    for (let n = 0; n < k; n++) from += parts[n].length + 2;
+    const off = Math.max(0, Math.min(caret - from, parts[k].length));
+    sel.current = [off, off];
+    setActive(i + k);
+    onChange(next.join("\n\n"));
+  }
+
   function apply(fn: (t: string, s: number, e: number) => Edit | null) {
     const el = ta.current;
     if (!el || disabled) return false;
-    const r = fn(value, el.selectionStart, el.selectionEnd);
+    const r = fn(el.value, el.selectionStart, el.selectionEnd);
     if (!r) return false;
+    if (cur === null) return false;
     sel.current = [r.start, r.end];
-    onChange(r.text);
+    const next = [...blocks];
+    next[cur] = r.text;
+    onChange(next.join("\n\n"));
     return true;
   }
 
@@ -132,8 +165,44 @@ export function Writer({
       setFull(false);
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      if (apply(continueBlock)) e.preventDefault();
+    if (cur === null || e.nativeEvent.isComposing) return;
+    const el = e.currentTarget;
+    const plain = el.selectionStart === el.selectionEnd;
+    if (e.key === "Enter" && !e.shiftKey) {
+      const el2 = e.currentTarget;
+      const r = continueBlock(el2.value, el2.selectionStart, el2.selectionEnd);
+      if (r) {
+        e.preventDefault();
+        if (r.text.endsWith("\n") && r.start === r.text.length) {
+          // Enter on an empty item ends the list: the next thing written is a new paragraph
+          const next = [...blocks];
+          next.splice(cur, 1, r.text.slice(0, -1), "");
+          sel.current = [0, 0];
+          setActive(cur + 1);
+          onChange(next.join("\n\n"));
+        } else {
+          sel.current = [r.start, r.end];
+          const next = [...blocks];
+          next[cur] = r.text;
+          onChange(next.join("\n\n"));
+        }
+      }
+    } else if (e.key === "ArrowUp" && plain && el.selectionStart === 0 && cur > 0) {
+      e.preventDefault();
+      enter(cur - 1, -1);
+    } else if (e.key === "ArrowDown" && plain && el.selectionStart === el.value.length && cur < blocks.length - 1) {
+      e.preventDefault();
+      enter(cur + 1, 0);
+    } else if (e.key === "Backspace" && plain && el.selectionStart === 0 && cur > 0) {
+      // take away the blank line, joining this paragraph to the one above
+      e.preventDefault();
+      const prev = blocks[cur - 1];
+      const here = blocks[cur];
+      const next = [...blocks];
+      next.splice(cur - 1, 2, here ? `${prev}\n${here}` : prev);
+      sel.current = [prev.length + (here ? 1 : 0), prev.length + (here ? 1 : 0)];
+      setActive(cur - 1);
+      onChange(next.join("\n\n"));
     }
   }
 
@@ -142,19 +211,13 @@ export function Writer({
   const desk = (
     <div className={`writer ${full ? "full" : ""}`} role="group" aria-label={label}>
       <div className="writer-bar">
-        <div className="writer-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={!preview} className={!preview ? "on" : ""} onClick={() => setPreview(false)}>Write</button>
-          <button type="button" role="tab" aria-selected={preview} className={preview ? "on" : ""} onClick={() => setPreview(true)}>Preview</button>
+        <div className="writer-tools">
+          {tools.map((t) => (
+            <button key={t.k} type="button" title={t.title} aria-label={t.title} disabled={disabled || cur === null} onMouseDown={(e) => e.preventDefault()} onClick={t.run}>
+              {t.label}
+            </button>
+          ))}
         </div>
-        {!preview && (
-          <div className="writer-tools">
-            {tools.map((t) => (
-              <button key={t.k} type="button" title={t.title} aria-label={t.title} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={t.run}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
         <span className="grow" />
         <button type="button" className="writer-full" onClick={() => setFull((f) => !f)} title={full ? "Back to the page (Esc)" : "Write on the whole page"} aria-label={full ? "Back to the page" : "Write on the whole page"}>
           {full ? (
@@ -164,27 +227,46 @@ export function Writer({
           )}
         </button>
       </div>
-      {preview ? (
-        <div className="writer-preview prose" style={{ minHeight: full ? undefined : minHeight }} dangerouslySetInnerHTML={{ __html: value.trim() ? renderMarkdown(value) : `<p class="lbl">Nothing written yet.</p>` }} />
-      ) : (
-        <textarea
-          ref={ta}
-          className="writer-area"
-          style={{ minHeight: full ? undefined : minHeight }}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          aria-label={label}
-          spellCheck
-        />
-      )}
+      <div
+        className="writer-body"
+        style={{ minHeight: full ? undefined : minHeight }}
+        onClick={(e) => {
+          // a click on the empty page below the writing puts you at its end
+          if (e.target === e.currentTarget && !disabled) enter(blocks.length - 1, -1);
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node | null)) setActive(null);
+        }}
+      >
+        {blocks.map((b, i) =>
+          i === cur ? (
+            <textarea
+              key={i}
+              ref={ta}
+              className="writer-area"
+              value={b}
+              disabled={disabled}
+              onChange={(e) => edit(i, e.target.value, e.target.selectionStart)}
+              onKeyDown={onKeyDown}
+              placeholder={i === 0 && blocks.length === 1 ? placeholder : undefined}
+              aria-label={label}
+              spellCheck
+            />
+          ) : (
+            <div
+              key={i}
+              className="writer-view prose"
+              onClick={(e) => {
+                if (disabled || (e.target as HTMLElement).closest("a")) return;
+                enter(i, -1);
+              }}
+              dangerouslySetInnerHTML={{ __html: rendered[i] }}
+            />
+          ),
+        )}
+      </div>
       <div className="writer-foot">
-        <span className="lbl">
-          {words ? `${words} word${words === 1 ? "" : "s"}` : "Markdown works: # heading, **bold**, - list"}
-          {onSubmit ? " · Ctrl or ⌘ + Enter sends" : ""}
-        </span>
+        <span className="lbl">{words ? `${words} word${words === 1 ? "" : "s"}` : ""}</span>
         {footer}
       </div>
     </div>

@@ -344,7 +344,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, b
                   minHeight="38vh"
                   disabled={busy}
                   onSubmit={send}
-                  placeholder={busy ? "The Examiner is thinking…" : "Take the room you need. Headings, lists and **bold** all work."}
+                  placeholder={busy ? "The Examiner is thinking…" : undefined}
                   footer={
                     <button className="btn small" disabled={busy || !answer.trim()} onClick={send}>
                       {busy ? "The Examiner is reading…" : "Send answer"}

@@ -704,20 +704,22 @@ button.wcard:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue-rin
 .writer { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(180deg, var(--surface), var(--surface-2)); transition: box-shadow 0.15s, border-color 0.15s; }
 .writer:focus-within { border-color: #7fd3f7; box-shadow: 0 0 0 4px var(--blue-ring); }
 .writer-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid var(--line-2); position: sticky; top: 0; z-index: 2; background: var(--surface); border-radius: 16px 16px 0 0; }
-.writer-tabs { display: flex; gap: 2px; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 2px; }
-.writer-tabs button { border: 0; background: transparent; font: 800 12px var(--font); color: var(--mut); padding: 5px 10px; border-radius: 8px; cursor: pointer; }
-.writer-tabs button.on { background: var(--surface); color: var(--blue-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
 .writer-tools { display: flex; gap: 2px; flex-wrap: wrap; }
 .writer-tools button, .writer-full { min-width: 32px; height: 30px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink-3); font: 700 14px var(--font); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
 .writer-tools button:hover:not(:disabled), .writer-full:hover { background: var(--blue-soft); border-color: var(--line-2); color: var(--blue-ink); }
 .writer-tools button:disabled { opacity: 0.4; cursor: default; }
 .writer-area { display: block; width: 100%; border: 0; background: transparent; resize: none; padding: 16px 18px; font: 500 16px/1.65 var(--font); color: var(--ink); overflow: hidden; }
 .writer-area:disabled { opacity: 0.7; }
-.writer-preview { padding: 16px 18px; max-width: none; font-size: 16px; }
+.writer-body { cursor: text; padding: 8px 0; }
+.writer-view { max-width: none; font-size: 16px; padding: 4px 18px; }
+.writer-view > :first-child { margin-top: 0; }
+.writer-view > :last-child { margin-bottom: 0; }
+.writer-area { padding: 4px 18px; }
 .writer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px 8px 16px; border-top: 1px solid var(--line-2); }
 .writer.full { position: fixed; inset: 0; z-index: 70; border-radius: 0; border: 0; box-shadow: none; background: var(--surface); }
 .writer.full .writer-bar { border-radius: 0; padding: 10px max(12px, calc(50vw - 420px)); }
-.writer.full .writer-area, .writer.full .writer-preview { flex: 1; min-height: 0; overflow-y: auto; padding: 24px max(18px, calc(50vw - 400px)); height: auto !important; }
+.writer.full .writer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 0; }
+.writer.full .writer-area, .writer.full .writer-view { padding-left: max(18px, calc(50vw - 400px)); padding-right: max(18px, calc(50vw - 400px)); }
 .writer.full .writer-foot { padding: 10px max(12px, calc(50vw - 420px)); }
 .writer-away { align-items: center; justify-content: center; }
 .writer.full { z-index: 95; }
@@ -1007,3 +1009,4 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
   .folding .bot { --gutter: max(58px, 4vw); padding-left: var(--gutter); }
   .bot > .side-toggle { position: sticky; top: calc(var(--safe-top) + 12px); margin: -22px 0 -26px calc(12px - var(--gutter)); }
 }
+.writer-view:empty { min-height: 10px; }
