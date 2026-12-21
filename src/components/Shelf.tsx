@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { shade } from "@/components/Room";
 import { COURSE_ICONS } from "@/components/mascot-art";
-import { Mascot } from "@/components/Mascot";
 import { listCourses, courseProgress } from "@/lib/server/vault";
 import { courseStanding, OPEN_COURSE_LIMIT, orderedCourses } from "@/lib/server/plan";
 import { runningUnlocks } from "@/lib/server/jobs";
@@ -10,7 +9,7 @@ import { PianoRows } from "@/components/PianoRows";
 import { courseHref } from "@/lib/links";
 
 /** The shelf: every course as a book lying flat, spine out, with its symbol,
-    its name and how far through it you are. Clicking a book opens the course over the calendar; the open book sticks out, and clicking it again closes it. */
+    its name and how far through it you are. Clicking a book opens the course on the touch screen; the open book sticks out, and clicking it again closes it. */
 export function shelfCourses() {
   const all = listCourses();
   const standing = courseStanding(all);
@@ -20,7 +19,8 @@ export function shelfCourses() {
   return { courses: [...openOrdered, ...standing.laid, ...standing.finished], standing };
 }
 
-export function Shelf({ current }: { current?: string }) {
+/** `current` is the book the student picked; `shown` is the course on the touch screen, picked or not. */
+export function Shelf({ current, shown }: { current?: string; shown?: string }) {
   const { courses, standing } = shelfCourses();
   const down = new Set(standing.laid.map((c) => c.slug));
   const done = new Set(standing.finished.map((c) => c.slug));
@@ -28,13 +28,6 @@ export function Shelf({ current }: { current?: string }) {
   const most = Math.max(1, ...courses.map((c) => c.modules.length));
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
-        <div>
-          <div className="title-l">Your shelf</div>
-          <div className="lbl">{standing.open.length} open{standing.laid.length ? ` · ${standing.laid.length} paused` : ""}{standing.finished.length ? ` · ${standing.finished.length} finished` : ""} · Wormsley keeps them dusted</div>
-        </div>
-        <Mascot kind="worm" size={84} />
-      </div>
       <PianoRows as="nav" className="pile" aria-label="Courses">
         {courses.map((c) => {
           const p = courseProgress(c);
@@ -45,12 +38,12 @@ export function Shelf({ current }: { current?: string }) {
           const inset = Math.round((1 - Math.max(1, c.modules.length) / most) * 400) / 10; // up to 40% shorter
           const state = writing.has(c.slug) ? "Writing…" : done.has(c.slug) ? "Finished" : down.has(c.slug) ? "Paused" : `${p.done}/${p.total}`;
           return (
-            <div key={c.slug} className={`shelf-item ${pick ? "pick" : ""} ${down.has(c.slug) ? "paused" : ""}`} style={{ marginRight: `calc(16px + ${inset}%)` }}>
+            <div key={c.slug} className={`shelf-item ${c.slug === shown ? "pick" : ""} ${down.has(c.slug) ? "paused" : ""}`} style={{ marginRight: `calc(16px + ${inset}%)` }}>
             <Link
               href={pick ? "/" : courseHref(c.slug)}
               scroll={false}
               className="book"
-              aria-current={pick ? "true" : undefined}
+              aria-current={c.slug === shown ? "true" : undefined}
               style={{ height: thick, background: `linear-gradient(180deg, ${shade(c.color, 14)}, ${c.color} 45%, ${shade(c.color, -10)})` } as React.CSSProperties}
             >
               <span className="emblem">

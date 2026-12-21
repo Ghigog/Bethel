@@ -14,6 +14,11 @@ export function sessionHref(s: Session): string {
   return `/lesson/${s.lessonId}`;
 }
 
+/** The stop on the course's progress bar that a session belongs to: its module, or the Capstone. */
+export function sessionStop(s: Session): string {
+  return s.kind === "capstone" || s.kind === "defence" ? "capstone" : `m${s.module}`;
+}
+
 export function sessionVerb(s: Session): string {
   if (s.kind === "defence") return "Capstone Defence";
   if (s.kind === "capstone") return s.parts > 1 ? `Capstone work, part ${s.part} of ${s.parts}` : "Capstone work";

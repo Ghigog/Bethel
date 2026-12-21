@@ -7,7 +7,7 @@ import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
 import { Shelf } from "@/components/Shelf";
 import { CoursePanel } from "@/components/CoursePanel";
-import { deskData, sessionHref, sessionVerb } from "@/lib/server/desk";
+import { deskData, sessionHref, sessionStop, sessionVerb } from "@/lib/server/desk";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
 import { getCourse, listCourses } from "@/lib/server/vault";
@@ -47,7 +47,10 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
   const cards = weekCards(today, s.studyDays);
   const thisWeek = cards.length ? <WeekCards cards={cards} today={today} /> : null;
   const year = parseYmd(today).getFullYear();
+  // the course picked from the shelf; with none picked, the next due lesson's course, open on that lesson's module
   const open = q.course ? getCourse(q.course) : null;
+  const due = !open && d.next ? getCourse(d.next.courseSlug) : null;
+  const dueStop = d.next ? sessionStop(d.next) : undefined;
 
   return (
     <Room
@@ -89,7 +92,18 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
 
           <SealShelf seals={SEALS} earned={p.seals} />
 
-          <Shelf current={open?.slug} />
+          <StudyCalendar
+            day={d.day}
+            weekday={d.weekday}
+            month={d.month}
+            year={year}
+            week={week}
+            studyDays={s.studyDays}
+            weeklyHours={s.weeklyHours}
+            studyStart={s.studyStart}
+          />
+
+          <Shelf current={open?.slug} shown={(open || due)?.slug} />
         </>
       }
     >
@@ -120,19 +134,10 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
         {open ? (
           <CoursePanel key={open.slug} slug={open.slug} unlock={q.unlock} />
         ) : (
-          <section className="stack enter cal-spot" aria-label="Calendar">
-            <StudyCalendar
-              day={d.day}
-              weekday={d.weekday}
-              month={d.month}
-              year={year}
-              week={week}
-              studyDays={s.studyDays}
-              weeklyHours={s.weeklyHours}
-              studyStart={s.studyStart}
-            />
+          <>
+            {due && <CoursePanel key={`due:${due.slug}:${dueStop}`} slug={due.slug} due={dueStop} />}
             {courses.length > 0 && <RedrawButton />}
-          </section>
+          </>
         )}
       </div>
     </Room>
