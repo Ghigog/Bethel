@@ -10,7 +10,10 @@ import { parseDoc } from "@/lib/server/frontmatter";
 import { studentExercise } from "@/lib/exercise";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
-import { openVivaFor } from "@/lib/server/viva";
+import { openVivaFor, publicState } from "@/lib/server/viva";
+import { readSpec } from "@/lib/server/board";
+import { claudeReady } from "@/lib/server/claude";
+import type { VivaView } from "@/lib/viva/chat";
 import { lessonStage, restingUntil } from "@/lib/server/plan";
 import { niceDate } from "@/lib/dates";
 import { CLOSING_QUESTION, lessonReflections } from "@/lib/server/reflections";
@@ -31,6 +34,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { pages, lab, kpi } = lessonPages(main, { onBoard: lesson.board });
   const events = allEvents();
   const stage = lessonStage(lesson, events);
+  const viva = openVivaFor(lesson.id);
   // still inside the Recovery Period of the lesson before? Say so; the door stays open
   const rest = stage === "read" ? restingUntil(course, lesson.id, events) : null;
   const image = lesson.image ? assetUrlFor(lesson.image) : null;
@@ -74,7 +78,11 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       lessonId={lesson.id}
       stage={stage}
       onBoard={lesson.board}
-      vivaOpen={!!openVivaFor(lesson.id)}
+      numeral={module.numeral}
+      number={lesson.number}
+      openViva={viva ? (publicState(viva) as unknown as VivaView) : null}
+      sections={lesson.board ? (readSpec(lesson)?.sections || []).map((s) => ({ id: s.id, title: s.title })) : []}
+      hasKey={claudeReady()}
       pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
       exercises={exercises.map((e) => ({ title: e.title, html: r(studentExercise(e.md)) }))}
       closing={CLOSING_QUESTION}
@@ -99,7 +107,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     // exercise was never written shows the notes it would have come from, so the student is not left without directions
     const text = exercises.length ? exercises.map((e) => `# ${e.title}\n\n${studentExercise(e.md)}`).join("\n\n") : [lab, kpi].filter(Boolean).join("\n\n");
     return (
-      <Board exercise={text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+      <Board held={!!viva} exercise={text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}
       </Board>
     );

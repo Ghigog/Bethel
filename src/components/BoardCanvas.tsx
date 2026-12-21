@@ -7,7 +7,9 @@ import type { CanvasProps } from "./Board";
 import type { BoardSpec, Section } from "@/lib/board/spec";
 import { readBoard, toDo } from "@/lib/board/extract";
 import { layout, ROW } from "@/lib/board/layout";
+import type { MarksFile, Placed } from "@/lib/board/marks";
 import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
+import { MarkLayer, marksBounds, marksForPicture, paintMarks } from "./board/MarkLayer";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
 import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
 
@@ -21,6 +23,7 @@ const NO_PLAN: BoardSpec = { version: 1, sections: [] };
 const PICTURED: Section["kind"][] = ["map", "drawing", "figure", "cards", "excerpt"];
 const SAVE_AFTER_MS = 1500;
 const PICTURE_EVERY_MS = 45000;
+const MARKS_KEY = "bethel:marks";
 
 /** Lay a new board out from its plan: Bethel's furniture, ready for the student. */
 function furnish(spec: BoardSpec): El[] {
@@ -42,7 +45,7 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, title, kicker, fileName, exercise, back, panel, setPanel, setTodo, hand }: CanvasProps) {
+export default function BoardCanvas({ lessonId, title, kicker, fileName, exercise, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [initial, setInitial] = useState<Initial | null>(null);
   const [spec, setSpec] = useState<BoardSpec | null>(null);
@@ -72,10 +75,11 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
     fetch(url, { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error(`The board could not be opened (${r.status}).`);
-        return r.json() as Promise<{ spec: BoardSpec | null; scene: { elements?: El[]; appState?: Record<string, unknown>; files?: Record<string, unknown> } | null }>;
+        return r.json() as Promise<{ spec: BoardSpec | null; scene: { elements?: El[]; appState?: Record<string, unknown>; files?: Record<string, unknown> } | null; marks?: MarksFile | null }>;
       })
-      .then(({ spec, scene }) => {
+      .then(({ spec, scene, marks: file }) => {
         if (gone) return;
+        setMarks(file?.marks?.length ? file.marks : null);
         setSpec(spec);
         // a board opened for the first time is laid out from the lesson's plan
         // (or one left with nothing on it: a planned board always has its furniture)
@@ -93,7 +97,39 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
     return () => {
       gone = true;
     };
-  }, [url]);
+  }, [url, setMarks]);
+
+  // the Examiner's marks can be put aside to see the work alone; the choice is kept
+  const [marksOn, setMarksOn] = useState(true);
+  useEffect(() => setMarksOn(window.localStorage.getItem(MARKS_KEY) !== "hidden"), []);
+  function showMarks(on: boolean) {
+    setMarksOn(on);
+    window.localStorage.setItem(MARKS_KEY, on ? "shown" : "hidden");
+  }
+
+  /* With the Examiner nothing on the board can be changed. Excalidraw is put in its view mode; Bethel's own controls over it are
+     made inert (they go on being drawn, but take neither pointer nor keyboard; the exercise can still be unfolded and read). They come
+     and go with their sections, so they are watched for. View mode still lets a file be dropped on the board: that is stopped too. */
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !held) return;
+    setMapMode(null);
+    const controls = () => el.querySelectorAll(".on-board > section, .map-sheet");
+    const still = () => controls().forEach((c) => c.setAttribute("inert", ""));
+    still();
+    const watch = new MutationObserver(still);
+    watch.observe(el, { childList: true, subtree: true });
+    const refuse = (e: DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener("drop", refuse, true);
+    return () => {
+      watch.disconnect();
+      el.removeEventListener("drop", refuse, true);
+      controls().forEach((c) => c.removeAttribute("inert"));
+    };
+  }, [held]);
 
   useEffect(() => {
     if (!api || !spec || !fresh.current) return;
@@ -123,9 +159,10 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
     return `${getSceneVersion(s.elements)}:${Object.keys(s.files).length}:${s.appState.viewBackgroundColor}`;
   }, []);
 
-  /** The board as one picture, with the live maps underneath their windows; or one section of it, cut to its frame. */
+  /** The board as one picture, with the live maps underneath their windows; or one section of it, cut to its frame.
+   *  `over`: the Examiner's marks to paint on top, for the student's own download only. What goes to the Examiner never has them. */
   const compose = useCallback(
-    async (scale: number, section?: string, longest = 6000): Promise<HTMLCanvasElement | null> => {
+    async (scale: number, section?: string, longest = 6000, over: Placed[] = []): Promise<HTMLCanvasElement | null> => {
       if (!api) return null;
       const elements = live(api).filter((e) => e.opacity !== 0 && (!section || e.id === section || e.frameId === section));
       const frame = section ? byId(api, section) : null;
@@ -135,17 +172,21 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
       // read now: on leaving, the board has closed by the time the first picture is ready
       const windows = maps.filter((s) => !section || s.id === section).map((s) => ({ area: mapArea(api, s.id), ...getState(api, s.id) }));
       // keep the picture inside what a browser canvas (and the Examiner) will take
-      const k = Math.min(scale, longest / Math.max(maxX - minX, maxY - minY));
+      // (marks stand in the margins too: the picture is widened to hold them)
+      const [markL, markT, markR, markB] = over.length ? marksBounds(over) : [minX, minY, maxX, maxY];
+      const more = { l: Math.max(0, minX - pad - markL), t: Math.max(0, minY - pad - markT), r: Math.max(0, markR - maxX - pad), b: Math.max(0, markB - maxY - pad) };
+      const k = Math.min(scale, longest / Math.max(maxX - minX + more.l + more.r, maxY - minY + more.t + more.b));
       const ink = await exportToCanvas({ elements, appState: { ...api.getAppState(), exportBackground: false, exportWithDarkMode: false, viewBackgroundColor: "transparent" }, files: api.getFiles(), exportPadding: pad, exportingFrame: frame, getDimensions: (w: number, h: number) => ({ width: w * k, height: h * k, scale: k }) });
       // Excalidraw leaves room above for the frames' names: find out how much, so the maps land in their windows
       const extraX = ink.width / k - (maxX - minX) - 2 * pad;
       const extraY = ink.height / k - (maxY - minY) - 2 * pad;
       const out = document.createElement("canvas");
-      out.width = ink.width;
-      out.height = ink.height;
+      out.width = ink.width + Math.ceil((more.l + more.r) * k);
+      out.height = ink.height + Math.ceil((more.t + more.b) * k);
       const g = out.getContext("2d")!;
       g.fillStyle = "#ffffff";
       g.fillRect(0, 0, out.width, out.height);
+      g.translate(more.l * k, more.t * k);
       for (const { area, view, relief = false } of windows) {
         if (!area || !view) continue;
         const pic = await mapPicture(view, area.width, area.height, false, relief, k);
@@ -163,6 +204,11 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
         }
       }
       g.drawImage(ink, 0, 0);
+      if (over.length) {
+        g.scale(k, k);
+        g.translate(pad + extraX / 2 - minX, pad + extraY - minY);
+        paintMarks(g, over);
+      }
       return out;
     },
     [api, maps],
@@ -331,7 +377,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
   async function picture(kind: "png" | "svg") {
     if (!api) return;
     if (kind === "png") {
-      const c = await compose(2);
+      const c = await compose(2, undefined, undefined, spec && marks?.length && marksOn ? await marksForPicture(api, spec, marks) : []);
       const b = c && (await blob(c));
       if (b) download(b, `${fileName}.png`);
       return;
@@ -396,12 +442,14 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
           <div className="kicker">{kicker}</div>
           <b>{title}</b>
         </div>
+        {held && <span className="lbl">With the Examiner</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
         {saved === "failed" && <button className="btn small" onClick={() => void save()}>Try again</button>}
         <span className="lbl board-dl">Download</span>
         <button className="btn small alt" disabled={!api} onClick={() => void picture("png")}>PNG</button>
         <button className="btn small alt board-dl" disabled={!api} onClick={() => void picture("svg")}>SVG</button>
         <button className="btn small alt" disabled={!api} onClick={() => void file()} title="Opens in Excalidraw, and in Obsidian with the Excalidraw plugin">.excalidraw</button>
+        {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
         {spec && api && <Sections spec={spec} api={api} rev={rev} />}
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
@@ -418,6 +466,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
                 onChange={onChange}
                 name={fileName}
                 UIOptions={uiOptions}
+                viewModeEnabled={held || undefined}
               />
             </>
           ) : (
@@ -425,6 +474,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
           )}
         </div>
         {initial && api && <OnBoard exercise={exercise} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
       </div>
     </>
   );

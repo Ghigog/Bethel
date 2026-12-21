@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { VivaHall } from "@/components/VivaHall";
 import { getLesson, readFile } from "@/lib/server/vault";
 import { openVivaFor, publicState } from "@/lib/server/viva";
-import { boardComplete } from "@/lib/server/board";
+import type { VivaView } from "@/lib/viva/chat";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { renderMarkdown } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
@@ -12,16 +12,15 @@ import { allEvents } from "@/lib/server/events";
 
 export const dynamic = "force-dynamic";
 
-export default async function VivaPage({ params, searchParams }: { params: Promise<{ id: string[] }>; searchParams: Promise<{ begin?: string }> }) {
+export default async function VivaPage({ params }: { params: Promise<{ id: string[] }> }) {
   const id = (await params).id.map(decodeURIComponent).join("/");
   const found = getLesson(id);
   if (!found) notFound();
   const { lesson, course, module } = found;
   const open = openVivaFor(id);
   const events = allEvents();
-  // a lesson with a board goes from the board straight to the Examiner; there is nothing to hand in here
-  const begin = lesson.board && !open && (await searchParams).begin === "1" && boardComplete(lesson);
-  if (lesson.board && !open && !begin && !lesson.vivaPath) redirect(`/lesson/${lesson.id}`);
+  // a lesson with a board is examined in the panel beside it; only a past examination is read here
+  if (lesson.board && (open || !lesson.vivaPath)) redirect(`/lesson/${lesson.id}`);
   const past = lesson.vivaPath ? renderMarkdown(parseDoc(readFile(lesson.vivaPath)).body, { assetUrl: assetUrlFor }) : null;
   return (
     <VivaHall
@@ -31,9 +30,6 @@ export default async function VivaPage({ params, searchParams }: { params: Promi
       past={past}
       hasKey={claudeReady()}
       board={lesson.board}
-      begin={begin}
     />
   );
 }
-
-type VivaView = import("@/components/VivaHall").VivaView;

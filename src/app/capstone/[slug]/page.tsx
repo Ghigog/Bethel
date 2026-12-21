@@ -14,7 +14,7 @@ import { allEvents } from "@/lib/server/events";
 
 export const dynamic = "force-dynamic";
 
-type VivaView = import("@/components/VivaHall").VivaView;
+type VivaView = import("@/lib/viva/chat").VivaView;
 
 /* The Capstone Defence: the last examination of a course, held in the same hall as every Viva Voce. */
 export default async function CapstonePage({ params }: { params: Promise<{ slug: string }> }) {

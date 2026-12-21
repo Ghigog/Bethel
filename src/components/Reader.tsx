@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
+import type { VivaView } from "@/lib/viva/chat";
+import { NeedsAgent } from "./Agent";
 import { useBoard } from "./Board";
+import type { Mark } from "@/lib/board/marks";
+import { Typing, useViva, VivaChat } from "./VivaChat";
+
+/** May a board be handed in with work still to do on it? The Examiner marks what is missing. */
+const ALLOW_UNFINISHED = true;
 
 type Stage = "read" | "exercise" | "viva" | "done";
 
@@ -13,8 +20,14 @@ export function Reader(props: {
   stage: Stage;
   /** the exercise is on the board beside this, so it has no tab here */
   onBoard: boolean;
+  numeral: string;
+  number: number;
   /** an examination already under way */
-  vivaOpen: boolean;
+  openViva: VivaView | null;
+  /** the board's sections, so that the Examiner's tally can show them */
+  sections: { id: string; title: string }[];
+  /** an agent is connected, so there is an Examiner to hand the board to */
+  hasKey: boolean;
   pages: { title: string; html: string }[];
   exercises: { title: string; html: string }[];
   nextLesson: { href: string; title: string; written: boolean } | null;
@@ -40,14 +53,28 @@ export function Reader(props: {
   const PAGES = props.pages.length;
   const EXERCISE = props.onBoard ? -1 : PAGES;
   const VIVA = props.onBoard ? PAGES : PAGES + 1;
-  const [page, setPage] = useState(props.stage === "exercise" ? (props.onBoard ? 0 : EXERCISE) : props.stage === "read" ? 0 : VIVA);
+  const [page, setPage] = useState(props.openViva && props.onBoard ? VIVA : props.stage === "exercise" ? (props.onBoard ? 0 : EXERCISE) : props.stage === "read" ? 0 : VIVA);
   // beside a board, the Viva Voce stays shut until everything on the board is done and ticked
   const board = useBoard();
   const finished = board?.todo?.length === 0;
-  const shut = props.onBoard && stage !== "done" && !props.vivaOpen && !finished;
+  // beside a board the examination is held here, as a chat; without one it has a room of its own
+  const chat = useViva({ lessonId: props.lessonId, open: props.onBoard ? props.openViva : null });
+  const { viva } = chat;
+  const shut = props.onBoard && stage !== "done" && !viva && !chat.busy && !chat.error && !finished;
   const shown = page === VIVA && shut ? 0 : page;
+  const chatting = shown === VIVA && !!viva;
+  const [warned, setWarned] = useState(false);
+  // the board follows the examination: it shows the marks, and stays with the Examiner until the verdict
+  useEffect(() => {
+    if (!viva || !board) return;
+    board.setMarks(viva.marks ?? null);
+    board.setHeld(viva.status === "open");
+    if (viva.status === "done") setStage(viva.verdict === "Re-examine" ? "exercise" : "done");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viva]);
   useEffect(() => {
     const kept = Number(window.localStorage.getItem(pageKey));
+    if (props.onBoard && props.openViva) return;
     if ((props.stage === "read" || (props.onBoard && props.stage === "exercise")) && kept > 0 && kept < PAGES) setPage(kept);
     // only on the way in: marking a step turns the page itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,19 +118,40 @@ export function Reader(props: {
   }
 
   /** Straight from the board to the Examiner: nothing is written up or uploaded a second time. */
-  async function begin() {
-    setBusy(true);
-    setErr(null);
-    try {
-      if (ask && said.trim()) await api(`/api/lessons/${props.lessonId}`, "POST", { step: "reflect", after: ask, text: said });
-      await board!.handIn();
-      if (stage === "read") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" });
-      if (stage === "read" || stage === "exercise") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "exercise" });
-      router.push(`/viva/${props.lessonId}?begin=1`);
-    } catch (e) {
-      setErr((e as Error).message);
-      setBusy(false);
-    }
+  async function handIn() {
+    const unfinished = ALLOW_UNFINISHED && !finished;
+    setPage(VIVA);
+    setWarned(false);
+    backToTop();
+    const began = await chat.begin({
+      unfinished,
+      before: async () => {
+        if (ask && said.trim()) {
+          await api(`/api/lessons/${props.lessonId}`, "POST", { step: "reflect", after: ask, text: said });
+          setKept((k) => [...k, { date: "Today", after: ask, text: said }]);
+        }
+        setAsk(null);
+        // held from this moment: what the Examiner reads and what is on the board must be the same thing
+        board!.setHeld(true);
+        await board!.handIn();
+        // an unfinished board is no exercise done, so it earns nothing on the way in
+        if (unfinished) return;
+        if (stage === "read") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" });
+        if (stage === "read" || stage === "exercise") {
+          await api(`/api/lessons/${props.lessonId}`, "POST", { step: "exercise" });
+          setStage("viva");
+        }
+      },
+    });
+    if (!began) board!.setHeld(false);
+  }
+
+  async function startOver() {
+    if (!(await chat.abandon())) return;
+    board!.setHeld(false);
+    // the marks of an earlier, finished examination stand again
+    const kept = await fetch(`/api/board/${props.lessonId}?marks=1`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ marks: { marks: Mark[] } | null }>) : null)).catch(() => null);
+    board!.setMarks(kept?.marks?.marks?.length ? kept.marks.marks : null);
   }
 
   async function keep() {
@@ -138,7 +186,7 @@ export function Reader(props: {
         {tab(VIVA, "Viva Voce", "Viva Voce", at > 2)}
       </div>
 
-      {ask && (
+      {ask && !chatting && (
         <div className="ora-close enter">
           <label className="field">
             <span className="ora">{props.closing}</span>
@@ -180,22 +228,44 @@ export function Reader(props: {
         </>
       )}
 
-      {shown === VIVA && (
+      {chatting && (
+        <VivaChat
+          chat={chat}
+          lesson={{ id: props.lessonId, numeral: props.numeral, number: props.number }}
+          onAbandon={startOver}
+          board={{ sections: props.sections, show: board!.show }}
+          after={<button className="btn alt" onClick={() => { chat.close(); backToTop(); }}>{viva?.verdict === "Re-examine" ? "Take the board back" : "Close the examination"}</button>}
+        />
+      )}
+
+      {shown === VIVA && !viva && (
         <div className="stack enter">
-          {stage === "done" && (
+          {stage === "done" && !chat.busy && (
             <div className="note warm">
               <b>Passed.</b> {props.verdict} {props.vivaDone && <Link href={`/viva/${props.lessonId}`}>Read the Examiner's notes</Link>}
             </div>
           )}
-          {props.vivaOpen ? (
-            <Link className="btn" href={`/viva/${props.lessonId}`}>Go on with the Viva Voce</Link>
-          ) : props.onBoard ? (
-            finished && (
+          {props.onBoard ? (
+            chat.busy ? (
+              <div className="chat">
+                <div className="lbl">The Examiner is reading your board…</div>
+                <Typing />
+              </div>
+            ) : chat.error ? (
               <>
-                {stage !== "done" && <div className="note warm"><b>Your board is complete.</b> The Examiner reads it as it stands, with every photo, map and drawing on it, and asks you about it.</div>}
-                <button className={`btn ${stage === "done" ? "alt" : ""}`} disabled={busy} onClick={begin}>{busy ? "Handing in your board…" : stage === "done" ? "Sit it again" : "Begin the Viva Voce"}</button>
+                <div className="note err" role="alert">{chat.error}</div>
+                <button className="btn" onClick={handIn}>Try again</button>
               </>
+            ) : (
+              finished && (
+                <>
+                  {stage !== "done" && <div className="note warm"><b>Your board is complete.</b> The Examiner reads it as it stands, with every photo, map and drawing on it, and asks you about it.</div>}
+                  {props.hasKey ? <button className={`btn ${stage === "done" ? "alt" : ""}`} disabled={busy} onClick={handIn}>{stage === "done" ? "Sit it again" : "Begin the Viva Voce"}</button> : <NeedsAgent />}
+                </>
+              )
             )
+          ) : props.openViva ? (
+            <Link className="btn" href={`/viva/${props.lessonId}`}>Go on with the Viva Voce</Link>
           ) : stage === "viva" ? (
             <>
               <div className="note warm"><b>Ready for the Viva Voce.</b> The Examiner will ask about your work. Bring it with you.</div>
@@ -215,10 +285,24 @@ export function Reader(props: {
               <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}</span></li>
             ))}
           </ul>
+          {ALLOW_UNFINISHED && (
+            <div className="stack" style={{ marginTop: 10 }}>
+              {!props.hasKey ? (
+                <NeedsAgent className="btn small alt" />
+              ) : warned ? (
+                <>
+                  <div>The Examiner will see every empty section and unticked box, and will mark them.</div>
+                  <button className="btn small alt" disabled={busy} onClick={handIn}>Hand it in as it is</button>
+                </>
+              ) : (
+                <button className="btn small alt grey" onClick={() => setWarned(true)}>Hand it in unfinished</button>
+              )}
+            </div>
+          )}
         </details>
       )}
 
-      <div className="pager">
+      {!chatting && <div className="pager">
         {shown > 0 ? <button className="btn alt" onClick={() => turn(shown - 1)}>‹ Back</button> : <span />}
         {shown === PAGES - 1 && stage === "read" ? (
           // the last page turns like the others: on to the exercise, and that marks the lesson read
@@ -228,9 +312,9 @@ export function Reader(props: {
         ) : shown < VIVA && !(shown + 1 === VIVA && shut) ? (
           <button className="btn" onClick={() => turn(shown + 1)}><span>Next: {next}</span> ›</button>
         ) : <span />}
-      </div>
+      </div>}
 
-      {kept.length > 0 && (
+      {!chatting && kept.length > 0 && (
         <details className="module">
           <summary><span className="mnum">¶</span><b className="grow">Your reflections</b><span className="pill">{kept.length}</span></summary>
           <div className="pad stack" style={{ gap: 8 }}>
