@@ -15,11 +15,11 @@ if (a[0] === "--version") { console.log("9 (Claude Code)"); process.exit(0); }
 if (a[0] === "auth") { console.log(JSON.stringify({ loggedIn: true })); process.exit(0); }
 let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on("end", () => {
   const sys = a[a.indexOf("--system-prompt") + 1];
-  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ sys: sys.slice(0, 80), input: input.slice(-200) }) + "\\n");
+  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ sys: sys.slice(0, 80), input: input.slice(-200), model: a[a.indexOf("--model") + 1], brief: (/<lesson_brief[^>]*>\\n(.*)\\n<\\/lesson_brief>/.exec(input) || [])[1] }) + "\\n");
   const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
   let text, structured;
   if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "slots", title: "Three facts", instructions: "Record three facts.", items: ["Fact 1", "Fact 2", "Fact 3"], columns: [], rows: [], photos: [], words: 0, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0 }, { kind: "nonsense", title: "x" } ] }; text = JSON.stringify(structured); }
-  else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f" }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g" } ] }; text = JSON.stringify(structured); }
+  else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f", brief: "Two strings, one fifth." }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g", brief: "Twelve fifths, one circle." } ] }; text = JSON.stringify(structured); }
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\n> [!question] Why?\\n> Think.";
   else text = "## Scholar's Library\\n\\n- **Book** by Someone\\n\\n---\\n\\n# Lesson\\n\\n### 1. The Theoretical Anchor\\n$3:2$";
   out({ type: "result", subtype: "success", is_error: false, result: text, ...(structured ? { structured_output: structured } : {}) });
@@ -51,6 +51,9 @@ describe("unlocking a module", () => {
     expect(calls).toHaveLength(7);
     expect(calls[0].sys).toContain("Lead Laboratory Instructor");
     expect(calls[5].sys).toContain("Senior Research Fellow");
+    // Opus plans the module and writes its last lesson; Sonnet writes the rest. Each lesson gets its own brief.
+    expect(calls.map((c) => c.model)).toEqual(["opus", "sonnet", "sonnet", "opus", "sonnet", "sonnet", "sonnet"]);
+    expect([calls[1].brief, calls[3].brief]).toEqual(["Two strings, one fifth.", "Twelve fifths, one circle."]);
     // each lesson's board plan is kept beside it, cleaned of anything Bethel cannot lay out
     const { readSpec } = await import("@/lib/server/board");
     const spec = readSpec(lessons[0])!;

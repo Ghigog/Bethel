@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { apiKey, provider } from "./settings";
 import { CliError, cliStatus, runCli } from "./cli";
+import { apiModel, cliModel, type Step } from "./models";
 
 export class NoKeyError extends Error {
   constructor(msg = "No Claude API key yet. Add one in Settings, or switch to Claude Code.") {
@@ -38,13 +39,6 @@ function historyText(h: Anthropic.Beta.Messages.BetaMessageParam[]): string {
   return `The conversation so far:\n\n${turns.join("\n\n")}\n\n[Now the new turn]\n`;
 }
 
-/** Bethel always teaches with Opus. */
-const MODEL = "claude-opus-5-5";
-
-function cliModel(): string {
-  return MODEL;
-}
-
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 type Content = Anthropic.Beta.Messages.BetaContentBlockParam[];
 
@@ -55,17 +49,9 @@ export function client(key = apiKey()): Anthropic {
   return new Anthropic({ apiKey: key, authToken: null, baseURL: process.env.BETHEL_API_BASE_URL || "https://api.anthropic.com", maxRetries: 4, timeout: 15 * 60 * 1000 });
 }
 
-function model(): string {
-  return MODEL;
-}
-
 /** Server-side refusal fallback where the model supports it (not Haiku). */
 function fallbackParams(m: string): { betas?: Anthropic.Beta.AnthropicBeta[]; fallbacks?: "default" } {
-  return /^claude-(opus|sonnet)-5-5/.test(m) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {};
-}
-
-function textOf(msg: Anthropic.Beta.Messages.BetaMessage): string {
-  return msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  return /^claude-(opus|sonnet)-5-[56]$/.test(m) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {};
 }
 
 function check(msg: Anthropic.Beta.Messages.BetaMessage) {
@@ -73,8 +59,19 @@ function check(msg: Anthropic.Beta.Messages.BetaMessage) {
   if (msg.stop_reason === "max_tokens") throw new Error("The answer was too long and got cut off. Try again, or narrow the request.");
 }
 
+/** The JSON of a structured answer: the last text block. */
+function jsonOf(msg: Anthropic.Beta.Messages.BetaMessage): string {
+  return msg.content.reduce((last, b) => (b.type === "text" ? b.text : last), "");
+}
+
+/** Claude's answer never fitted the schema, so what came back is unusable (newer than the SDK's own list of reasons). */
+function missedSchema(msg: Anthropic.Beta.Messages.BetaMessage): boolean {
+  return (msg.stop_reason as string | null) === "schema_enforcement_failed";
+}
+
 /** Ask for JSON matching a schema (structured outputs). Streams under the hood to avoid timeouts. */
 export async function generateJSON<T>(opts: {
+  step: Step;
   system: string;
   content: Content;
   schema: Record<string, unknown>;
@@ -90,28 +87,33 @@ export async function generateJSON<T>(opts: {
       system: opts.system,
       prompt: historyText(opts.history || []) + asText(opts.content),
       schema: opts.schema,
-      model: cliModel(),
+      model: cliModel(opts.step),
       effort: opts.effort ?? "medium",
       onText: opts.onProgress ? (t) => opts.onProgress!((n += t.length)) : undefined,
     });
     if (r.structured !== undefined && r.structured !== null) return r.structured as T;
     return JSON.parse(r.text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as T;
   }
-  const m = model();
-  const stream = client().beta.messages.stream({
-    model: m,
-    max_tokens: opts.maxTokens ?? 32000,
-    system: opts.system,
-    cache_control: { type: "ephemeral" },
-    messages: [...(opts.history || []), { role: "user", content: opts.content }],
-    output_config: { effort: opts.effort ?? "medium", format: { type: "json_schema", schema: opts.schema } },
-    ...fallbackParams(m),
-  });
+  const m = apiModel(opts.step);
   let n = 0;
-  if (opts.onProgress) stream.on("text", (t) => opts.onProgress!((n += t.length)));
-  const msg = await stream.finalMessage();
+  const ask = () => {
+    const stream = client().beta.messages.stream({
+      model: m,
+      max_tokens: opts.maxTokens ?? 32000,
+      system: opts.system,
+      cache_control: { type: "ephemeral" },
+      messages: [...(opts.history || []), { role: "user", content: opts.content }],
+      output_config: { effort: opts.effort ?? "medium", format: { type: "json_schema", schema: opts.schema } },
+      ...fallbackParams(m),
+    });
+    if (opts.onProgress) stream.on("text", (t) => opts.onProgress!((n += t.length)));
+    return stream.finalMessage();
+  };
+  let msg = await ask();
+  if (missedSchema(msg)) msg = await ask(); // asking once more usually works
+  if (missedSchema(msg)) throw new Error("Claude's answer came back in the wrong shape. Try again.");
   check(msg);
-  return JSON.parse(textOf(msg)) as T;
+  return JSON.parse(jsonOf(msg)) as T;
 }
 
 /* ---------- looking up public-domain passages ---------- */
@@ -165,13 +167,13 @@ function finalText(blocks: Anthropic.Beta.Messages.BetaContentBlock[]): string {
 
 /** Stream Markdown text, calling onText with each piece. Returns the whole text.
  *  With lookup, Claude may search and read the free public-domain libraries above before it writes. */
-export async function streamMarkdown(opts: { system: string; content: Content; effort?: Effort; maxTokens?: number; lookup?: boolean; onText: (t: string) => void }): Promise<string> {
+export async function streamMarkdown(opts: { step: Step; system: string; content: Content; effort?: Effort; maxTokens?: number; lookup?: boolean; onText: (t: string) => void }): Promise<string> {
   if (provider() === "cli") {
     if (!cliStatus().loggedIn) throw new NoKeyError(notReadyMessage());
-    const r = await runCli({ system: opts.system, prompt: asText(opts.content), model: cliModel(), effort: opts.effort ?? "high", onText: opts.onText, ...(opts.lookup ? { tools: ["WebSearch", "WebFetch"], allow: cliLookupRules() } : {}) });
+    const r = await runCli({ system: opts.system, prompt: asText(opts.content), model: cliModel(opts.step), effort: opts.effort ?? "high", onText: opts.onText, ...(opts.lookup ? { tools: ["WebSearch", "WebFetch"], allow: cliLookupRules() } : {}) });
     return r.text;
   }
-  const m = model();
+  const m = apiModel(opts.step);
   const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: "user", content: opts.content }];
   const blocks: Anthropic.Beta.Messages.BetaContentBlock[] = [];
   let container: string | undefined;

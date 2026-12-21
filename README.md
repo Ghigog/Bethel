@@ -64,7 +64,20 @@ npm run dev                      # http://localhost:3000
 
 The app talks to Claude with an **API key** (from console.anthropic.com; API billing is separate from a Claude.ai plan). Paste it in Settings or onboarding, which tests it with a one-token request, or set `BETHEL_ANTHROPIC_API_KEY` on the server. API mode always talks to api.anthropic.com, whatever `ANTHROPIC_BASE_URL` your shell has for other tools.
 
-When the app runs on your own computer you can switch to **Claude Code on this computer** instead: every call goes through the signed-in `claude` CLI (`claude -p`, no tools), using your Claude plan. The child process never sees your shell's `ANTHROPIC_*` variables. Set `CLAUDE_BIN` if `claude` isn't on the PATH. Without Claude you can still read everything and track progress.
+When the app runs on your own computer you can switch to **Claude Code on this computer** instead: every call goes through the signed-in `claude` CLI (`claude -p`, no tools), using your Claude plan. The child process never sees your shell's `ANTHROPIC_*` variables. To sign it in with a particular plan, or on a server where you can't open its sign-in page, run `claude setup-token` anywhere and paste the token in Settings; it takes the place of the sign-in Claude Code already has there. Set `CLAUDE_BIN` if `claude` isn't on the PATH. Without Claude you can still read everything and track progress.
+
+### Which Claude does what
+
+Each step has its own model, set in `src/lib/server/models.ts` and used whichever way Bethel reaches Claude:
+
+| Step | Model |
+| --- | --- |
+| Drafting a course (the syllabus) | Opus |
+| Planning a module: its lessons, and the brief each is written from | Opus |
+| Writing a lesson | Sonnet |
+| Writing a module's last lesson, its Grand Challenge | Opus |
+| Lab board plans and exercises | Sonnet |
+| The Viva Voce and the Capstone Defence | Opus |
 
 ## Data
 

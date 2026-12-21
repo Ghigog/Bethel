@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** The Study, the app's one main page: your standing, your seals and the shelf of courses on the status screen;
-    the greeting, this week and the calendar on the touch screen. A book picked from the shelf (`?course=`) opens
+    this week and the calendar on the touch screen. A book picked from the shelf (`?course=`) opens
     over the calendar. On desktop this week moves across to sit above the calendar. */
 export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string }> }) {
   const q = await searchParams;
@@ -102,8 +102,6 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
       }
     >
       <div className="study-col">
-        <p className="greet enter">{d.greet}</p>
-
         {p.lapsed && (
           <div className="note enter">
             <b>Your rank has lapsed.</b> Two weeks went by without your hours. Keep them for one week and it is restored. Nothing you have done is lost.

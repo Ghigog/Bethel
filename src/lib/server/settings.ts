@@ -65,6 +65,11 @@ export function apiKey(): string | null {
   return getSecret("anthropic_api_key") || process.env.BETHEL_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || null;
 }
 
+/** The Claude plan token (from `claude setup-token`) saved in Settings, which Claude Code signs in with. */
+export function planToken(): string | null {
+  return getSecret("claude_plan_token");
+}
+
 /** Where Claude calls go: an API key (default, works hosted) or the Claude Code CLI on this computer. */
 export function provider(): "cli" | "api" {
   return getSettings().provider === "cli" ? "cli" : "api";
