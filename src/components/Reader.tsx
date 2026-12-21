@@ -7,6 +7,7 @@ import { play } from "@/lib/client/sound";
 import type { VivaView } from "@/lib/viva/chat";
 import { NeedsAgent } from "./Agent";
 import { useBoard } from "./Board";
+import type { Mark } from "@/lib/board/marks";
 import { Typing, useViva, VivaChat } from "./VivaChat";
 
 /** May a board be handed in with work still to do on it? The Examiner marks what is missing. */
@@ -130,8 +131,9 @@ export function Reader(props: {
           setKept((k) => [...k, { date: "Today", after: ask, text: said }]);
         }
         setAsk(null);
-        await board!.handIn();
+        // held from this moment: what the Examiner reads and what is on the board must be the same thing
         board!.setHeld(true);
+        await board!.handIn();
         // an unfinished board is no exercise done, so it earns nothing on the way in
         if (unfinished) return;
         if (stage === "read") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" });
@@ -146,8 +148,10 @@ export function Reader(props: {
 
   async function startOver() {
     if (!(await chat.abandon())) return;
-    board!.setMarks(null);
     board!.setHeld(false);
+    // the marks of an earlier, finished examination stand again
+    const kept = await fetch(`/api/board/${props.lessonId}?marks=1`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ marks: { marks: Mark[] } | null }>) : null)).catch(() => null);
+    board!.setMarks(kept?.marks?.marks?.length ? kept.marks.marks : null);
   }
 
   async function keep() {

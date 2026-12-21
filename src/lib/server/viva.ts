@@ -171,9 +171,14 @@ export function abandonViva(id: string) {
   const row = getViva(id);
   if (row?.status !== "open") return;
   getDb().prepare(`DELETE FROM viva_sessions WHERE id = ? AND status = 'open'`).run(id);
-  // its marks go with it, unless another examination has marked the board since
+  // its marks go with it, unless another examination has marked the board since; the marks of the last examination
+  // that was finished come back, since its verdict still stands
   const sub = vivaSubject(row.state.lessonId);
-  if (sub?.kind === "lesson" && readMarks(sub.lesson)?.viva === id) clearMarks(sub.lesson);
+  if (sub?.kind !== "lesson" || readMarks(sub.lesson)?.viva !== id) return;
+  const last = getDb().prepare(`SELECT id, state, updated FROM viva_sessions WHERE lesson = ? AND status = 'done' ORDER BY updated DESC, rowid DESC LIMIT 1`).get(row.state.lessonId) as { id: string; state: string; updated: string | number } | undefined;
+  const was = last ? (JSON.parse(last.state) as VivaState) : null;
+  if (last && was?.marks?.length) writeMarks(sub.lesson, { version: 1, viva: last.id, at: new Date(last.updated).toISOString(), verdict: was.verdict, marks: was.marks, tally: was.tally || [] });
+  else clearMarks(sub.lesson);
 }
 
 /** What the student sees: never the hidden conversation history. */
@@ -207,7 +212,20 @@ export function saveEvidence(course: string, files: { name: string; type: string
   });
 }
 
-export async function startViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: { unfinished?: boolean } = {}): Promise<VivaRow> {
+/** One examination of a lesson at a time. A page reloaded while the Examiner is still reading, a second tab or a "Try again"
+ *  after a dropped connection gets the examination already open or on its way, never a second one. */
+const starting = new Map<string, Promise<VivaRow>>();
+export function startViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: { unfinished?: boolean } = {}): Promise<VivaRow> {
+  const open = openVivaFor(lessonId);
+  if (open) return Promise.resolve(open);
+  const going = starting.get(lessonId);
+  if (going) return going;
+  const p = beginViva(lessonId, evidence, attachments, options).finally(() => starting.delete(lessonId));
+  starting.set(lessonId, p);
+  return p;
+}
+
+async function beginViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: { unfinished?: boolean }): Promise<VivaRow> {
   const sub = vivaSubject(lessonId);
   if (!sub) throw new Error("Lesson not found.");
   const { course } = sub;

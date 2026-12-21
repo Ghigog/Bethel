@@ -126,15 +126,14 @@ describe("a board at the Viva Voce", () => {
     expect(Object.keys((await JSZip.loadAsync(await exportZip())).files)).toContain(`University/${DIR}/Lesson 2 - Fire.marks.json`);
   });
 
-  it("loses its marks only with the examination that made them", async () => {
+  it("loses its marks with the examination that made them, and never has two open at once", async () => {
     const { readMarks } = await import("@/lib/server/board");
     const viva = await import("@/lib/server/viva");
     const older = readMarks(FIRE)!.viva;
     const row = await viva.startViva("pottery/i/2", "", [], { unfinished: true });
+    expect(row.id).toBe(older);
     viva.abandonViva(older);
     expect(viva.getViva(older)).toBeNull();
-    expect(readMarks(FIRE)!.viva).toBe(row.id);
-    viva.abandonViva(row.id);
     expect(readMarks(FIRE)).toBeNull();
   });
 
@@ -195,5 +194,38 @@ describe("a lesson without a board", () => {
     expect(row.state.marks).toBeUndefined();
     expect(row.state.unfinished).toBeUndefined();
     expect(readMarks({ path: `${DIR}/Lesson 1 - Clay.md` })).toBeNull();
+  });
+});
+
+describe("one examination at a time, and marks that outlive a re-sit", () => {
+  it("a second start while one is open gives the same examination back", async () => {
+    const { startViva, openVivaFor, abandonViva } = await import("@/lib/server/viva");
+    const had = openVivaFor("pottery/i/2");
+    if (had) abandonViva(had.id);
+    const [a, b] = await Promise.all([startViva("pottery/i/2", "", [], { unfinished: true }), startViva("pottery/i/2", "", [], { unfinished: true })]);
+    expect(b.id).toBe(a.id);
+    expect((await startViva("pottery/i/2", "", [], { unfinished: true })).id).toBe(a.id);
+  });
+  it("abandoning a re-sit brings back the marks of the examination finished before it", async () => {
+    const { startViva, answerViva, openVivaFor, abandonViva } = await import("@/lib/server/viva");
+    const { readMarks } = await import("@/lib/server/board");
+    let row = openVivaFor("pottery/i/2")!;
+    while (row.status === "open") row = await answerViva(row.id, "An answer.");
+    expect(readMarks(FIRE)?.viva).toBe(row.id);
+    const again = await startViva("pottery/i/2", "", [], { unfinished: true });
+    expect(again.id).not.toBe(row.id);
+    expect(readMarks(FIRE)?.viva).toBe(again.id);
+    abandonViva(again.id);
+    const back = readMarks(FIRE);
+    expect(back?.viva).toBe(row.id);
+    expect(back?.verdict).toBe("Re-examine");
+    expect(back?.marks.length).toBeGreaterThan(0);
+  });
+  it("a marks file with a broken entry is read without it", async () => {
+    const { readMarks, marksPath } = await import("@/lib/server/board");
+    const full = path.join(tmp, "vault", marksPath(FIRE));
+    const f = JSON.parse(fs.readFileSync(full, "utf8"));
+    fs.writeFileSync(full, JSON.stringify({ ...f, marks: [null, { pen: "pink" }, ...f.marks] }));
+    expect(readMarks(FIRE)?.marks.length).toBe(f.marks.length);
   });
 });

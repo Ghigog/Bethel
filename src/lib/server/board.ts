@@ -94,7 +94,12 @@ export function marksPath(lesson: Pick<Lesson, "path">): string {
 export function readMarks(lesson: Pick<Lesson, "path">): MarksFile | null {
   try {
     const f = JSON.parse(fs.readFileSync(safeVaultPath(marksPath(lesson)), "utf8")) as MarksFile | null;
-    return f && f.version === 1 && typeof f.viva === "string" && Array.isArray(f.marks) && Array.isArray(f.tally) ? f : null;
+    if (!f || f.version !== 1 || typeof f.viva !== "string" || !Array.isArray(f.marks) || !Array.isArray(f.tally)) return null;
+    // a file edited by hand, or cut short, must not bring the board down: keep only marks and lines that are whole
+    const pens = ["green", "red", "blue"];
+    const marks = f.marks.filter((m) => m && typeof m === "object" && typeof m.section === "string" && ["section", "done", "item"].includes(m.where) && Number.isInteger(m.item) && Number.isInteger(m.column) && pens.includes(m.pen) && ["tick", "cross", "circle", "none"].includes(m.sign) && typeof m.text === "string");
+    const tally = f.tally.filter((t) => t && typeof t === "object" && typeof t.title === "string" && typeof t.finding === "string" && pens.includes(t.pen));
+    return { ...f, marks, tally };
   } catch {
     return null; // none yet, or not readable
   }
