@@ -1,8 +1,8 @@
-import { writeAhead } from "@/lib/server/ahead";
-import { restoreSetAside, unlockModule } from "@/lib/server/generate";
+import { startUnlock } from "@/lib/server/ahead";
+import { restoreSetAside } from "@/lib/server/generate";
 import { getCourse } from "@/lib/server/vault";
 import { fail } from "@/lib/server/http";
-import { clearJob, getJob, startJob, unlockKey, watchJob } from "@/lib/server/jobs";
+import { clearJob, getJob, unlockKey, watchJob } from "@/lib/server/jobs";
 
 /** Start a module, its outline and first lesson (or join the one already being written). The work runs on the server: leaving the page doesn't stop it. */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -18,15 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     clearJob(key);
     return fail("Your earlier lessons for this module were put back. Reload the page to open them.");
   }
-  if (getJob(key)?.status !== "running") {
-    clearJob(key);
-    startJob(key, async (send) => {
-      await unlockModule(slug, n, (e) => send(e));
-      writeAhead(slug, n);
-      const mod = getCourse(slug)!.modules.find((m) => m.number === n)!;
-      return { module: n, lessons: mod.lessons.map((l) => ({ id: l.id, title: l.title, hours: l.hours })) };
-    });
-  }
+  if (getJob(key)?.status !== "running") startUnlock(slug, n);
   return watchJob(key);
 }
 

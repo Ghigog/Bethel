@@ -1,5 +1,5 @@
-import { writeNextLesson } from "./generate";
-import { aheadKey, clearJob, getJob, startJob } from "./jobs";
+import { unlockModule, writeNextLesson } from "./generate";
+import { aheadKey, clearJob, getJob, startJob, unlockKey } from "./jobs";
 import { getCourse, Module } from "./vault";
 
 /* Lessons are written just ahead of the student: a module opens with its outline and first lesson, and from then on
@@ -31,5 +31,17 @@ export function writeAhead(slug: string, moduleNumber: number) {
       await writeNextLesson(slug, moduleNumber, (e) => send(e));
       send({ type: "written" });
     }
+  });
+}
+
+/** Open a module in the background: its outline and first lesson, and then the ones due after it. */
+export function startUnlock(slug: string, n: number) {
+  const key = unlockKey(slug, n);
+  clearJob(key);
+  startJob(key, async (send) => {
+    await unlockModule(slug, n, (e) => send(e));
+    writeAhead(slug, n);
+    const mod = getCourse(slug)!.modules.find((m) => m.number === n)!;
+    return { module: n, lessons: mod.lessons.map((l) => ({ id: l.id, title: l.title, hours: l.hours })) };
   });
 }
