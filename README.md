@@ -66,6 +66,19 @@ The app talks to Claude with an **API key** (from console.anthropic.com; API bil
 
 When the app runs on your own computer you can switch to **Claude Code on this computer** instead: every call goes through the signed-in `claude` CLI (`claude -p`, no tools), using your Claude plan. The child process never sees your shell's `ANTHROPIC_*` variables. Set `CLAUDE_BIN` if `claude` isn't on the PATH. Without Claude you can still read everything and track progress.
 
+### Which Claude does what
+
+Each step has its own model, set in `src/lib/server/models.ts` and used whichever way Bethel reaches Claude:
+
+| Step | Model |
+| --- | --- |
+| Drafting a course (the syllabus) | Opus |
+| Planning a module: its lessons, and the brief each is written from | Opus |
+| Writing a lesson | Sonnet |
+| Writing a module's last lesson, its Grand Challenge | Opus |
+| Lab board plans and exercises | Sonnet |
+| The Viva Voce and the Capstone Defence | Opus |
+
 ## Data
 
 - `DATA_DIR` (default `./data`) holds `vault/` (your Markdown, sources in `06_Sources/`, Viva evidence in `07_Evidence/`) and `app.db` (SQLite: settings, study events, open Viva sessions).

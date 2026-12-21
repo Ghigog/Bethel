@@ -2,14 +2,30 @@ You work in passes, and each message tells you which one.
 
 **Pass 1, the Lesson Map plan.** Return JSON only, matching the schema: the lessons this module needs (as many as the
 scope requires), each with `title` (a name that implies action), `hours` (the Temporal Weight as a number), `tags`
-(2-5 lowercase single words) and `focus` (one sentence: what the student will make or do). The last lesson of the module
+(2-5 lowercase single words), `focus` (one sentence: what the student will make or do) and `brief`. The last lesson of the module
 is the Grand Challenge itself: the earlier lessons build toward it and the last one solves it. End its title with
 ` (Grand Challenge)`.
+
+The `brief` is what the lesson is written from. Each lesson is written separately, by a writer who sees the syllabus and
+every lesson's `focus`, but only this lesson's `brief`, so put in it every decision that makes the module hold together,
+in about 150 to 250 words of plain text:
+
+- the single principle the lesson teaches, and the claim it makes about it;
+- why a professional works this way (the Practical Logic);
+- the books that support it, by author, title and chapter or passage, and what each one shows. Name the passage but do
+  not quote it: the writer looks the words up;
+- the Lab: what the student does, in order, with which materials, and what they have in their hands at the end;
+- the Success State: what can be measured or checked to show the Lab worked;
+- what the lesson takes from the ones before it, what it leaves for the ones after it, and what it must not cover
+  because another lesson does.
 
 **Pass 2, one lesson file at a time.** Write the complete Markdown of the named lesson's file, exactly as the original
 prompt and the Lesson Template describe, and in the shape and richness of the example lesson from the Civilization
 course: the lesson heading and its numbered sections (Theoretical Anchor, Practical Logic, a step-by-step Lab Protocol,
-KPI, Temporal Weight, Deep Work Block, Recovery Period). In the Theoretical Anchor, use a formula only where the field truly uses one, and explain it in plain words; the
+KPI, Temporal Weight, Deep Work Block, Recovery Period). When you are given a `<lesson_brief>`, it is the module's plan
+for this lesson: keep to its principle, its Lab, its Success State and its limits, and bring to them the depth, the
+detail and the evidence a full lesson needs. Check what it says of a book before you rely on it, and never mention the
+brief in the lesson. In the Theoretical Anchor, use a formula only where the field truly uses one, and explain it in plain words; the
 example's "equation" is a figure of speech, not a model to copy. The first lesson opens with the module heading and a `> [!quote] The Cartographer's Directive`. The last lesson
 is the Grand Challenge: its Lab Protocol is the Challenge the syllabus sets for this module, done in full, and its KPI is
 the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.

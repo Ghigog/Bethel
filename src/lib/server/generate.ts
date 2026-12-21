@@ -1,5 +1,6 @@
 import { dossierNames } from "./dossier";
 import { generateJSON, streamMarkdown } from "./claude";
+import { lessonStep } from "./models";
 import { exampleLessonFile, exampleVivaFile, Phase, systemPrompt } from "./prompts";
 import { parseDoc } from "./frontmatter";
 import { splitExercises } from "../markdown";
@@ -53,6 +54,7 @@ export async function draftSyllabus(opts: { request: string; material: string; d
   if (request.length < 2) throw new Error("Say what you want to learn first.");
   const d = DEPTHS[opts.depth] || DEPTHS.standard;
   const text = await streamMarkdown({
+    step: "syllabus",
     system: SYSTEM("architectus"),
     effort: "high",
     content: [
@@ -102,12 +104,13 @@ const PLAN_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "hours", "tags", "focus"],
+        required: ["title", "hours", "tags", "focus", "brief"],
         properties: {
           title: { type: "string" },
           hours: { type: "number" },
           tags: { type: "array", items: { type: "string" } },
           focus: { type: "string" },
+          brief: { type: "string", description: "The instructions the lesson's writer works from." },
         },
       },
     },
@@ -172,9 +175,10 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
 export async function planBoard(body: string, kept: string[], onProgress: () => void) {
   try {
     const plan = await generateJSON<{ sections: unknown[] }>({
+      step: "board",
       system: SYSTEM("protocolus"),
       effort: "medium",
-      maxTokens: 12000,
+      maxTokens: 24000,
       schema: SPEC_SCHEMA as unknown as Record<string, unknown>,
       onProgress,
       content: [
@@ -202,10 +206,11 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
   const tick = (n: number) => onEvent({ type: "progress", chars: (chars += n) });
 
   onEvent({ type: "stage", label: "Laying out the lessons", step: 0, steps: 1 });
-  const plan = await generateJSON<{ lessons: { title: string; hours: number; tags: string[]; focus: string }[] }>({
+  const plan = await generateJSON<{ lessons: { title: string; hours: number; tags: string[]; focus: string; brief?: string }[] }>({
+    step: "lessonMap",
     system: SYSTEM("protocolus"),
     effort: "high",
-    maxTokens: 16000,
+    maxTokens: 32000,
     schema: PLAN_SCHEMA,
     onProgress: () => tick(1),
     content: [...context, { type: "text", text: `Pass 1. The student wishes to tackle ${modName}. Give the Lesson Map plan now.${remember}` }],
@@ -225,11 +230,13 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
     const l = L[i];
     onEvent({ type: "stage", label: `Writing Lesson ${i + 1}: ${l.title}`, step: 1 + i * 2, steps });
     const md = await streamMarkdown({
+      step: lessonStep(i === L.length - 1),
       system: SYSTEM("protocolus"),
       effort: "high",
       content: [
         ...context,
         { type: "text", text: `<lesson_map module="${modName}">\n${mapText}\n</lesson_map>` },
+        ...(l.brief?.trim() ? [{ type: "text" as const, text: `<lesson_brief lesson="${i + 1}">\n${l.brief.trim()}\n</lesson_brief>` }] : []),
         { type: "text", text: `Pass 2. Write the complete file for Lesson ${i + 1} of ${L.length}: "${l.title}".${i === 0 ? " It is the first lesson." : ""}${i === L.length - 1 ? " It is the last lesson." : ""}${remember}\n\n${LOOKUP_NOTE}` },
       ],
       lookup: true,
@@ -272,6 +279,7 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
   const numeral = toRoman(lesson.exerciseCount + 1);
   const ex = exampleLesson();
   const md = await streamMarkdown({
+    step: "exercise",
     system: SYSTEM("exercitium"),
     effort: "high",
     content: [
