@@ -141,7 +141,8 @@ export function showSection(api: Api, sid: string, row = false) {
   // (above the first section there is also the folded exercise)
   const top = tagOf(f)?.s === "s1" ? 160 : 112;
   const spare = Math.max(0, a.width - 2 * margin - w * z) / 2;
-  api.updateScene({ appState: { zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY: top / z - f.y } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
+  // nothing stays picked: the panel of colours that comes with it would lie over the section
+  api.updateScene({ appState: { selectedElementIds: {}, selectedGroupIds: {}, zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY: top / z - f.y } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
 }
 
 /* ---------- photographs ---------- */
@@ -238,7 +239,8 @@ export function addPin(api: Api, s: Section, lon: number, lat: number, name = ""
   const i = pins.length - 1;
   const at = pinPlace(st.view, area, { lon, lat });
   const made = make([{ type: "ellipse", id: `${s.id}:pin:${i}`, x: at.x, y: at.y, width: 26, height: 26, backgroundColor: "#e0a526", strokeColor: "#7a5708", fillStyle: "solid", strokeWidth: 2, roughness: 0, label: { text: String(i + 1), fontSize: 14, fontFamily: FONT_PLAIN, strokeColor: "#3a4047" } }]);
-  const els = made.map((e) => newElementWith(e, { locked: true, frameId: s.id, customData: { bethel: { s: s.id, k: e.type === "text" ? `pin:${i}:n` : `pin:${i}`, own: true } } }));
+  // Excalidraw swells a shape to fit its label: a pin stays round, with its number in the middle
+  const els = made.map((e) => newElementWith(e, { ...(e.type === "text" ? { x: at.x + 13 - e.width / 2, y: at.y + 13 - e.height / 2 } : { ...at, width: 26, height: 26 }), locked: true, frameId: s.id, customData: { bethel: { s: s.id, k: e.type === "text" ? `pin:${i}:n` : `pin:${i}`, own: true } } }));
   edit(api, () => undefined, els);
   setState(api, s.id, { pins });
 }

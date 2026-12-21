@@ -10,6 +10,7 @@ import { parseDoc } from "@/lib/server/frontmatter";
 import { studentExercise } from "@/lib/exercise";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
+import { openVivaFor } from "@/lib/server/viva";
 import { lessonStage, restingUntil } from "@/lib/server/plan";
 import { niceDate } from "@/lib/dates";
 import { CLOSING_QUESTION, lessonReflections } from "@/lib/server/reflections";
@@ -73,13 +74,13 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       lessonId={lesson.id}
       stage={stage}
       onBoard={lesson.board}
+      vivaOpen={!!openVivaFor(lesson.id)}
       pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
       exercises={exercises.map((e) => ({ title: e.title, html: r(studentExercise(e.md)) }))}
       closing={CLOSING_QUESTION}
       reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
       nextLesson={upNext}
       vivaDone={!!lesson.vivaPath}
-      recovery={lesson.recoveryText || undefined}
       verdict={lesson.verdict || undefined}
       intro={
         lesson.board && (

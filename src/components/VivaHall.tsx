@@ -39,10 +39,10 @@ const SEAL_NAMES: Record<string, string> = Object.fromEntries(SEALS.map((s) => [
 
 const md = (s: string) => renderMarkdown(s || "");
 
-export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, capstone = null, board = null }: { lesson: LessonInfo; stage: string; open: VivaView | null; past: string | null; hasKey: boolean; board?: "work" | "blank" | null; restNote?: string | null; capstone?: { brief: string; back: string } | null }) {
+export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, board = false, begin: atOnce = false }: { lesson: LessonInfo; stage: string; open: VivaView | null; past: string | null; hasKey: boolean; /** the work is on the lesson's board, so there is no hand-in */ board?: boolean; /** come straight from the board: start */ begin?: boolean; capstone?: { brief: string; back: string } | null }) {
   const router = useRouter();
   const [viva, setViva] = useState<VivaView | null>(open);
-  const [mode, setMode] = useState<"intro" | "past">(past && !open ? "past" : "intro");
+  const [mode, setMode] = useState<"intro" | "past">(past && !open && !atOnce ? "past" : "intro");
   const [evidence, setEvidence] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [answer, setAnswer] = useState("");
@@ -105,6 +105,16 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
     }
   }
 
+  // from the board the examination begins by itself, once: a reload must not start a second one
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!atOnce || begun.current || !hasKey) return;
+    begun.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void begin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function send() {
     if (!viva || !answer.trim() || busy) return;
     const text = answer.trim();
@@ -150,6 +160,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
   async function abandon() {
     if (!viva) return;
     await api(`/api/viva/${viva.id}`, "DELETE").catch(() => {});
+    if (board) return router.push(`/lesson/${lesson.id}`);
     setViva(null);
     setMode("intro");
   }
@@ -173,7 +184,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
           ) : done ? (
             <div className="q" style={{ marginTop: 8 }}>{viva?.closing}</div>
           ) : (
-            <div className="q" style={{ marginTop: 8 }}>{busy ? "Reading your work…" : mode === "past" ? "Your last examination is on file." : capstone ? "Bring me the finished Capstone. We'll go through the whole course." : "Bring me your work, and we'll talk it through."}</div>
+            <div className="q" style={{ marginTop: 8 }}>{busy ? "Reading your work…" : mode === "past" ? "Your last examination is on file." : board ? "Let me see your board." : capstone ? "Bring me the finished Capstone. We'll go through the whole course." : "Bring me your work, and we'll talk it through."}</div>
           )}
         </div>
       </div>
@@ -195,28 +206,35 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
         <div className="stack enter">
           {lesson.verdict && <div className="pill gold" style={{ alignSelf: "flex-start" }}>{lesson.verdict}</div>}
           <article className="prose" dangerouslySetInnerHTML={{ __html: past }} />
-          <button className="btn alt" onClick={() => setMode("intro")}>Sit it again</button>
+          <button className="btn alt" onClick={() => (board ? router.push(`/lesson/${lesson.id}`) : setMode("intro"))}>Sit it again</button>
         </div>
       )}
 
-      {!viva && mode === "intro" && (
+      {!viva && mode === "intro" && board && (
+        <div className="stack enter">
+          {!hasKey ? <NeedsAgent /> : err ? (
+            <>
+              <div className="note err">{err}</div>
+              <button className="btn" onClick={begin}>Try again</button>
+            </>
+          ) : (
+            <p className="lbl" style={{ textAlign: "center" }}>The Examiner is reading your board.</p>
+          )}
+          <Link className="btn alt" href={`/lesson/${lesson.id}`}>Back to the board</Link>
+        </div>
+      )}
+
+      {!viva && mode === "intro" && !board && (
         <div className="stack enter">
           {stage === "read" && <div className="note">You haven't marked this lesson read yet. You can still sit the Viva Voce if you've done the work.</div>}
-          {restNote && <div className="note">{restNote}</div>}
           {capstone && (
             <details className="module">
               <summary><span className="mnum">★</span><b className="grow">The Capstone, as the syllabus sets it</b></summary>
               <div className="pad prose" dangerouslySetInnerHTML={{ __html: capstone.brief }} />
             </details>
           )}
-            {board && (
-              <div className="note">
-                {board === "work" ? <><b>Your Lab board goes to the Examiner as it stands:</b> what you wrote, timed, pinned and drew on it, with a picture of the board.</> : <><b>Your Lab board is empty.</b> The Examiner will see that.</>}{" "}
-                <a href={`/lesson/${lesson.id}`}>Open the board</a>
-              </div>
-            )}
             <div className="field">
-              <span className="lbl">Your evidence of work: what you did, what you found, what went wrong.{board === "work" ? " You need not repeat what is on the board." : ""}</span>
+              <span className="lbl">Your evidence of work: what you did, what you found, what went wrong.</span>
               <Writer
                 label="Your evidence of work"
                 value={evidence}
@@ -232,13 +250,12 @@ export function VivaHall({ lesson, stage, open, past, hasKey, restNote = null, c
               {files.length ? files.map((f) => f.name).join(", ") : "Attach photos, a PDF or notes (optional)"}
             </label>
             {hasKey ? (
-              <button className="btn" disabled={busy || (!evidence.trim() && !files.length && board !== "work")} onClick={begin}>
+              <button className="btn" disabled={busy || (!evidence.trim() && !files.length)} onClick={begin}>
                 {busy ? "The Examiner is reading…" : "Begin the Viva Voce"}
               </button>
             ) : (
               <NeedsAgent />
             )}
-            {busy && <p className="lbl" style={{ textAlign: "center" }}>He reads everything first. This takes about a minute.</p>}
           {err && <div className="note err">{err}</div>}
         </div>
       )}

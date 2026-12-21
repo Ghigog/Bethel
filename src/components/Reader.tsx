@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
+import { useBoard } from "./Board";
 
 type Stage = "read" | "exercise" | "viva" | "done";
 
@@ -12,14 +13,14 @@ export function Reader(props: {
   stage: Stage;
   /** the exercise is on the board beside this, so it has no tab here */
   onBoard: boolean;
+  /** an examination already under way */
+  vivaOpen: boolean;
   pages: { title: string; html: string }[];
   exercises: { title: string; html: string }[];
   nextLesson: { href: string; title: string; written: boolean } | null;
   vivaDone: boolean;
   /** what stands above the first page beside the board (a lesson without a board has it in the room's header) */
   intro?: React.ReactNode;
-  /** what the lesson says about the rest that follows it */
-  recovery?: string;
   verdict?: string;
   closing: string;
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
@@ -40,6 +41,11 @@ export function Reader(props: {
   const EXERCISE = props.onBoard ? -1 : PAGES;
   const VIVA = props.onBoard ? PAGES : PAGES + 1;
   const [page, setPage] = useState(props.stage === "exercise" ? (props.onBoard ? 0 : EXERCISE) : props.stage === "read" ? 0 : VIVA);
+  // beside a board, the Viva Voce stays shut until everything on the board is done and ticked
+  const board = useBoard();
+  const finished = board?.todo?.length === 0;
+  const shut = props.onBoard && stage !== "done" && !props.vivaOpen && !finished;
+  const shown = page === VIVA && shut ? 0 : page;
   useEffect(() => {
     const kept = Number(window.localStorage.getItem(pageKey));
     if ((props.stage === "read" || (props.onBoard && props.stage === "exercise")) && kept > 0 && kept < PAGES) setPage(kept);
@@ -58,7 +64,7 @@ export function Reader(props: {
 
   function turn(i: number) {
     const to = Math.max(0, Math.min(VIVA, i));
-    if (to === page) return;
+    if (to === shown || (to === VIVA && shut)) return;
     setPage(to);
     if (to < PAGES) window.localStorage.setItem(pageKey, String(to));
     play("tap");
@@ -74,11 +80,28 @@ export function Reader(props: {
       setStage(step === "read" ? "exercise" : "viva");
       setAsk(step);
       setSaid("");
-      turn(step === "read" && !props.onBoard ? EXERCISE : VIVA);
+      if (!props.onBoard) turn(step === "read" ? EXERCISE : VIVA);
+      else if (finished) turn(VIVA);
       router.refresh();
     } catch (e) {
       setErr((e as Error).message);
     } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Straight from the board to the Examiner: nothing is written up or uploaded a second time. */
+  async function begin() {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (ask && said.trim()) await api(`/api/lessons/${props.lessonId}`, "POST", { step: "reflect", after: ask, text: said });
+      await board!.handIn();
+      if (stage === "read") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" });
+      if (stage === "read" || stage === "exercise") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "exercise" });
+      router.push(`/viva/${props.lessonId}?begin=1`);
+    } catch (e) {
+      setErr((e as Error).message);
       setBusy(false);
     }
   }
@@ -100,9 +123,9 @@ export function Reader(props: {
   }
 
   const at = { read: 0, exercise: 1, viva: 2, done: 3 }[stage];
-  const next = page + 1 === EXERCISE ? "Exercise" : page + 1 === VIVA ? "Viva Voce" : props.pages[page + 1]?.title;
+  const next = shown + 1 === EXERCISE ? "Exercise" : shown + 1 === VIVA ? "Viva Voce" : props.pages[shown + 1]?.title;
   const tab = (i: number, label: string, title: string, done: boolean) => (
-    <button key={i} role="tab" aria-selected={page === i} aria-label={title} title={title} className={`${page === i ? "on" : ""} ${done ? "past" : ""}`} onClick={() => turn(i)}>
+    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={i === VIVA && shut ? "Opens when everything on the board is done and ticked" : title} disabled={i === VIVA && shut} className={`${shown === i ? "on" : ""} ${done ? "past" : ""} ${i === VIVA && props.onBoard && finished && stage !== "done" ? "glow" : ""}`} onClick={() => turn(i)}>
       {done && i >= PAGES ? "✓ " : ""}{label}
     </button>
   );
@@ -125,13 +148,13 @@ export function Reader(props: {
         </div>
       )}
 
-      {page < PAGES && (
+      {shown < PAGES && (
         <>
-          {page === 0 && props.intro}
+          {shown === 0 && props.intro}
           <article
-            key={page}
+            key={shown}
             className="prose enter"
-            dangerouslySetInnerHTML={{ __html: props.pages[page].html }}
+            dangerouslySetInnerHTML={{ __html: props.pages[shown].html }}
             onTouchStart={(e) => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
             onTouchEnd={(e) => {
               const s0 = swipe.current;
@@ -139,13 +162,13 @@ export function Reader(props: {
               if (!s0) return;
               const dx = e.changedTouches[0].clientX - s0.x;
               const dy = e.changedTouches[0].clientY - s0.y;
-              if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) turn(page + (dx < 0 ? 1 : -1));
+              if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) turn(shown + (dx < 0 ? 1 : -1));
             }}
           />
         </>
       )}
 
-      {page === EXERCISE && (
+      {shown === EXERCISE && (
         <>
           {props.exercises.map((e, i) => (
             <article className="prose enter" key={i}>
@@ -157,33 +180,53 @@ export function Reader(props: {
         </>
       )}
 
-      {page === VIVA && (
+      {shown === VIVA && (
         <div className="stack enter">
-          {stage === "done" ? (
+          {stage === "done" && (
             <div className="note warm">
               <b>Passed.</b> {props.verdict} {props.vivaDone && <Link href={`/viva/${props.lessonId}`}>Read the Examiner's notes</Link>}
             </div>
+          )}
+          {props.vivaOpen ? (
+            <Link className="btn" href={`/viva/${props.lessonId}`}>Go on with the Viva Voce</Link>
+          ) : props.onBoard ? (
+            finished && (
+              <>
+                {stage !== "done" && <div className="note warm"><b>Your board is complete.</b> The Examiner reads it as it stands, with every photo, map and drawing on it, and asks you about it.</div>}
+                <button className={`btn ${stage === "done" ? "alt" : ""}`} disabled={busy} onClick={begin}>{busy ? "Handing in your board…" : stage === "done" ? "Sit it again" : "Begin the Viva Voce"}</button>
+              </>
+            )
           ) : stage === "viva" ? (
             <>
               <div className="note warm"><b>Ready for the Viva Voce.</b> The Examiner will ask about your work. Bring it with you.</div>
               <Link className="btn" href={`/viva/${props.lessonId}`}>Enter the Examination Hall</Link>
             </>
           ) : (
-            <div className="note">{props.onBoard ? "First work through the exercise on the board. Then the Examiner reads your board and asks you about it." : "The Viva Voce comes after the exercise. The Examiner reads your work and asks you about it."}</div>
+            stage !== "done" && <div className="note">The Viva Voce comes after the exercise. The Examiner reads your work and asks you about it.</div>
           )}
-          {props.recovery && <div className="lbl">Recovery Period after this lesson: {props.recovery}</div>}
         </div>
       )}
 
+      {shut && !!board?.todo && (
+        <details className="todo">
+          <summary>The Viva Voce opens when the board is complete: {board.todo.length} {board.todo.length === 1 ? "section" : "sections"} to go</summary>
+          <ul>
+            {board.todo.map((t) => (
+              <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}</span></li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <div className="pager">
-        {page > 0 ? <button className="btn alt" onClick={() => turn(page - 1)}>‹ Back</button> : <span />}
-        {page === PAGES - 1 && stage === "read" ? (
+        {shown > 0 ? <button className="btn alt" onClick={() => turn(shown - 1)}>‹ Back</button> : <span />}
+        {shown === PAGES - 1 && stage === "read" ? (
           // the last page turns like the others: on to the exercise, and that marks the lesson read
-          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>{props.onBoard ? "Read. On to the board" : "Next: Exercise"}</span> ›</button>
-        ) : page === (props.onBoard ? VIVA : EXERCISE) && at < 2 ? (
+          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>{props.onBoard ? "I've read it" : "Next: Exercise"}</span> {!props.onBoard && "›"}</button>
+        ) : shown === EXERCISE && at < 2 ? (
           <button className="btn" disabled={busy} onClick={() => mark("exercise")}><span>I've done the exercise</span></button>
-        ) : page < VIVA ? (
-          <button className="btn" onClick={() => turn(page + 1)}><span>Next: {next}</span> ›</button>
+        ) : shown < VIVA && !(shown + 1 === VIVA && shut) ? (
+          <button className="btn" onClick={() => turn(shown + 1)}><span>Next: {next}</span> ›</button>
         ) : <span />}
       </div>
 

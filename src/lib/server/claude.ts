@@ -16,27 +16,32 @@ export function claudeReady(): boolean {
   return provider() === "cli" ? cliStatus().loggedIn : !!apiKey();
 }
 
-/** Content blocks flattened to text for Claude Code, which takes a plain prompt. */
-function asText(content: Content): string {
-  return content
-    .map((b) => {
-      if (b.type === "text") return b.text;
-      if (b.type === "document") {
-        const src = b.source as { type: string; data?: string };
-        return src.type === "text" ? `<document title="${b.title || ""}">\n${src.data}\n</document>` : `(The book "${b.title || "untitled"}" is a PDF and can't be attached here.)`;
-      }
-      // Claude Code mode takes text only: say a picture was here, so nothing refers to one that is not there
-      if (b.type === "image") return "(A picture belongs here, but pictures cannot be passed on in this mode. Go by the written record.)";
-      return "";
-    })
-    .filter(Boolean)
-    .join("\n\n");
-}
-
-function historyText(h: Anthropic.Beta.Messages.BetaMessageParam[]): string {
-  if (!h.length) return "";
-  const turns = h.map((m) => `[${m.role === "user" ? "Student turn" : "Your earlier reply"}]\n${typeof m.content === "string" ? m.content : asText(m.content as Content)}`);
-  return `The conversation so far:\n\n${turns.join("\n\n")}\n\n[Now the new turn]\n`;
+/** Content blocks for Claude Code: a plain prompt where it is all words, or the words with the pictures and PDFs left in their places. */
+export function forCli(content: Content, history: Anthropic.Beta.Messages.BetaMessageParam[] = []): string | Content {
+  const out: Content = [];
+  const say = (t: string) => {
+    const last = out[out.length - 1];
+    if (last?.type === "text") last.text += `\n\n${t}`;
+    else if (t) out.push({ type: "text", text: t });
+  };
+  const put = (c: string | Content) => {
+    for (const b of typeof c === "string" ? [{ type: "text" as const, text: c }] : c) {
+      if (b.type === "text") say(b.text);
+      else if (b.type === "document" && b.source.type === "text") say(`<document title="${b.title || ""}">\n${b.source.data}\n</document>`);
+      else if (b.type === "document") say(`Document: ${b.title || "untitled"}`), out.push(b);
+      else if (b.type === "image") out.push(b);
+    }
+  };
+  if (history.length) {
+    say("The conversation so far:");
+    for (const m of history) {
+      say(`[${m.role === "user" ? "Student turn" : "Your earlier reply"}]`);
+      put(m.content as string | Content);
+    }
+    say("[Now the new turn]");
+  }
+  put(content);
+  return out.every((b) => b.type === "text") ? out.map((b) => (b as { text: string }).text).join("\n\n") : out;
 }
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
@@ -88,7 +93,7 @@ export async function generateJSON<T>(opts: {
     let n = 0;
     const r = await runCli({
       system: opts.system,
-      prompt: historyText(opts.history || []) + asText(opts.content),
+      prompt: forCli(opts.content, opts.history),
       schema: opts.schema,
       model: cliModel(opts.step),
       onModel: (id) => named(sawCliModel(opts.step, id)),
@@ -176,7 +181,7 @@ export async function streamMarkdown(opts: { step: Step; system: string; content
   const named = (name: string | null) => name && opts.onModel?.(name);
   if (provider() === "cli") {
     if (!cliStatus().loggedIn) throw new NoKeyError(notReadyMessage());
-    const r = await runCli({ system: opts.system, prompt: asText(opts.content), model: cliModel(opts.step), onModel: (id) => named(sawCliModel(opts.step, id)), effort: opts.effort ?? "high", onText: opts.onText, ...(opts.lookup ? { tools: ["WebSearch", "WebFetch"], allow: cliLookupRules() } : {}) });
+    const r = await runCli({ system: opts.system, prompt: forCli(opts.content), model: cliModel(opts.step), onModel: (id) => named(sawCliModel(opts.step, id)), effort: opts.effort ?? "high", onText: opts.onText, ...(opts.lookup ? { tools: ["WebSearch", "WebFetch"], allow: cliLookupRules() } : {}) });
     return r.text;
   }
   const m = apiModel(opts.step);

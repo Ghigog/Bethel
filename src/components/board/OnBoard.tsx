@@ -195,7 +195,7 @@ function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: numb
   );
 }
 
-/** The way around a large board, in the bar above it: every section by name, what is begun, and how much of it is done. */
+/** The way around a large board, in the bar above it: every section by name, what is complete, and how much is ticked. */
 export function Sections({ spec, api, rev }: { spec: BoardSpec; api: Api; rev: number }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -216,14 +216,14 @@ export function Sections({ spec, api, rev }: { spec: BoardSpec; api: Api; rev: n
   const doing = work.filter((w) => w.section.kind !== "instruction");
   return (
     <div ref={box} className="sections">
-      {total > 0 && <span className="lbl sections-kpi">{met} of {total} done</span>}
+      {total > 0 && <span className="lbl sections-kpi">{met} of {total} ticked</span>}
       <button className="btn small alt" onClick={() => setOpen(!open)} aria-expanded={open}>Sections</button>
       {open && (
         <div className="sections-list">
-          <span className="lbl">{doing.filter((w) => !w.empty).length} of {doing.length} begun</span>
+          <span className="lbl">{doing.filter((w) => !w.missing.length).length} of {doing.length} complete</span>
           {spec.sections.map((s, n) => (
             <button key={s.id} onClick={() => { showSection(api, s.id); setOpen(false); }}>
-              <span className={`sections-dot ${s.kind === "instruction" ? "na" : work[n].empty ? "" : "on"}`} />
+              <span className={`sections-dot ${s.kind === "instruction" ? "na" : !work[n].missing.length ? "on" : work[n].empty ? "" : "half"}`} />
               {n + 1} · {s.title}
             </button>
           ))}
@@ -283,6 +283,7 @@ function Prediction({ s, api, text }: { s: Section; api: Api; text: string }) {
     const box = `${s.id}:slot:0`;
     edit(api, (e) => (e.id === box || e.containerId === box ? newElementWith(e, { locked: true }) : undefined));
     setState(api, s.id, { locked: new Date().toISOString() });
+    api.updateScene({ appState: { selectedElementIds: {} } });
   }
   if (st.locked) return <p className="lbl">🔒 Locked {new Date(st.locked).toLocaleString()}. The Examiner sees that you wrote it before you began.</p>;
   return (

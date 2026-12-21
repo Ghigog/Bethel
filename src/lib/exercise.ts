@@ -4,6 +4,8 @@
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const WORKING = /^\W*(?:session clock|notebooklm directive)\b/i;
 const DURATION = /^\s*[*_]*\(\s*duration:[^)]*\)[*_]*\s*$/i;
+/** Older exercises open with the directive as a paragraph in italics, with no heading, between the title and the Briefing. */
+const UNNAMED = /^((?:#{1,6}[^\n]*)?\s*)([*_])(?![*_\s])[^*_]+\2[ \t]*\n\s*(?=(?:-{3,}\s+)?#{1,6}[^\n]*\bBriefing\b)/i;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 
 /** The exercise without its working parts: Session Clock, NotebookLM Directive and "(Duration: …)" lines. */
@@ -11,7 +13,7 @@ export function studentExercise(md: string): string {
   const out: string[] = [];
   let skip = 0; // the level of the heading being left out, until one as high ends it
   let fence = false;
-  for (const line of md.split(/\r?\n/)) {
+  for (const line of md.trimStart().replace(/\r\n/g, "\n").replace(UNNAMED, "$1").split("\n")) {
     if (/^\s*(```|~~~)/.test(line)) fence = !fence;
     const h = fence ? null : line.match(HEADING);
     if (h && (!skip || h[1].length <= skip)) skip = WORKING.test(h[2]) ? h[1].length : 0;

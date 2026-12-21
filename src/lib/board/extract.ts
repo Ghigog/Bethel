@@ -15,7 +15,8 @@ export function sectionState(scene: Scene, id: string): SectionState {
   return scene.elements?.find((e) => e.id === id && e.type === "frame" && !e.isDeleted)?.customData?.bethel?.state || {};
 }
 
-export type SectionWork = { section: Section; lines: string[]; photos: string[]; empty: boolean };
+/** `missing` says what is still to do in the section, in a few words each; nothing there means it is complete. */
+export type SectionWork = { section: Section; lines: string[]; photos: string[]; empty: boolean; missing: string[] };
 
 /** One entry per section: what the student put there. `photos` are file ids of photographs dropped on its slots. */
 export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
@@ -35,6 +36,9 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
     const photos: string[] = [];
     const used = new Set<string>();
     let wrote = false;
+    const missing: string[] = [];
+    const lacks = (n: number, one: string, many: string) => n > 0 && missing.push(n === 1 ? one : `${n} ${many}`);
+    const blank = (g: { text: string; images: El[] }) => !g.text && !g.images.length;
     // what sits in a given place: text typed into it, or loose text and pictures laid over it
     const at = (key: string): { text: string; images: El[] } => {
       const box = byId.get(`${s.id}:${key}`);
@@ -47,9 +51,11 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
       if (text || images.length) wrote = true;
       return { text, images };
     };
+    let unshot = 0;
     const shot = (key: string): string => {
       const got = at(key).images;
       got.forEach((e) => photos.push(e.fileId!));
+      if (!got.length) unshot++;
       return got.length ? "photograph attached" : "no photograph";
     };
 
@@ -58,46 +64,71 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         s.items.forEach((item, i) => lines.push(`[${st.ticks?.[i] ? "x" : " "}] ${item}`));
         const note = at("slot:0").text;
         if (note) lines.push(`Note: ${note}`);
+        // something that could not be got, and said so, does not hold the student up
+        else lacks(s.items.filter((_, i) => !st.ticks?.[i]).length, "an item to tick", "items to tick");
         break;
       }
       case "slots":
       case "excerpt":
-        s.items.forEach((item, i) => lines.push(`${item}: ${at(`slot:${i}`).text || "(empty)"}`));
+        lacks(s.items.filter((item, i) => {
+          const got = at(`slot:${i}`);
+          lines.push(`${item}: ${got.text || (got.images.length ? "a picture" : "(empty)")}`);
+          return blank(got);
+        }).length, "a box to fill", "boxes to fill");
         break;
       case "prediction": {
         const t = at("slot:0").text;
+        if (!st.locked) missing.push("a prediction to write and lock");
         lines.push(t ? `${t}${st.locked ? ` (locked ${st.locked.slice(0, 16).replace("T", " ")} UTC, before the work began)` : " (never locked, so it may have been written after the result was known)"}` : "(empty)");
         break;
       }
       case "statement": {
         const t = at("slot:0").text;
+        if (!t) missing.push("a statement to write");
         lines.push(t ? `${t}\n(${words(t)} words${s.words ? `, limit ${s.words}` : ""})` : "(empty)");
         break;
       }
       case "writing": {
         const t = (st.text || "").trim();
+        if (!t) missing.push("a page to write");
         lines.push(t ? `${t}\n(${words(t)} words${s.words ? `, limit ${s.words}` : ""})` : "(empty)");
         break;
       }
       case "table": {
         lines.push(`| ${[s.rows.some(Boolean) ? "" : null, ...s.columns].filter((x) => x !== null).join(" | ")} |`);
-        s.rows.forEach((r, i) => lines.push(`| ${[s.rows.some(Boolean) ? r : null, ...s.columns.map((_, j) => at(`cell:${i}:${j}`).text || "")].filter((x) => x !== null).join(" | ")} |`));
+        const empty = s.rows.map((r, i) => {
+          const cells = s.columns.map((_, j) => at(`cell:${i}:${j}`));
+          lines.push(`| ${[s.rows.some(Boolean) ? r : null, ...cells.map((c) => c.text)].filter((x) => x !== null).join(" | ")} |`);
+          return cells.filter(blank).length;
+        });
+        // rows with names are all asked for; of nameless ones, the student uses as many as there is something to say
+        const used = empty.filter((n, i) => s.rows[i] || n < s.columns.length);
+        lacks(used.length ? used.reduce((a, n) => a + n, 0) : s.columns.length, "a cell to fill", "cells to fill");
         break;
       }
-      case "trials":
+      case "trials": {
+        let unsaid = 0;
         s.items.forEach((item, i) => {
           const t = st.timers?.[i];
           const time = !s.timer ? "" : t?.ms != null ? `stopwatch stopped at ${clock(t.ms)}` : t?.start ? "stopwatch still running" : "stopwatch never started";
           const shots = s.photos.map((p, j) => `${p}: ${shot(`photo:${i}:${j}`)}`);
-          lines.push(`${item}: ${[time, ...shots, `note: ${at(`note:${i}`).text || "(none)"}`].filter(Boolean).join("; ")}`);
+          const note = at(`note:${i}`);
+          if (blank(note)) unsaid++;
+          lines.push(`${item}: ${[time, ...shots, `note: ${note.text || "(none)"}`].filter(Boolean).join("; ")}`);
         });
+        if (s.timer) lacks(s.items.filter((_, i) => st.timers?.[i]?.ms == null).length, "a time to take", "times to take");
+        lacks(unshot, "a photo to add", "photos to add");
+        lacks(unsaid, "a note to write", "notes to write");
         break;
+      }
       case "photos":
         s.items.forEach((item, j) => lines.push(`${item}: ${shot(`photo:0:${j}`)}`));
+        lacks(unshot, "a photo to add", "photos to add");
         break;
       case "map":
         (st.pins || []).forEach((p, i) => lines.push(`Pin ${i + 1}${p.name ? ` "${p.name}"` : ""}: ${niceCoord(p.lon, p.lat)}`));
         if (s.pins && !(st.pins || []).length) lines.push("No pin placed.");
+        lacks(s.pins - (st.pins || []).length, "a place to pin", "places to pin");
         break;
       default:
         break;
@@ -143,7 +174,11 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
     const changed = s.kind === "cards" ? rest.some((e) => given(e) && e.type !== "text" && !!label(e) && !s.items.includes(label(e))) : lines.some((l) => l.startsWith("Piece "));
     const begun = wrote || changed || photos.length > 0 || rest.some((e) => !given(e)) || !!(st.ticks?.some(Boolean) || st.text?.trim() || st.timers?.some(Boolean) || (st.pins?.length || 0) > s.startPins.length);
     const empty = !begun;
-    return { section: s, lines, photos, empty };
+    // sections that are drawn or arranged have no parts to count: something of the student's must be there
+    if (empty && (s.kind === "drawing" || (s.kind === "map" && !s.pins))) missing.push("something to draw");
+    if (empty && (s.kind === "figure" || s.kind === "cards")) missing.push("pieces to arrange");
+    lacks(s.success.filter((_, i) => !st.met?.[i]).length, "a “done when” to tick", "“done when” items to tick");
+    return { section: s, lines, photos, empty, missing };
   });
 }
 
@@ -159,4 +194,11 @@ export function boardText(spec: BoardSpec, scene: Scene): string {
       return `${head}\n${asked}${did}${kpi}</section>`;
     })
     .join("\n");
+}
+
+/** What still stands between the student and the Viva Voce: each unfinished section, with what it lacks. Empty when all is done. */
+export type ToDo = { id: string; title: string; what: string[] }[];
+export function toDo(spec: BoardSpec | null, scene: Scene): ToDo {
+  if (!spec?.sections.length) return (scene.elements || []).some((e) => !e.isDeleted) ? [] : [{ id: "", title: "The board", what: ["your work"] }];
+  return readBoard(spec, scene).flatMap((w, i) => (w.missing.length ? [{ id: w.section.id, title: `${i + 1} · ${w.section.title}`, what: w.missing }] : []));
 }

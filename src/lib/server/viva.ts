@@ -36,6 +36,8 @@ export type VivaState = {
   lessonId: string; // a lesson id, or "<course>/capstone" for a Capstone Defence
   kind?: "lesson" | "capstone";
   evidence: string;
+  /** the work was done on the lesson's board, and read from there */
+  onBoard?: boolean;
   attachments: { name: string; rel: string; type: string }[];
   opening: string;
   precision: string;
@@ -212,7 +214,7 @@ export async function startViva(lessonId: string, evidence: string, attachments:
     // the Lab board: what the student wrote, timed, pinned and drew there is the heart of the evidence
     lab = lesson.board ? labEvidence(lesson) : null;
     if (lab?.text)
-      subject += `\n<lab_board note="The student did this lesson's Lab on a whiteboard inside the app. This is everything they put on it, section by section, read off the board by the app: their own words exactly, stopwatch times as recorded, pins with coordinates. A picture of the whole board and any photographs they added follow. Judge the Lab from this; an empty section is work not done.">\n${lab.text}\n</lab_board>`;
+      subject += `\n<lab_board note="The student did this lesson's Lab on a whiteboard inside the app. This is everything they put on it, section by section, read off the board by the app: their own words exactly, stopwatch times as recorded, pins with coordinates. A picture of the whole board follows, then its maps and drawings one by one and every photograph they added. Judge the Lab from this; an empty section is work not done.">\n${lab.text}\n</lab_board>`;
     begin =
       "Begin the Viva Voce: write the critique, the three stress-test questions, the Socratic probe and the blind spot." +
       (last && module.challenge
@@ -247,6 +249,7 @@ export async function startViva(lessonId: string, evidence: string, attachments:
     lessonId,
     kind: sub.kind,
     evidence,
+    onBoard: !!lab,
     attachments,
     opening: r.opening,
     precision: r.precision,
@@ -405,7 +408,7 @@ ${(s.resolved || []).length ? `\n---\n\n# Earlier Blind Spots\n\n> [!success] Re
 ---
 
 > [!abstract]- Evidence of Work
-${quote(s.evidence || "(attached files)")}${s.attachments.length ? `\n>\n${s.attachments.map((a) => `> - ${a.name}`).join("\n")}` : ""}
+${quote(s.evidence || (s.onBoard ? "The exercise, on its board beside the lesson." : "(attached files)"))}${s.attachments.length ? `\n>\n${s.attachments.map((a) => `> - ${a.name}`).join("\n")}` : ""}
 `;
 }
 
