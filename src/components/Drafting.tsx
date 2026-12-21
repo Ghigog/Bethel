@@ -1,98 +1,96 @@
 "use client";
-import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/client/api";
 import { courseHref } from "@/lib/links";
-import { useMemo, useState } from "react";
-import { api, streamPost } from "@/lib/client/api";
-import { renderMarkdown } from "@/lib/markdown";
 import { play } from "@/lib/client/sound";
-import { UnlockModule } from "./UnlockModule";
 import { NeedsAgent } from "./Agent";
 
 type Depths = Record<string, { label: string; modules: string; hint: string }>;
-type Made = { slug: string; name: string; modules: { number: number; numeral: string; title: string; subtitle: string }[]; totalHours: number | null };
 
-export function Drafting({ depths, weeklyHours, hasKey }: { depths: Depths; weeklyHours: number; hasKey: boolean }) {
+// keep password managers out of plain text boxes
+const PLAIN = { autoComplete: "off", "data-1p-ignore": "true", "data-lpignore": "true", "data-bwignore": "true", "data-form-type": "other" };
+
+/** What to call a new course and what should be in it. Create puts its book on the shelf and opens it, being drafted. */
+export function NewCourseForm({ depths, hasKey }: { depths: Depths; hasKey: boolean }) {
+  const router = useRouter();
+  const [name, setName] = useState("");
   const [request, setRequest] = useState("");
   const [material, setMaterial] = useState("");
   const [depth, setDepth] = useState("standard");
-  const [text, setText] = useState<string | null>(null);
-  const [made, setMade] = useState<Made | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const html = useMemo(() => (text ? renderMarkdown(text) : ""), [text]);
 
-  async function draft() {
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !hasKey || !name.trim()) return;
     setBusy(true);
     setErr(null);
-    setText("");
-    play("whoosh");
     try {
-      const r = await streamPost("/api/courses/draft", { request, material, depth, weeklyHours }, (e) => {
-        if (e.type === "text") setText((t) => (t || "") + String(e.text));
-      });
-      setMade(r.course as Made);
-      play("fanfare");
+      const { slug } = await api<{ slug: string }>("/api/courses/draft", "POST", { name, request, material, depth });
+      play("whoosh");
+      router.replace(courseHref(slug), { scroll: false });
+    } catch (x) {
+      setErr((x as Error).message);
+      setBusy(false);
+      play("notyet");
+    }
+  }
+
+  return (
+    <form className="sheet-card stack" onSubmit={create}>
+      <label className="field">
+        <span className="lbl">Course name</span>
+        <input className="input" name="course-title" {...PLAIN} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Byzantine History" maxLength={60} />
+      </label>
+      <label className="field">
+        <span className="lbl">What do you want to learn? (optional)</span>
+        <textarea className="textarea" style={{ minHeight: 84 }} name="course-request" rows={3} spellCheck {...PLAIN} value={request} onChange={(e) => setRequest(e.target.value)} placeholder="e.g. From Constantine to 1453, mostly how the state survived so long" maxLength={2000} />
+      </label>
+      <label className="field">
+        <span className="lbl">Books or material to build it on (optional)</span>
+        <textarea className="textarea" style={{ minHeight: 84 }} name="course-material" rows={3} spellCheck {...PLAIN} value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Titles, authors, editions, a lecture series, anything. e.g. Procopius, The Secret History; Judith Herrin, Byzantium" maxLength={4000} />
+      </label>
+      <div className="field">
+        <span className="lbl">Depth: {depths[depth].hint}</span>
+        <div className="seg">
+          {Object.entries(depths).map(([k, d]) => (
+            <button type="button" key={k} className={depth === k ? "on" : ""} aria-pressed={depth === k} onClick={() => { setDepth(k); play("tap"); }}>{d.label}</button>
+          ))}
+        </div>
+      </div>
+      {hasKey ? <button className="btn" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create"}</button> : <NeedsAgent />}
+      {err && <div className="note err" role="alert">{err}</div>}
+    </form>
+  );
+}
+
+/** A draft that didn't finish: why, and what can be done about it. */
+export function DraftStopped({ slug, error, hasKey }: { slug: string; error: string | null; hasKey: boolean }) {
+  const router = useRouter();
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function act(again: boolean) {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (again) await api("/api/courses/draft", "POST", { slug });
+      else await api(`/api/courses/draft?slug=${encodeURIComponent(slug)}`, "DELETE");
+      play(again ? "whoosh" : "tap");
+      if (!again) router.replace("/", { scroll: false });
+      router.refresh();
     } catch (e) {
       setErr((e as Error).message);
-      setText(null);
-      play("notyet");
-    } finally {
       setBusy(false);
     }
   }
 
-  if (made)
-    return (
-      <div className="stack">
-        <div className="note warm"><b>{made.name}</b> is on your shelf: {made.modules.length} modules{made.totalHours ? `, ${made.totalHours} hours` : ""}.</div>
-        {made.modules.map((m, i) => (
-          <div key={m.number} className="mod-card" style={{ animationDelay: `${i * 0.06}s` }}>
-            <b>{m.numeral}</b>
-            <div>
-              <div style={{ fontWeight: 700 }}>{m.title}</div>
-              {m.subtitle && <div className="lbl">{m.subtitle}</div>}
-            </div>
-          </div>
-        ))}
-        {made.modules[0] && <UnlockModule slug={made.slug} module={made.modules[0].number} numeral={made.modules[0].numeral} hasKey />}
-        <Link href={courseHref(made.slug)} className="btn alt">Open the course</Link>
-      </div>
-    );
-
   return (
-    <div className="stack">
-      {text === null ? (
-        <>
-          <label className="field">
-            <span className="lbl">What do you want to learn?</span>
-            <textarea className="textarea" style={{ minHeight: 84 }} name="course-request" rows={3} autoComplete="off" spellCheck data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={request} onChange={(e) => setRequest(e.target.value)} placeholder="e.g. Byzantine history from Constantine to 1453, mostly how the state survived so long" maxLength={2000} />
-          </label>
-          <label className="field">
-            <span className="lbl">Books or material to build it on (optional)</span>
-            <textarea className="textarea" style={{ minHeight: 84 }} name="course-material" rows={3} autoComplete="off" spellCheck data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Titles, authors, editions, a lecture series, anything. e.g. Procopius, The Secret History; Judith Herrin, Byzantium" maxLength={4000} />
-          </label>
-          <div className="field">
-            <span className="lbl">Depth: {depths[depth].hint}</span>
-            <div className="seg">
-              {Object.entries(depths).map(([k, d]) => (
-                <button key={k} className={depth === k ? "on" : ""} onClick={() => { setDepth(k); play("tap"); }}>{d.label}</button>
-              ))}
-            </div>
-          </div>
-          <p className="lbl" style={{ margin: 0 }}>Compass builds the syllabus on what you named first and chooses the rest. Bethel keeps no books: get hold of the ones on the reading list yourself. When it writes lessons, Claude looks up old, public-domain books in free online libraries so its quotes are word for word.</p>
-          {hasKey ? (
-            <button className="btn" disabled={busy || request.trim().length < 2} onClick={draft}>Draw up the syllabus</button>
-          ) : (
-            <NeedsAgent />
-          )}
-        </>
-      ) : (
-        <>
-          <div className="lbl" aria-live="polite">{busy ? "Compass is drawing… this takes a couple of minutes." : ""}</div>
-          <div className="stream-box">{text ? <div className="prose" dangerouslySetInnerHTML={{ __html: html }} /> : <span className="typing"><i /><i /><i /></span>}</div>
-        </>
-      )}
-      {err && <div className="note err">{err}</div>}
+    <div className="sheet-card stack">
+      <div className="note err"><b>The syllabus wasn't finished.</b> {err || error}</div>
+      {hasKey ? <button className="btn" disabled={busy} onClick={() => act(true)}>Try again</button> : <NeedsAgent />}
+      <button className="btn alt" disabled={busy} onClick={() => act(false)}>Take it off the shelf</button>
     </div>
   );
 }

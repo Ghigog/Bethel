@@ -7,6 +7,9 @@ import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
 import { Shelf } from "@/components/Shelf";
 import { CoursePanel } from "@/components/CoursePanel";
+import { DraftPanel, NewCoursePanel } from "@/components/DraftPanel";
+import { getDraft } from "@/lib/server/drafts";
+import { NEW_COURSE } from "@/lib/links";
 import { deskData, sessionHref, sessionStop, sessionVerb } from "@/lib/server/desk";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
@@ -23,7 +26,7 @@ const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 /** The Study, the app's one main page: your standing, the calendar, the shelf of courses and your seals on the side bar;
     this week and a course on the touch screen: the book picked from the shelf (`?course=`), or else the next due
     lesson's course, open on its module. On a phone this week sits at the top of the side bar instead. */
-export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string }> }) {
+export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string; new?: string }> }) {
   const q = await searchParams;
   const d = deskData();
   if (!d.settings.onboarded && d.courseCount === 0) redirect("/welcome");
@@ -48,8 +51,12 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
   const thisWeek = cards.length ? <WeekCards cards={cards} today={today} /> : null;
   const year = parseYmd(today).getFullYear();
   // the course picked from the shelf; with none picked, the next due lesson's course, open on that lesson's module
-  const open = q.course ? getCourse(q.course) : null;
-  const due = !open && d.next ? getCourse(d.next.courseSlug) : null;
+  const course = q.course ? getCourse(q.course) : null;
+  // a book just created has no course in it yet: it opens on its draft, which takes the whole touch screen, as the new course screen does
+  const draft = q.course && !course ? getDraft(q.course) : null;
+  const open = course || draft;
+  const starting = !open && !!q.new;
+  const due = !open && !starting && d.next ? getCourse(d.next.courseSlug) : null;
   const dueStop = d.next ? sessionStop(d.next) : undefined;
 
   return (
@@ -107,23 +114,27 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
           </div>
         )}
 
-        {thisWeek && (
+        {thisWeek && !draft && !starting && (
           <section className="stack only-desk" style={{ gap: 8 }} aria-label="This week">
             <div className="dayhead">This week</div>
             {thisWeek}
           </section>
         )}
 
-        {!d.next && !open && (
+        {!d.next && !open && !starting && (
           <div className="panel pad stack enter">
             <div className="title-l">{d.courseCount ? "Every lesson is done." : "Every university starts with one course."}</div>
-            <p className="lbl">{d.courseCount ? "Pick a course from your shelf to unlock its next module, or draft a new one." : "Name a subject at the Drafting Table and Compass will draw up the course and its reading list."}</p>
-            {!d.courseCount && <Link href="/new" className="btn">Found your first course</Link>}
+            <p className="lbl">{d.courseCount ? "Pick a course from your shelf to unlock its next module, or draft a new one." : "Name a subject and Claude will draw up the course and its reading list."}</p>
+            {!d.courseCount && <Link href={NEW_COURSE} className="btn">Found your first course</Link>}
           </div>
         )}
 
-        {open ? (
-          <CoursePanel key={open.slug} slug={open.slug} unlock={q.unlock} />
+        {starting ? (
+          <NewCoursePanel />
+        ) : draft ? (
+          <DraftPanel key={draft.slug} draft={draft} />
+        ) : course ? (
+          <CoursePanel key={course.slug} slug={course.slug} unlock={q.unlock} />
         ) : (
           <>
             {due && <CoursePanel key={`due:${due.slug}:${dueStop}`} slug={due.slug} due={dueStop} />}
