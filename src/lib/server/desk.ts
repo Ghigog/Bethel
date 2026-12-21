@@ -1,18 +1,9 @@
-import { courseHref } from "../links";
 import { claudeReady } from "./claude";
 import { DAY_LONG, MONTHS, parseYmd, ymd } from "../dates";
 import { Session } from "../schedule";
 import { getSettings } from "./settings";
 import { profile } from "./events";
 import { currentPlan } from "./plan";
-
-export function sessionHref(s: Session): string {
-  if (s.kind === "unlock") return courseHref(s.courseSlug, `&unlock=${s.module}`);
-  if (s.kind === "viva") return `/viva/${s.lessonId}`;
-  if (s.kind === "defence") return `/capstone/${s.courseSlug}`;
-  if (s.kind === "capstone") return courseHref(s.courseSlug, "#capstone");
-  return `/lesson/${s.lessonId}`;
-}
 
 /** The stop on the course's progress bar that a session belongs to: its module, or the Capstone. */
 export function sessionStop(s: Session): string {

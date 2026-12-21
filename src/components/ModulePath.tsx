@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { STOP_EVENT } from "@/lib/term";
 
 export type PathStop = {
   key: string;
@@ -31,6 +32,12 @@ export function ModulePath({ stops, initial = null, idle }: { stops: PathStop[];
       root.current?.scrollIntoView({ block: "start" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // a pill tapped on the quarter's strip while its course is already on screen
+  useEffect(() => {
+    const on = (e: Event) => setOpen((e as CustomEvent<string | null>).detail);
+    window.addEventListener(STOP_EVENT, on);
+    return () => window.removeEventListener(STOP_EVENT, on);
   }, []);
   const shown = stops.find((s) => s.key === open) || null;
   // keep the last menu in the drawer while it folds shut, so it doesn't empty mid-animation

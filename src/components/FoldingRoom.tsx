@@ -6,7 +6,7 @@ import { Hinge } from "./Hinge";
 
 /** A room whose status screen, the side bar, folds away. On desktop the button is on the touch screen, beside the
     divider, and the bar closes completely. On a phone, where the bar comes first, the button is at the top of it and
-    this week stays when the rest closes. The choice is kept in a cookie on this device, so the server draws the page
+    the quarter's strip stays when the rest closes. The choice is kept in a cookie on this device, so the server draws the page
     the right way round from the start. */
 export function FoldingRoom({ name, folded: initial, top, children }: { name: string; folded: boolean; top: ReactNode; children: ReactNode }) {
   const [folded, setFolded] = useState(initial);
