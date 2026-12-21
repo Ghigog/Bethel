@@ -20,9 +20,9 @@ export const dynamic = "force-dynamic";
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
-/** The Study, the app's one main page: your standing, your seals and the shelf of courses on the status screen;
-    this week and the calendar on the touch screen. A book picked from the shelf (`?course=`) opens
-    over the calendar. On desktop this week moves across to sit above the calendar. */
+/** The Study, the app's one main page: your standing, your seals, the calendar and the shelf of courses on the side bar;
+    this week and a course on the touch screen: the book picked from the shelf (`?course=`), or else the next due
+    lesson's course, open on its module. On a phone this week sits at the top of the side bar instead. */
 export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string }> }) {
   const q = await searchParams;
   const d = deskData();
