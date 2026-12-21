@@ -134,7 +134,7 @@ describe("stability", () => {
     expect(mod.vault.getCourse("weaving")).toEqual(before); // nothing in the vault is touched
     // with one course open there is room to draft again
     const draft = await import("@/app/api/courses/draft/route");
-    const res = await draft.POST(post("/api/courses/draft", { request: "Glassblowing", material: "Frederic Schuler, Glassforming" }));
+    const res = await draft.POST(post("/api/courses/draft", { name: "Lampwork", material: "Frederic Schuler, Glassforming" }));
     expect(res.status).not.toBe(409);
     await res.text();
     await standing.POST(post("/x", { laid: false }), params);
