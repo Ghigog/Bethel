@@ -29,9 +29,9 @@ There are no points. The original vault had none, and the measure there was the 
 
 The rules are pure functions in `src/lib/game.ts`.
 
-## The opening question and the closing reflection
+## The closing reflection
 
-Study is framed by two quiet lines, with no prayer and nothing to earn. Above an open lesson the Reading Room shows one question to read, taken from the Rule (ch. 60): "Friend, what have you come for?" After you mark a lesson read or an exercise done it asks, "What did you learn today, and where did you fall short?" A line is enough, and it can be left. What you write is kept as `Lesson N - Reflections.md` beside the lesson, and the Examiner reads it at the Viva Voce.
+Study closes with one quiet question, with no prayer and nothing to earn. After you mark a lesson read or an exercise done the Reading Room asks, "What did you learn today, and where did you fall short?" A line is enough, and it can be left. What you write is kept as `Lesson N - Reflections.md` beside the lesson, and the Examiner reads it at the Viva Voce.
 
 ## Reading (lectio)
 

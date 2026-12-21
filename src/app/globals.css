@@ -684,7 +684,7 @@ button.wcard:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue-rin
 /* a Recovery Period in the plan: part of the rule, not a gap */
 .sess.rest { opacity: 0.75; border-style: dashed; box-shadow: none; cursor: default; }
 
-/* the opening question and closing reflection: quiet, never a task */
+/* the closing reflection: quiet, never a task */
 .ora { margin: 0; font-style: italic; font-size: 15px; color: var(--ink-3); text-align: center; letter-spacing: 0.01em; }
 .ora-close { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; border: 1px dashed var(--line-2); }
 .ora-close .ora { text-align: left; }
@@ -848,6 +848,13 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .guide-body > * { max-width: 100%; }
 .guide-body p { margin: 0; }
 .guide-do { background: var(--gold-soft); border-radius: 8px; padding: 7px 9px; line-height: 1.4; white-space: pre-wrap; }
+.guide-protocol > summary { list-style: none; }
+.guide-protocol > summary::-webkit-details-marker { display: none; }
+.guide-protocol > summary::after { content: "▸"; }
+.guide-protocol[open] > summary::after { content: "▾"; }
+.guide-body.prose { font-size: 13.5px; line-height: 1.5; }
+.guide-body.prose h3 { font-size: 14px; }
+.guide-body.prose > * + * { margin-top: 0; }
 .guide-check { display: flex; gap: 8px; align-items: flex-start; }
 .guide-success { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #fbf3dc; border: 1px solid #e6cf8a; display: flex; flex-direction: column; gap: 4px; }
 .guide-success > .lbl { color: #8a6a12; font-weight: 600; }
