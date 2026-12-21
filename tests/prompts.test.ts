@@ -24,7 +24,7 @@ describe("teaching prompts", () => {
   });
   it("a formula is only for what the student calculates, and no prompt hands one over to copy", () => {
     expect(systemPrompt("protocolus")).toContain("Formulas are tools, and most lessons have none.");
-    expect(systemPrompt("exercitium")).toContain("only when a step of this exercise's Praxis has the student calculate");
+    expect(systemPrompt("exercitium")).toContain("put it in that step, with each symbol in plain words");
     for (const p of ["architectus", "protocolus", "exercitium", "viva"] as const) expect(systemPrompt(p)).not.toMatch(/[φδ]/);
   });
   it("exercises keep the embedded question callouts", () => {

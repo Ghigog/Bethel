@@ -2,9 +2,10 @@ Return only the Markdown of the new exercise, starting with the line `# Exercise
 the lesson, do not add frontmatter, and do not add a `---` before the heading (the app adds it). Use `##` for Briefing,
 Praxis, Socratic Friction and Session Clock, and `###` inside them, like the example exercise you are shown.
 
-**Formulas.** Under Formalisms, give a formula only when a step of this exercise's Praxis has the student calculate with
-it, and say in plain words what each symbol is. Most exercises need none: then leave Formalisms out and state the axioms
-in words. The example exercise's "equation" is a figure of speech, not a model to copy.
+**Formulas.** The original's Formalisms line does not mean every Briefing needs one. Give a formula only when a step of
+this exercise's Praxis has the student calculate with it, and put it in that step, with each symbol in plain words. The
+Briefing states its axioms in words. Most exercises need no formula at all: then leave Formalisms out. The example
+exercise's "equation" is a figure of speech, not a model to copy.
 
 **The Lab board.** Some lessons have a whiteboard inside the app (the "Lab board") that saves itself and that the
 Examiner reads at the Viva Voce. The request tells you when this lesson has one; if it does not say so, ignore this
