@@ -1,6 +1,6 @@
 import { courseHref } from "../links";
 import { claudeReady } from "./claude";
-import { DAY_LONG, MONTHS, niceDate, parseYmd, ymd } from "../dates";
+import { DAY_LONG, MONTHS, parseYmd, ymd } from "../dates";
 import { Session } from "../schedule";
 import { getSettings } from "./settings";
 import { profile } from "./events";
@@ -28,21 +28,12 @@ export function deskData(now = new Date()) {
   const upcoming = plan.sessions;
   const todays = upcoming.filter((x) => x.date === today);
   const next = upcoming[0] || null;
-  const h = now.getHours();
-  const part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  let greet: string;
-  if (prof.ret.returning) greet = `Welcome back, ${s.name}. The library kept your seat warm. Your plan has been redrawn around today.`;
-  else if (!plan.courses.length) greet = `${part}, ${s.name}. Every university starts with one course.`;
-  else if (todays.length) greet = `${part}, ${s.name}. A letter is waiting in your pigeonhole.`;
-  else if (next) greet = `${part}, ${s.name}. Nothing booked today. Your next session is ${niceDate(next.date)}, but the desk is always open.`;
-  else greet = `${part}, ${s.name}. Every lesson is done. Time to unlock the next module or draft a new course.`;
   const d = parseYmd(today);
   return {
     today,
     weekday: DAY_LONG[d.getDay()],
     day: d.getDate(),
     month: MONTHS[d.getMonth()],
-    greet,
     prof: { ...prof, seals: [...prof.seals] },
     next,
     todays,
