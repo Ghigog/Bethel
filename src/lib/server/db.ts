@@ -25,6 +25,8 @@ const MIGRATIONS = [
      updated TEXT NOT NULL
    );
    CREATE TABLE IF NOT EXISTS read_progress (lesson TEXT PRIMARY KEY, pct REAL NOT NULL, updated TEXT NOT NULL);`,
+  // books a lesson quotes beyond its module's References: those are ticked in the syllabus, these here
+  `CREATE TABLE IF NOT EXISTS quoted_books (course TEXT NOT NULL, module INTEGER NOT NULL, book TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (course, module, book));`,
 ];
 
 export function getDb(): Database.Database {

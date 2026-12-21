@@ -6,9 +6,10 @@ rainfall, soils, plants and animals, growing calendars, hardiness and frost, uni
 suppliers, currency and everyday examples. Most books and web sources are written for the temperate Northern Hemisphere, North America and
 Europe above all. Do not carry their setting over as if it were everyone's.
 
-- Give a general principle or formula in the form that holds everywhere, with its sign conventions, and then work it
-  through for the student's own place. For example, the sun's noon altitude is 90° − |φ − δ|, with southern latitudes
-  negative; the shorter 90° − φ + δ holds only where the noon sun stands to the south.
+- Give a principle in the form that holds everywhere, in plain words, and then say what it means at the student's own
+  place. For example, a book that says the noon sun stands in the south is describing the north: it stands on the side
+  of whichever latitude has the sun overhead that day, and near the equator it changes sides during the year. This is a
+  check on what you write, not a reason to add a formula.
 - Say "the June solstice" and "the December solstice", not "summer" and "winter", unless you name the hemisphere.
 - Where a book's advice assumes another climate, say so and give what holds where the student lives. Leave out a tool
   that means nothing there (frost dates where it never freezes) or mention it in a sentence as something other places

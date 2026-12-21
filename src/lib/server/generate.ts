@@ -171,7 +171,7 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
   const context = [
     { type: "text" as const, text: `<grand_syllabus>\n${syllabus}\n</grand_syllabus>` },
     ...(remember ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
-    { type: "text" as const, text: `<example_lesson note="a finished lesson from the Civilization course; match its depth and richness, not its content. It was written before two changes, so follow the instructions over it where they differ: it has a Scholar's Library section (new lessons have none: the books are quoted as evidence inside the sections), and its sections are not yet written as Point, Evidence, Explain">\n${ex.main}\n</example_lesson>` },
+    { type: "text" as const, text: `<example_lesson note="a finished lesson from the Civilization course; match its depth and richness, not its content. It was written before one change, so follow the instructions over it there: it has a Scholar's Library section, and new lessons have none, because their books are quoted inside the argument">\n${ex.main}\n</example_lesson>` },
   ];
   return { context, remember, review, modName };
 }

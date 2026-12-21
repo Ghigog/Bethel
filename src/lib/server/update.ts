@@ -13,7 +13,7 @@ import { fileExists, getCourse, Lesson, listCourses, Module, readFile, writeFile
 import { ymd } from "../dates";
 
 /*
- * Bringing lessons written before the current rules (Point, Evidence, Explain; quotes beside their points and no
+ * Bringing lessons written before the current rules (an argument in prose, with quotes beside its claims and no
  * Scholar's Library; few formulas, in plain words; a Lab board) up to them. Asked for by the student, one module at a
  * time, and never run by itself.
  *

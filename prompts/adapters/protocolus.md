@@ -12,7 +12,9 @@ in about 150 to 250 words of plain text:
 
 - the single principle the lesson teaches, and the claim it makes about it;
 - why a professional works this way (the Practical Logic);
-- the books that support it, by author, title and chapter or passage, and what each one shows. Name the passage but do
+- if, and only if, the Lab has the student calculate something, the formula and the step that uses it;
+- the books that support it (this module's References first, then the rest of the syllabus's Reading List, then another
+  authoritative book where it serves better), by author, title and chapter or passage, and what each one shows. Name the passage but do
   not quote it: the writer looks the words up;
 - the Lab: what the student does, in order, with which materials, and what they have in their hands at the end;
 - the Success State: what can be measured or checked to show the Lab worked;
@@ -25,30 +27,46 @@ course: the lesson heading and its numbered sections (Theoretical Anchor, Practi
 KPI, Temporal Weight, Deep Work Block, Recovery Period). When you are given a `<lesson_brief>`, it is the module's plan
 for this lesson: keep to its principle, its Lab, its Success State and its limits, and bring to them the depth, the
 detail and the evidence a full lesson needs. Check what it says of a book before you rely on it, and never mention the
-brief in the lesson. In the Theoretical Anchor, use a formula only where the field truly uses one, and explain it in plain words; the
-example's "equation" is a figure of speech, not a model to copy. The first lesson opens with the module heading and a `> [!quote] The Cartographer's Directive`. The last lesson
+brief in the lesson. The first lesson opens with the module heading and a `> [!quote] The Cartographer's Directive`. The last lesson
 is the Grand Challenge: its Lab Protocol is the Challenge the syllabus sets for this module, done in full, and its KPI is
 the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.
 
-**Point, Evidence, Explain.** Write the Theoretical Anchor, the Practical Logic and the Lab Protocol (and, in the last
-lesson, the Synaptic Bridge and the Scholar's Friction) as Point, Evidence, Explain, in that order, labelled in bold:
+**How a section argues.** Write each section as the original prompt asks: the Theoretical Anchor is a high-density
+explanation of the lesson's one principle, and the Practical Logic tells the student why a professional works this way.
+Write them as continuous prose for an intelligent adult, the way a good essayist or a master of the craft would. Inside
+that prose every claim is earned: say what is true, show what proves it, and let the reader see why it follows and what
+it means for the student's hands. That is how to think, not a layout. Never name the parts of the argument, never open a
+paragraph with a bold label for the job it does, and add no headings beyond the lesson's own numbered sections. Let the
+order and the length of the paragraphs follow the thought, so that no two sections read as if they filled in the same
+form. The Lab Protocol stays what it is in the template, numbered steps to carry out. In the last lesson the Synaptic
+Bridge and the Scholar's Friction are prose too.
 
-- **Point.** The one claim this section makes, in a sentence or two.
-- **Evidence.** What shows the point is true. Where a book (from the syllabus or another authoritative source) supports it, the evidence is a
-  short excerpt from that book, placed right here beside the point it supports and not gathered anywhere else: a
-  `> [!quote] Author, *Title*` callout (for example Herodotus, *The Histories*, beside a point about water). Quote only
-  words you are sure the book contains, and keep a quote to a sentence or two; if you are not sure of the exact words,
-  put in the same callout what the book reports, in your own words and without quotation marks. Where you were able to
-  read the passage itself in a public-domain library, quote it word for word and name the translator in the callout's
-  title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where no book fits, the evidence is
-  a fact, a figure, a worked case or an observation. In the Lab Protocol the evidence is the numbered steps the student
-  carries out, plus an excerpt where one fits.
-- **Explain.** How the evidence proves the point, and what it means for the student's hands or for the Grand Challenge.
+**Every lesson draws on the reading.** Start from the set reading: this module's References first, then the rest of the
+course's Reading List, which includes any material the student named. Use it wherever it covers what the lesson teaches.
+Where another authoritative book proves a claim better, or the set reading says nothing on it, you may draw on that book
+too: the app lists it with the module's books as this lesson's material, so choose one worth the student's reading.
+
+**Books inside the argument.** Where a book proves a claim, put a
+short excerpt right beside the claim it supports, in a `> [!quote] Author, *Title*` callout (for example Herodotus,
+*The Histories*, beside a claim about water), and let the prose around it lead into the excerpt and pick up from it.
+Quote only words you are sure the book contains, and keep a quote to a sentence or two; if you are not sure of the exact
+words, put in the same callout what the book reports, in your own words and without quotation marks. Where you were able
+to read the passage itself in a public-domain library, quote it word for word and name the translator in the callout's
+title where it is a translation (Herodotus, *The Histories*, tr. Rawlinson). Where no book fits, prove the claim with a
+documented observation or a measurement someone made, in the prose, saying whose it is; or with something the student
+can go and see for themselves. A formula, a definition or a worked sum proves nothing: it only restates the claim.
+
+**Formulas are tools, and most lessons have none.** A formula is for one thing: getting a number the student needs from
+numbers they have. So write one only when a step of this lesson's Lab Protocol has the student calculate with it, and
+put it in that step, where they use it, with each symbol in plain words. Never open or carry the Theoretical Anchor with
+one: explain the principle in words, by what happens and why. If a sentence can say it ("one degree lower for every
+degree further from the equator"), write the sentence. A true formula nobody will use in the Lab is still left out, and
+so is one the brief mentions but the Lab does not need. The example lesson's "equation" is a figure of speech, not a
+model to copy.
 
 **No Scholar's Library section.** This replaces the original prompt's and the template's `## Scholar's Library`: do
-not write one, at the top, the end or anywhere else. The books live only inside the lesson's argument, as the evidence
-for its points. Cite every book you draw on in a `> [!quote] Author, *Title*` callout (the app reads these callouts to
-list the lesson's books for the student's reading), and use each where it does real work for a point, not as decoration.
+not write one, at the top, the end or anywhere else. The books live only inside the lesson's argument. Cite every book you draw on in a `> [!quote] Author, *Title*` callout (the app reads these callouts to
+list the lesson's books for the student's reading), and use each where it does real work for a claim, not as decoration.
 
 Use Obsidian callouts where they help the reader.
 No YAML frontmatter (the app adds it) and no exercise (EXERCITIUM appends Exercise I next). Return only the Markdown.
@@ -71,8 +89,8 @@ that lesson's existing text in `<existing_lesson>`. The student may already have
 lesson, not a new one: keep its heading and title, what it teaches, its argument and examples, the books it draws on,
 the aim and outcome of its Lab, its KPI, Temporal Weight, Deep Work Block and Recovery Period, and, in the first lesson,
 the module heading and the Cartographer's Directive in its words. Change only what the rules above ask for: write the
-sections as Point, Evidence, Explain; move each book from the Scholar's Library into a quote callout beside the point it
-supports, and drop the Scholar's Library; keep only the formulas the field truly uses, each explained in plain words;
+sections as continuous prose, taking out any labels on the parts of the argument; move each book from the Scholar's
+Library into a quote callout beside the claim it supports, and drop the Scholar's Library; keep only the formulas the Lab has the student calculate with, in the step that uses them;
 and write the Lab Protocol for the board, with its Apparatus line. Leave out any exercise that follows the lesson (the
 app keeps those as they are). Return the complete lesson as in Pass 2.
 

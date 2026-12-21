@@ -1,9 +1,10 @@
 import { lessonPages, splitExercises } from "../markdown";
+import { getDb } from "./db";
 import { record } from "./events";
 import { parseDoc } from "./frontmatter";
 import { citedBook, Course, fileExists, getCourse, Lesson, Module, readFile, Reference, setReference, writeFile } from "./vault";
 
-/* A module's books: the References the syllabus gives it, and the books its lessons quote. They are there for the
+/* A module's books: the References the syllabus gives it, and any other book its lessons quote. They are there for the
    student's own reference, ticked off on the course as they are read. Nothing plans or examines them. */
 
 /** One book a lesson draws on. Older lessons list them in a `## Scholar's Library` at the top (title and author, then its
@@ -78,6 +79,59 @@ export function moduleBooks(mod: Module): ModuleBook[] {
     }
   }
   return [...out.values()];
+}
+
+/** A book on a module's list. `refs` are its References in the syllabus; none means it is there because a lesson quotes it.
+ *  `lessons` are the numbers of the lessons that brought it in, when it is lesson material; course material has none. */
+export type ReadingBook = { key: string; title: string; author: string; state: Reference["state"]; refs: number[]; lessons: number[] };
+
+/** Is this quoted book the one a citation names? A citation with no marks on its title may run on into the author:
+ *  "The New Organic Grower, Eliot Coleman, the opening chapters". */
+function names(citation: string, b: { title: string; author: string; key: string }): boolean {
+  const cited = citedBook(citation).key;
+  return cited === b.key || (!!b.author && cited.startsWith(citedBook(`${b.title} ${b.author}`).key));
+}
+
+/** The books the course was made from: the syllabus's Reading List (what the student named is in it) and every module's References. */
+function courseMaterial(course: Course): string[] {
+  const texts = course.modules.flatMap((m) => m.references.map((r) => r.text));
+  const list = course.syllabusPath ? readFile(course.syllabusPath).match(/^##\s+.*reading list.*$([\s\S]*?)(?=^#{1,2}\s|(?![\s\S]))/im) : null;
+  for (const line of list?.[1].split(/\r?\n/) || []) {
+    const m = line.match(/^[-*]\s+(.+)$/);
+    if (m) texts.push(m[1]);
+  }
+  return texts;
+}
+
+/** The module's reading list, one entry per book: its References, then every other book its lessons draw on. One of those
+ *  is course material if the course was made from it, and otherwise belongs to the lessons that quote it. A book is
+ *  read once every reference to it in the module is read, and set aside when every one is set aside. */
+export function moduleReading(course: Course, mod: Module): ReadingBook[] {
+  const set = uniqueBooks(mod.references.map((r) => r.text)).map((b) => {
+    const refs = mod.references.filter((r) => citedBook(r.text).key === b.key);
+    const state = refs.every((r) => r.state === "read") ? "read" : refs.every((r) => r.state === "aside") ? "aside" : "open";
+    return { ...b, state: state as Reference["state"], refs: refs.map((r) => r.index), lessons: [] as number[] };
+  });
+  const marks = new Map(
+    (getDb().prepare(`SELECT book, state FROM quoted_books WHERE course = ? AND module = ?`).all(course.name, mod.number) as { book: string; state: Reference["state"] }[]).map((r) => [r.book, r.state]),
+  );
+  const material = courseMaterial(course);
+  const quoted = moduleBooks(mod)
+    .filter((b) => !mod.references.some((r) => names(r.text, b)))
+    .map(({ key, title, author, lessons }) => ({ key, title, author, state: marks.get(key) || ("open" as const), refs: [], lessons: material.some((t) => names(t, { key, title, author })) ? [] : lessons.map((l) => l.number) }));
+  return [...set, ...quoted.filter((b) => !b.lessons.length), ...quoted.filter((b) => b.lessons.length)];
+}
+
+/** Mark a book that is on the list only because a lesson quotes it. */
+export function markQuotedBook(slug: string, moduleNumber: number, key: string, state: Reference["state"]) {
+  const course = getCourse(slug);
+  const mod = course?.modules.find((m) => m.number === moduleNumber);
+  const book = course && mod && moduleReading(course, mod).find((b) => b.key === key && !b.refs.length);
+  if (!course || !book) throw new Error("Book not found.");
+  getDb()
+    .prepare(`INSERT INTO quoted_books (course, module, book, state) VALUES (?, ?, ?, ?) ON CONFLICT(course, module, book) DO UPDATE SET state = excluded.state`)
+    .run(course.name, moduleNumber, key, state);
+  if (state === "read" && book.state !== "read") record("reading", { course: course.name, meta: { module: moduleNumber, ref: book.title } });
 }
 
 /** The module's own introduction: the `# Module …` heading and Cartographer's Directive that PROTOCOLUS
