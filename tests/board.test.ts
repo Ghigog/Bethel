@@ -45,6 +45,25 @@ describe("the Lab board", () => {
     expect(readBoard(lesson)).toBe(before);
   });
 
+  it("never loses a drawing to an empty save", async () => {
+    const { readBoard, writeBoard, writePicture, picturePath } = await import("@/lib/server/board");
+    const lesson = { path: "03_Courses/Pottery/Module I/Lesson 9 - Glaze.md" };
+    const full = (end: string) => path.join(tmp, "vault/03_Courses/Pottery/Module I", `Lesson 9 - Glaze.${end}`);
+    const scene = (...ids: string[]) => JSON.stringify({ type: "excalidraw", version: 2, elements: ids.map((id) => ({ id, type: "rectangle" })), appState: {}, files: {} });
+    const png = (n: number) => Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG\r\n\x1a\n"), Buffer.alloc(n)]);
+    writeBoard(lesson, scene("work"));
+    writePicture(lesson, png(1));
+    writeBoard(lesson, scene());
+    writeBoard(lesson, scene()); // a second empty save does not push the drawing out
+    expect(fs.readFileSync(full("previous.excalidraw"), "utf8")).toBe(scene("work"));
+    // begun again: the picture of the lost board is kept before a new one replaces it
+    writeBoard(lesson, scene("new"));
+    writePicture(lesson, png(2));
+    expect(readBoard(lesson)).toBe(scene("new"));
+    expect(fs.readFileSync(full("previous.board.png"))).toEqual(png(1));
+    expect(fs.readFileSync(path.join(tmp, "vault", picturePath(lesson)))).toEqual(png(2));
+  });
+
   it("goes out with the vault export", async () => {
     const { exportZip } = await import("@/lib/server/exporter");
     const JSZip = (await import("jszip")).default;
