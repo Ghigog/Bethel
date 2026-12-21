@@ -123,8 +123,14 @@ export function Reader(props: {
     setPage(VIVA);
     setWarned(false);
     backToTop();
+    // the Examiner's pen is seen at work: each mark lands on the board as he writes it, before he says a word
+    let written: Mark[] = [];
     const began = await chat.begin({
       unfinished,
+      onMark: (i, mark) => {
+        written = [...written.slice(0, i), mark];
+        board!.setMarks(written);
+      },
       before: async () => {
         if (ask && said.trim()) {
           await api(`/api/lessons/${props.lessonId}`, "POST", { step: "reflect", after: ask, text: said });
@@ -134,6 +140,8 @@ export function Reader(props: {
         // held from this moment: what the Examiner reads and what is on the board must be the same thing
         board!.setHeld(true);
         await board!.handIn();
+        // a board handed in again is clean until he marks it
+        board!.setMarks(null);
         // an unfinished board is no exercise done, so it earns nothing on the way in
         if (unfinished) return;
         if (stage === "read") await api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" });
@@ -143,15 +151,22 @@ export function Reader(props: {
         }
       },
     });
-    if (!began) board!.setHeld(false);
+    if (!began) {
+      board!.setHeld(false);
+      await marksBack();
+    }
+  }
+
+  /** The marks kept beside the board: those of the last examination that was finished, if there was one. */
+  async function marksBack() {
+    const kept = await fetch(`/api/board/${props.lessonId}?marks=1`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ marks: { marks: Mark[] } | null }>) : null)).catch(() => null);
+    board!.setMarks(kept?.marks?.marks?.length ? kept.marks.marks : null);
   }
 
   async function startOver() {
     if (!(await chat.abandon())) return;
     board!.setHeld(false);
-    // the marks of an earlier, finished examination stand again
-    const kept = await fetch(`/api/board/${props.lessonId}?marks=1`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ marks: { marks: Mark[] } | null }>) : null)).catch(() => null);
-    board!.setMarks(kept?.marks?.marks?.length ? kept.marks.marks : null);
+    await marksBack();
   }
 
   async function keep() {

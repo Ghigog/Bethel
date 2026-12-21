@@ -931,11 +931,11 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .mark-layer path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .mark-layer .mark-halo { stroke: #fff; }
 .mark-words { font-family: Excalifont, Xiaolai, cursive; fill: currentColor; stroke: #fff; stroke-linejoin: round; paint-order: stroke; white-space: pre; }
-.mark-layer.fresh path { stroke-dasharray: 1; animation: mark-draw 0.35s ease-out calc(var(--turn) * 120ms) backwards; }
-.mark-layer.fresh .mark-words { animation: mark-write 0.4s ease-out calc(var(--turn) * 120ms + 200ms) backwards; }
+.mark-layer .fresh path { stroke-dasharray: 1; animation: mark-draw 0.4s ease-out calc(var(--turn) * 320ms) backwards; }
+.mark-layer .fresh .mark-words { animation: mark-write 0.45s ease-out calc(var(--turn) * 320ms + 220ms) backwards; }
 @keyframes mark-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
 @keyframes mark-write { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mark-layer.fresh path, .mark-layer.fresh .mark-words { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mark-layer .fresh path, .mark-layer .fresh .mark-words { animation: none; } }
 .strip { pointer-events: none; transform-origin: 0 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tools .find { display: flex; gap: 6px; align-items: center; }

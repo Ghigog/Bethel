@@ -101,6 +101,10 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
 
   // the Examiner's marks can be put aside to see the work alone; the choice is kept
   const [marksOn, setMarksOn] = useState(true);
+  // marks hidden earlier are shown again while the board is with the Examiner: he is writing on it now
+  useEffect(() => {
+    if (held) setMarksOn(true);
+  }, [held]);
   useEffect(() => setMarksOn(window.localStorage.getItem(MARKS_KEY) !== "hidden"), []);
   function showMarks(on: boolean) {
     setMarksOn(on);

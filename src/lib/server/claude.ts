@@ -83,6 +83,9 @@ export async function generateJSON<T>(opts: {
   effort?: Effort;
   maxTokens?: number;
   onProgress?: (chars: number) => void;
+  /** given the answer piece by piece as it is written; `again` is called if it has to be asked for a second time */
+  onPiece?: (piece: string) => void;
+  again?: () => void;
   /** told the name of the model that answers, such as "Opus 5.6", as soon as it is known */
   onModel?: (name: string) => void;
   history?: Anthropic.Beta.Messages.BetaMessageParam[];
@@ -98,7 +101,9 @@ export async function generateJSON<T>(opts: {
       model: cliModel(opts.step),
       onModel: (id) => named(sawCliModel(opts.step, id)),
       effort: opts.effort ?? "medium",
-      onText: opts.onProgress ? (t) => opts.onProgress!((n += t.length)) : undefined,
+      onText: opts.onProgress || opts.onPiece ? (t) => (opts.onProgress?.((n += t.length)), opts.onPiece?.(t)) : undefined,
+      // Claude Code may hand a structured answer over as the input of a tool call, which arrives in pieces of its own kind
+      onJson: opts.onPiece,
     });
     if (r.structured !== undefined && r.structured !== null) return r.structured as T;
     return JSON.parse(r.text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as T;
@@ -116,11 +121,14 @@ export async function generateJSON<T>(opts: {
       ...fallbackParams(m),
     });
     stream.on("streamEvent", (e) => void (e.type === "message_start" && named(modelTitle(e.message.model))));
-    if (opts.onProgress) stream.on("text", (t) => opts.onProgress!((n += t.length)));
+    if (opts.onProgress || opts.onPiece) stream.on("text", (t) => (opts.onProgress?.((n += t.length)), opts.onPiece?.(t)));
     return stream.finalMessage();
   };
   let msg = await ask();
-  if (missedSchema(msg)) msg = await ask(); // asking once more usually works
+  if (missedSchema(msg)) {
+    opts.again?.();
+    msg = await ask(); // asking once more usually works
+  }
   if (missedSchema(msg)) throw new Error("Claude's answer came back in the wrong shape. Try again.");
   check(msg);
   return JSON.parse(jsonOf(msg)) as T;
