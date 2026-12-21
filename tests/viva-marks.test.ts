@@ -31,6 +31,8 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   if (/blindSpotTitle/.test(schema)) s = { opening: "Sit.", precision: "p", deviation: "d", questions: [{ title: "A", text: "a?" }, { title: "B", text: "b?" }, { title: "C", text: "c?" }], probe: "why?", blindSpotTitle: "Glaze", blindSpot: "Review it.", marks: ${JSON.stringify(MARKS)}, tally: ${JSON.stringify(TALLY)} };
   else if (/followUp/.test(schema)) s = { feedback: "Sound.", mood: "satisfied", followUp: "" };
   else s = { timingNote: "On time.", timeRatio: 1, verdict: "Re-examine", summary: "The shelf is missing.", closing: "Do it and come back.", resolved: [] };
+  const whole = JSON.stringify(s);
+  for (let i = 0; i < whole.length; i += 40) process.stdout.write(JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: i % 80 ? { type: "input_json_delta", partial_json: whole.slice(i, i + 40) } : { type: "text_delta", text: whole.slice(i, i + 40) } } }) + "\\n");
   process.stdout.write(JSON.stringify({ type: "result", subtype: "success", is_error: false, result: JSON.stringify(s), structured_output: s }) + "\\n");
 });
 `;
@@ -227,5 +229,18 @@ describe("one examination at a time, and marks that outlive a re-sit", () => {
     const f = JSON.parse(fs.readFileSync(full, "utf8"));
     fs.writeFileSync(full, JSON.stringify({ ...f, marks: [null, { pen: "pink" }, ...f.marks] }));
     expect(readMarks(FIRE)?.marks.length).toBe(f.marks.length);
+  });
+});
+
+describe("marks as they are written", () => {
+  it("hands each mark over while the opening is still coming, the same ones that are kept", async () => {
+    const { startViva, openVivaFor, abandonViva } = await import("@/lib/server/viva");
+    const had = openVivaFor("pottery/i/2");
+    if (had) abandonViva(had.id);
+    const live: unknown[] = [];
+    const row = await startViva("pottery/i/2", "", [], { unfinished: true, onMark: (i, m) => void (live[i] = m) });
+    expect(live.length).toBeGreaterThan(0);
+    expect(live).toEqual(row.state.marks);
+    abandonViva(row.id);
   });
 });

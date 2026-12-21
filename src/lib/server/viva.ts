@@ -19,6 +19,7 @@ import { nestHeadings } from "../compose";
 import { boardText } from "../board/extract";
 import { cleanMarks, cleanTally, type Mark, MARKS_SCHEMA, type Pen, TALLY_SCHEMA, type TallyRow } from "../board/marks";
 import type { BoardSpec } from "../board/spec";
+import { itemsSoFar } from "../viva/partial";
 
 /* The Examination Hall. A Viva Voce is a typed conversation:
    critique and questions first, then one answer at a time with inline feedback
@@ -215,7 +216,10 @@ export function saveEvidence(course: string, files: { name: string; type: string
 /** One examination of a lesson at a time. A page reloaded while the Examiner is still reading, a second tab or a "Try again"
  *  after a dropped connection gets the examination already open or on its way, never a second one. */
 const starting = new Map<string, Promise<VivaRow>>();
-export function startViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: { unfinished?: boolean } = {}): Promise<VivaRow> {
+/** `onMark` is told of each mark as the Examiner finishes writing it, before the rest of his opening exists. The marks kept
+ *  in the end are the finished answer's: the same ones in the same order, unless he had to be asked a second time. */
+export type StartOptions = { unfinished?: boolean; onMark?: (index: number, mark: Mark) => void };
+export function startViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: StartOptions = {}): Promise<VivaRow> {
   const open = openVivaFor(lessonId);
   if (open) return Promise.resolve(open);
   const going = starting.get(lessonId);
@@ -225,7 +229,25 @@ export function startViva(lessonId: string, evidence: string, attachments: VivaS
   return p;
 }
 
-async function beginViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: { unfinished?: boolean }): Promise<VivaRow> {
+/** Watches the opening as it is written and hands over each mark once it is whole. */
+function live(plan: BoardSpec, onMark: NonNullable<StartOptions["onMark"]>) {
+  let text = "";
+  let told = 0;
+  return {
+    onPiece(piece: string) {
+      text += piece;
+      if (!piece.includes("}")) return;
+      const marks = cleanMarks(itemsSoFar(text, "marks"), plan);
+      for (; told < marks.length; told++) onMark(told, marks[told]);
+    },
+    again() {
+      text = "";
+      told = 0;
+    },
+  };
+}
+
+async function beginViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: StartOptions): Promise<VivaRow> {
   const sub = vivaSubject(lessonId);
   if (!sub) throw new Error("Lesson not found.");
   const { course } = sub;
@@ -303,6 +325,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     schema: openSchema(!!plan),
     effort: "high",
     maxTokens: 24000,
+    ...(plan && options.onMark ? live(plan, options.onMark) : {}),
   });
   const questions: VivaQuestion[] = [
     ...r.questions.slice(0, 3).map((q) => ({ title: q.title.replace(/[:.]\s*$/, ""), text: q.text, kind: "stress" as const, turns: [], followUp: null })),

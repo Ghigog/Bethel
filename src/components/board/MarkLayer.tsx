@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type Controls, type Mark, MARK_LINE, type MarkMeasure, marksInWords, PEN_COLOURS, type Placed, placeOnBoard, strokesOf } from "@/lib/board/marks";
 import type { BoardSpec } from "@/lib/board/spec";
@@ -91,8 +91,9 @@ export function paintMarks(g: CanvasRenderingContext2D, placed: Placed[]) {
   g.restore();
 }
 
-/** Marks already shown once are not drawn on again when they are hidden and brought back. */
-const seen = new WeakSet<Mark[]>();
+/** Marks already shown once are not drawn on again when they are hidden and brought back, or when more arrive after them. */
+const drawn = new Set<string>();
+const keyOf = (p: Placed) => `${p.index}:${p.mark.section}:${p.mark.where}:${p.mark.item}:${p.mark.column}:${p.mark.text}`;
 
 /** The Examiner's marks, written over the board. They are a layer of the page and never elements of the drawing: the student's
  *  work, its file and the pictures of it do not know of them. The layer stands inside the sheet that holds the board's controls,
@@ -101,7 +102,9 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
   const [sheet, setSheet] = useState<Element | null>(null);
   const [ready, setReady] = useState<Mark[] | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
-  const fresh = useMemo(() => !seen.has(marks), [marks]);
+  // each mark is drawn on once, when it first appears: at once if it came alone (the Examiner is writing now), one after
+  // another if a whole board of them came together
+  const turns = useRef(new Map<string, number>());
 
   // the controls come up a moment after the board does
   useEffect(() => {
@@ -128,8 +131,12 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
     if (!sheet || ready !== marks) return;
     const place = () => {
       const next = placeNow(api, spec, marks);
+      const fresh = next.filter((p) => !drawn.has(keyOf(p)));
+      fresh.forEach((p, i) => {
+        turns.current.set(keyOf(p), i);
+        drawn.add(keyOf(p));
+      });
       setPlaced((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
-      seen.add(marks);
     };
     place();
     // and once more when the controls have settled into the room kept for them
@@ -137,13 +144,14 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
     return () => clearTimeout(later);
   }, [api, spec, marks, rev, sheet, ready]);
 
-  if (!sheet || ready !== marks || !placed.length) return null;
+  // (while a new mark's letters load, the ones already there stay)
+  if (!sheet || !placed.length) return null;
   return createPortal(
-    <svg className={`mark-layer ${fresh ? "fresh" : ""}`} width={1} height={1} role="img" aria-label={marksInWords(marks, spec)}>
+    <svg className="mark-layer" width={1} height={1} role="img" aria-label={marksInWords(marks, spec)}>
       {placed.map((p) => {
         const t = p.text;
         return (
-          <g key={`${p.index}:${p.mark.section}:${p.mark.text}`} color={PEN_COLOURS[p.mark.pen]} style={{ "--turn": p.index } as React.CSSProperties} data-mark={p.index} data-how={p.how}>
+          <g key={keyOf(p)} className={turns.current.has(keyOf(p)) ? "fresh" : undefined} color={PEN_COLOURS[p.mark.pen]} style={{ "--turn": turns.current.get(keyOf(p)) ?? 0 } as React.CSSProperties} data-mark={p.index} data-how={p.how}>
             {/* every halo before any ink, so one stroke's halo does not cut the stroke it crosses */}
             {strokesOf(p).map((s, i) => !s.bare && <path key={`h${i}`} className="mark-halo" d={s.d} strokeWidth={s.width + 4} pathLength={1} />)}
             {strokesOf(p).map((s, i) => <path key={i} d={s.d} strokeWidth={s.width} pathLength={1} />)}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, streamPost } from "@/lib/client/api";
+import type { Mark } from "@/lib/board/marks";
 import { play } from "@/lib/client/sound";
 import { SEALS } from "@/lib/game";
 import { renderMarkdown } from "@/lib/markdown";
@@ -33,7 +34,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
   const stamped = useRef("");
 
   /** `before` runs first (saving the board, say); if it fails, nothing is begun. True once the Viva Voce is open. */
-  async function begin({ evidence = "", files = [], unfinished = false, before }: { evidence?: string; files?: File[]; unfinished?: boolean; before?: () => Promise<void> } = {}) {
+  async function begin({ evidence = "", files = [], unfinished = false, before, onMark }: { evidence?: string; files?: File[]; unfinished?: boolean; before?: () => Promise<void>; /** each mark, as the Examiner writes it on the board */ onMark?: (index: number, mark: Mark) => void } = {}) {
     if (busy) return false;
     setBusy("begin");
     setError(null);
@@ -45,7 +46,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
       f.set("evidence", evidence);
       if (unfinished) f.set("unfinished", "1");
       files.forEach((x) => f.append("files", x));
-      const r = await streamPost("/api/viva/start", f, () => {});
+      const r = await streamPost("/api/viva/start", f, (e) => void (e.type === "mark" && onMark?.(e.index as number, e.mark as Mark)));
       if (!r.viva) throw new Error("The Examiner did not answer. Try again.");
       setViva(r.viva as VivaView);
       play("pop");

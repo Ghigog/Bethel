@@ -19,8 +19,9 @@ export async function POST(req: Request) {
   if (!evidence.trim() && !files.length && !onBoard) return fail("Bring some evidence: your work, notes or a photo of the exercise.");
   if (files.some((f) => f.size > MAX_FILE)) return fail("Each file must be under 20 MB.");
   const saved = saveEvidence(found.course.name, await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type || "application/octet-stream", data: Buffer.from(await f.arrayBuffer()) }))));
-  return ndjson(async () => {
-    const row = await startViva(lessonId, evidence, saved, { unfinished });
+  return ndjson(async (send) => {
+    // each mark goes to the board as the Examiner writes it, ahead of his opening words
+    const row = await startViva(lessonId, evidence, saved, { unfinished, onMark: (index, mark) => send({ type: "mark", index, mark }) });
     return { viva: publicState(row) };
   });
 }
