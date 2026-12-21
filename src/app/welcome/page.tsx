@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 export default function WelcomePage() {
   const s = getSettings();
   const connect = connectProps(true);
-  return <Welcome name={s.name} studyDays={s.studyDays} weeklyHours={s.weeklyHours} connect={connect} courses={listCourses().map((c) => c.name)} />;
+  return <Welcome name={s.name} place={s.place} studyDays={s.studyDays} weeklyHours={s.weeklyHours} connect={connect} courses={listCourses().map((c) => c.name)} />;
 }
