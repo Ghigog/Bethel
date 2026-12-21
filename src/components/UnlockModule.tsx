@@ -78,7 +78,7 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
   if (done)
     return (
       <div className="stack">
-        <div className="note warm"><b>Module {numeral} is open.</b> {done.length} lessons are on the shelf.</div>
+        <div className="note warm"><b>Module {numeral} is open.</b> Lesson 1 is ready.</div>
         {done.map((l, i) => (
           <div key={i} className="mod-card" style={{ animationDelay: `${i * 0.08}s` }}>
             <b>{i + 1}</b>

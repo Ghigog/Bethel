@@ -6,8 +6,9 @@ import { ModulePath } from "@/components/ModulePath";
 import { CourseCover, shade } from "@/components/Room";
 import { ScrollHere } from "@/components/ScrollHere";
 import { SheetBooks } from "@/components/SheetBooks";
+import { NextLesson } from "@/components/NextLesson";
 import { UnlockModule } from "@/components/UnlockModule";
-import { getCourse, courseProgress, readFile, citedBook, proctorStatement } from "@/lib/server/vault";
+import { getCourse, courseProgress, readFile, citedBook, isLastLesson, moduleFinished, proctorStatement } from "@/lib/server/vault";
 import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
 import { courseStanding, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
@@ -17,7 +18,8 @@ import { parseDoc } from "@/lib/server/frontmatter";
 import { renderMarkdown, unboxCallouts } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
 import { niceDate } from "@/lib/dates";
-import { clearJob, getJob, unlockKey } from "@/lib/server/jobs";
+import { lessonsDue } from "@/lib/server/ahead";
+import { aheadKey, clearJob, getJob, unlockKey } from "@/lib/server/jobs";
 import { restoreSetAside } from "@/lib/server/generate";
 
 const STAGE: Record<Stage, { label: string; cls: string }> = {
@@ -44,8 +46,8 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
   const p = courseProgress(course);
   const plan = currentPlan();
   const hasKey = claudeReady();
-  // a module still being written counts as locked, so the next one doesn't offer to start alongside it
-  const firstLocked = course.modules.find((m) => !m.lessons.length || getJob(unlockKey(course.slug, m.number))?.status === "running");
+  // a module with lessons still to be written counts as locked, so the next one doesn't offer to start alongside it
+  const firstLocked = course.modules.find((m) => !m.lessons.length || m.planned.length > 0 || getJob(unlockKey(course.slug, m.number))?.status === "running");
   const want = Number(unlock) || null;
   // the syllabus itself is the brief Claude wrote the course from; of it the page shows only the Proctor's Statement
   const proctor = course.syllabusPath ? proctorStatement(parseDoc(readFile(course.syllabusPath)).body) : null;
@@ -89,9 +91,9 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
       <span className={`mnum ${done ? "done" : ""}`}>{m.numeral}</span>
       <span className="grow" style={{ minWidth: 0 }}>
         <b style={{ display: "block" }}>{m.title}</b>
-        <span className="lbl">{m.subtitle || (m.lessons.length ? `${m.lessons.length} lessons` : "Not yet written")}</span>
+        <span className="lbl">{m.subtitle || (m.lessons.length ? `${m.lessons.length + m.planned.length} lessons` : "Not yet written")}</span>
       </span>
-      {writing ? <span className="pill blue">Being written</span> : m.lessons.length ? <span className="pill">{m.lessons.filter((l) => l.completed).length}/{m.lessons.length}</span> : <span className="pill">Locked</span>}
+      {writing ? <span className="pill blue">Being written</span> : m.lessons.length ? <span className="pill">{m.lessons.filter((l) => l.completed).length}/{m.lessons.length + m.planned.length}</span> : <span className="pill">Locked</span>}
     </Fragment>
   );
   // the module's books, at the foot of the course sheet while the module is open
@@ -117,7 +119,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
               <span className={`stn ${st === "done" ? "done" : ""}`} style={{ width: 22, height: 22, fontSize: 11 }}>{st === "done" ? "✓" : i + 1}</span>
               <span className="grow" style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 15 }}>{l.title}</b>
-                {m.challenge && l === m.lessons[m.lessons.length - 1] && <span className="lbl" style={{ display: "block", color: "var(--gold-ink)" }}>Grand Challenge</span>}
+                {m.challenge && isLastLesson(m, l) && <span className="lbl" style={{ display: "block", color: "var(--gold-ink)" }}>Grand Challenge</span>}
                 <span className="lbl" style={{ display: "block" }}>
                   {l.hours} h{l.verdict ? ` · ${l.verdict}` : plan.finish[l.id] ? ` · by ${niceDate(plan.finish[l.id])}` : ""}
                 </span>
@@ -125,6 +127,12 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
               <span className={`pill ${STAGE[st].cls}`}>{STAGE[st].label}</span>
             </Link>
           );
+        })}
+        {m.planned.map((l, i) => {
+          const row = { number: l.number, title: l.title, hours: l.hours, challenge: !!m.challenge && i === m.planned.length - 1 };
+          const job = i === 0 ? getJob(aheadKey(slug, m.number)) : null;
+          const due = i === 0 && (lessonsDue(m) > 0 || job?.status === "running");
+          return <NextLesson key={l.number} slug={slug} module={m.number} {...row} due={due} job={due ? job : null} resume={hasKey && !laid} />;
         })}
       </div>
     );
@@ -175,8 +183,8 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
           }
           stops={[
             ...course.modules.map((m, i) => {
-              const done = m.lessons.length > 0 && m.lessons.every((l) => l.completed);
-              const now = !done && (m.lessons.length > 0 ? m.lessons.some((l) => !l.completed) : m === firstLocked) && !course.modules.slice(0, i).some((x) => x.lessons.some((l) => !l.completed));
+              const done = moduleFinished(m);
+              const now = !done && (m.lessons.length > 0 || m === firstLocked) && !course.modules.slice(0, i).some((x) => x.lessons.length > 0 && !moduleFinished(x));
               const job = getJob(unlockKey(course.slug, m.number));
               const writing = job?.status === "running";
               // a finished job only matters while the module still has no lessons (it failed or stopped)

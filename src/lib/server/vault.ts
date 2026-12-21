@@ -31,6 +31,9 @@ export type Lesson = {
 /** One line of a module's References in the syllabus: an Obsidian checkbox. "aside" is `- [-]`, a source you cannot get hold of. */
 export type Reference = { index: number; text: string; state: "open" | "read" | "aside"; line: number };
 
+/** A lesson the module's outline holds that has not been written yet. */
+export type PlannedLesson = { number: number; title: string; hours: number; tags: string[]; focus: string; brief: string };
+
 export type Module = {
   number: number;
   numeral: string;
@@ -43,6 +46,8 @@ export type Module = {
   apparatus: string;
   references: Reference[];
   lessons: Lesson[];
+  /** the rest of the outline, still to be written; empty once every lesson is, and in modules written before outlines were kept */
+  planned: PlannedLesson[];
   dir: string | null;
 };
 
@@ -108,11 +113,13 @@ function exists(rel: string): boolean {
   return fs.existsSync(safeVaultPath(rel));
 }
 
+type SyllabusModule = Omit<Module, "lessons" | "planned" | "dir">;
+
 /** Parse the Grand Syllabus module callouts. */
-export function parseSyllabus(text: string): { modules: Omit<Module, "lessons" | "dir">[]; totalHours: number | null; capstone: string | null } {
+export function parseSyllabus(text: string): { modules: SyllabusModule[]; totalHours: number | null; capstone: string | null } {
   const lines = text.split(/\r?\n/);
-  const modules: Omit<Module, "lessons" | "dir">[] = [];
-  let cur: Omit<Module, "lessons" | "dir"> | null = null;
+  const modules: SyllabusModule[] = [];
+  let cur: SyllabusModule | null = null;
   let section = "";
   for (let li = 0; li < lines.length; li++) {
     const raw = lines[li];
@@ -213,6 +220,34 @@ function readLesson(course: string, courseSlug: string, moduleNum: number, modul
     recoveryHours: recovery ? recovery.hours : null,
     recoveryText: recovery ? recovery.text : null,
   };
+}
+
+/** The module's outline, kept beside its lessons: they are written from it one at a time, as the student reaches them. */
+const OUTLINE = "Lesson Map.json";
+
+/** Every lesson of the module's outline, written or not. Empty if the module has none. */
+export function readOutline(moduleDir: string): PlannedLesson[] {
+  if (!exists(`${moduleDir}/${OUTLINE}`)) return [];
+  try {
+    const { lessons } = JSON.parse(read(`${moduleDir}/${OUTLINE}`)) as { lessons: Omit<PlannedLesson, "number">[] };
+    return lessons.map((l, i) => ({ number: i + 1, title: String(l.title), hours: Number(l.hours) || 2, tags: (l.tags || []).map(String), focus: String(l.focus || ""), brief: String(l.brief || "") }));
+  } catch {
+    return [];
+  }
+}
+
+export function writeOutline(moduleDir: string, lessons: Omit<PlannedLesson, "number">[]) {
+  writeFile(`${moduleDir}/${OUTLINE}`, JSON.stringify({ lessons }, null, 2) + "\n");
+}
+
+/** Every lesson of the module is written and passed. */
+export function moduleFinished(m: Module): boolean {
+  return m.lessons.length > 0 && !m.planned.length && m.lessons.every((l) => l.completed);
+}
+
+/** Is this the module's last lesson, where its Grand Challenge is met? */
+export function isLastLesson(m: Module, l: Lesson): boolean {
+  return !m.planned.length && m.lessons[m.lessons.length - 1]?.id === l.id;
 }
 
 /** Tick, untick or set aside one reference: the checkbox on its own line of the syllabus, as Obsidian would. */
@@ -317,11 +352,11 @@ function loadCourse(name: string, dirRel: string): Course {
     const t = d.replace(/^Module\s+/i, "");
     byNum.set(/^\d+$/.test(t) ? parseInt(t, 10) : fromRoman(t), `${dirRel}/${d}`);
   }
-  const modules: Module[] = parsed.modules.map((m) => ({ ...m, lessons: [], dir: byNum.get(m.number) || null }));
+  const modules: Module[] = parsed.modules.map((m) => ({ ...m, lessons: [], planned: [], dir: byNum.get(m.number) || null }));
   // module folders not mentioned in the syllabus still count
   for (const [num, dir] of byNum) {
     if (!modules.find((m) => m.number === num))
-      modules.push({ number: num, numeral: toRoman(num), title: `Module ${toRoman(num)}`, subtitle: "", anchor: "", challenge: "", heuristic: "", apparatus: "", references: [], lessons: [], dir });
+      modules.push({ number: num, numeral: toRoman(num), title: `Module ${toRoman(num)}`, subtitle: "", anchor: "", challenge: "", heuristic: "", apparatus: "", references: [], lessons: [], planned: [], dir });
   }
   modules.sort((a, b) => a.number - b.number);
   for (const mod of modules) {
@@ -331,6 +366,7 @@ function loadCourse(name: string, dirRel: string): Course {
       .map((f) => readLesson(name, slug, mod.number, mod.dir!, f, all))
       .filter((l): l is Lesson => !!l)
       .sort((a, b) => a.number - b.number);
+    mod.planned = readOutline(mod.dir).filter((p) => !mod.lessons.some((l) => l.number === p.number));
   }
   return {
     name,
@@ -389,11 +425,12 @@ export function updateLessonField(lesson: Lesson, key: string, value: unknown) {
 export function courseProgress(c: Course): { done: number; total: number; pct: number; modulesDone: number } {
   const lessons = c.modules.flatMap((m) => m.lessons);
   const done = lessons.filter((l) => l.completed).length;
-  const modulesDone = c.modules.filter((m) => m.lessons.length > 0 && m.lessons.every((l) => l.completed)).length;
+  const modulesDone = c.modules.filter(moduleFinished).length;
   // modules not yet broken into lessons are assumed to be the size of an average known module
   const known = c.modules.filter((m) => m.lessons.length > 0);
-  const avg = known.length ? lessons.length / known.length : 3;
-  const total = lessons.length + c.modules.filter((m) => m.lessons.length === 0).length * avg;
+  const outlined = known.reduce((n, m) => n + m.lessons.length + m.planned.length, 0);
+  const avg = known.length ? outlined / known.length : 3;
+  const total = outlined + c.modules.filter((m) => m.lessons.length === 0).length * avg;
   return { done, total: Math.round(total), pct: total ? Math.round((done / total) * 100) : 0, modulesDone };
 }
 

@@ -37,6 +37,10 @@ Study is framed by two quiet lines, with no prayer and nothing to earn. Above an
 
 The References the syllabus gives each module are there for the student's own reference. While a module is open on the course, its books are listed at the foot of the course's coloured sheet; clicking one marks it read, or back to unread. They are the checkboxes already in the syllabus, so ticking one here ticks it in Obsidian too. Nothing plans or examines the reading: there are no reading sessions, no reading page and no Examiner question about it. A lesson not yet read lists the books it draws on under Read first, if you can, leaving out any already ticked read. Newly written lessons have no Scholar's Library section: each section is laid out as Point, Evidence, Explain, and the books are quoted as evidence beside the points they support, in `> [!quote] Author, *Title*` callouts, so the exact passage is in the lesson for the student to look up. Lessons written before keep their `## Scholar's Library` at the top. An older vault's `Reading Notes.md` files are left on disk and in the export, but nothing reads them. No books need uploading.
 
+## Lessons are written just ahead of you
+
+Unlocking a module plans all of it, then writes its first lesson. The outline is kept as `Lesson Map.json` beside the lessons, and the rest are written from it one at a time, so that two lessons you haven't passed are always ready: passing Lesson 1 has Lesson 3 written, passing Lesson 2 has Lesson 4. Lessons not written yet show on the course by title, greyed out, and have their hours in the plan. Each one is written with the blind spots still open at that point, and a course you leave part way costs nothing more. The next module opens once every lesson of this one is written. Modules written before this keep the lessons they have.
+
 ## Pausing a course
 
 Any number of courses can be open, and the plan shares your hours between them. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle in the open course (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
@@ -50,7 +54,7 @@ Any number of courses can be open, and the plan shares your hours between them. 
 ## What the Examiner remembers, and rest
 
 - **Blind spots carry forward.** Each Viva Voce is shown the blind spots still open from earlier Vivas in the course, read from the notes in the vault, and tests them where the lesson touches one. When a later Viva shows one resolved, the note says so and the Conversion seal is given.
-- **Timing audits are used.** The Examiner estimates your real time against the estimate. The next module's lessons are written with your pace and your open blind spots in front of PROTOCOLUS, as VIVA VOCE asks.
+- **Timing audits are used.** The Examiner estimates your real time against the estimate. The next module is planned with your pace and your open blind spots in front of PROTOCOLUS, as VIVA VOCE asks.
 - **Recovery Periods are kept.** The plan reads each lesson's Recovery Period and does not start the next lesson in that course until it has passed; the hours go to your other courses, and rest days show in the quarter's strip on the Study screen. A Viva waits for the night after its exercise. Both are advice in the rooms themselves: the door is never locked.
 
 Everything Claude writes is stored as Markdown in the same shape as an Obsidian study vault, so an export opens cleanly in Obsidian.
