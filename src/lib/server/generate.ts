@@ -272,13 +272,14 @@ async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step:
   const tags = ["lesson", ...l.tags.map((t) => slugify(t)).filter(Boolean)].slice(0, 6);
   const fm = `---\naliases:\ntags:\n${tags.map((t) => `  - ${t}`).join("\n")}\nimage:\ntotal time (hrs): ${l.hours}\ndeadline:\ncompleted: false\nboard: true\n---\n\n`;
 
-  // both are made from the finished lesson, so they are written side by side. A lesson whose board plan fails opens on
-  // a blank board, and one whose exercise fails can be given one in the Reading Room.
+  // both are made from the finished lesson, so through the API they are written side by side. Claude Code takes them in
+  // turn: each call is a process of its own, and a small server hasn't the memory for two. A lesson whose board plan
+  // fails opens on a blank board, and one whose exercise fails can be given one in the Reading Room.
   r.stage("exercise", `Laying out the Lab board and Exercise I for Lesson ${l.number}`, step + 1, steps);
-  const [spec, exercise] = await Promise.all([
-    planBoard(body, dossierNames(course), () => r.tick(1), r.onModel),
-    composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", onText: (t) => r.tick(t.length), onModel: r.onModel }).catch(() => ""),
-  ]);
+  const board = planBoard(body, dossierNames(course), () => r.tick(1), r.onModel);
+  if (provider() === "cli") await board;
+  const exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", onText: (t) => r.tick(t.length), onModel: r.onModel }).catch(() => "");
+  const spec = await board;
   const path = `${mod.dir}/Lesson ${l.number} - ${l.title}.md`;
   if (spec) writeSpec(path, spec);
   writeFile(path, fm + body + "\n" + (exercise ? `\n---\n\n${exercise}\n` : ""));
