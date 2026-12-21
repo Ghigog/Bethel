@@ -6,7 +6,7 @@ import { exampleLessonFile, exampleVivaFile, Phase, systemPrompt } from "./promp
 import { parseDoc } from "./frontmatter";
 import { splitExercises } from "../markdown";
 import { toRoman } from "./roman";
-import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, listDir, Module, readFile, readOutline, renamePath, slugify, writeFile, writeOutline } from "./vault";
+import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, listDir, Module, readFile, readOutline, removePath, renamePath, slugify, writeFile, writeOutline } from "./vault";
 import { COURSES } from "./paths";
 import { allEvents, record } from "./events";
 import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
@@ -150,10 +150,10 @@ export async function unlockModule(slug: string, moduleNumber: number, onEvent: 
   if (mod.lessons.length) throw new Error("This module already has lessons.");
   const r = reporter(onEvent);
   if (!mod.planned.length) {
-    r.stage("lessonMap", "Laying out the lessons", 0, 3);
+    r.stage("lessonMap", "Laying out the lessons", 0, 4);
     await outlineModule(course, mod, r);
   }
-  return (await nextLesson(slug, moduleNumber, r, 1, 3))!;
+  return (await nextLesson(slug, moduleNumber, r, 1, 4))!;
 }
 
 /** What PROTOCOLUS is shown for every lesson of a module: the syllabus, the Examiner's record and the house example. */
@@ -171,13 +171,14 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
   const context = [
     { type: "text" as const, text: `<grand_syllabus>\n${syllabus}\n</grand_syllabus>` },
     ...(remember ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
-    { type: "text" as const, text: `<example_lesson note="a finished lesson from the Civilization course; match its depth and richness, not its content. It was written before one change, so follow the instructions over it there: it has a Scholar's Library section, and new lessons have none, because their books are quoted inside the argument">\n${ex.main}\n</example_lesson>` },
+    { type: "text" as const, text: `<example_lesson note="a finished lesson from the Civilization course; match its depth and richness, not its content. It was written before one change, so follow the instructions over it there: it has a Scholar's Library section, and new lessons have none, because their books are quoted inside the argument. Its Lab Protocol is written out in full, where a new lesson leaves only notes for the exercise writer">\n${ex.main}\n</example_lesson>` },
   ];
   return { context, remember, review, modName };
 }
 
-/** Pass 3: the Lab board plan for one lesson. Null when Claude gives none; the board then opens blank. */
-export async function planBoard(body: string, kept: string[], onProgress: () => void, onModel?: (name: string) => void) {
+/** Pass 3: the Lab board plan for one lesson, laid out from its exercise (or, for a lesson that has none, from its
+ *  Lab Protocol). Null when Claude gives none. */
+export async function planBoard(body: string, exercise: string, kept: string[], onProgress: () => void, onModel?: (name: string) => void) {
   try {
     const plan = await generateJSON<{ sections: unknown[] }>({
       step: "board",
@@ -189,8 +190,9 @@ export async function planBoard(body: string, kept: string[], onProgress: () => 
       onModel,
       content: [
         { type: "text", text: `<lesson>\n${body}\n</lesson>` },
+        ...(exercise ? [{ type: "text" as const, text: `<exercise>\n${exercise}\n</exercise>` }] : []),
         ...(kept.length ? [{ type: "text" as const, text: `<dossier note="names under which earlier Labs of this course keep the student's work; a section may bring one in by setting bring to its exact name">\n${kept.map((k) => `- ${k}`).join("\n")}\n</dossier>` }] : []),
-        { type: "text", text: `Pass 3. Give the board plan for this lesson's Lab Protocol now.` },
+        { type: "text", text: `Pass 3. Give the board plan for this lesson's ${exercise ? "exercise" : "Lab Protocol"} now.` },
       ],
     });
     const spec = normaliseSpec(plan);
@@ -238,10 +240,22 @@ async function outlineModule(course: Course, mod: Module, r: Reporter) {
   );
 }
 
-/** Pass 2 for the first lesson of the outline not yet written, then its Lab board and Exercise I. The lesson appears
- *  in the course only when all of it is there. Returns its path, or null if the outline has nothing left to write. */
+/** Pass 2 for the first lesson of the outline not yet written, then its exercise, then the Lab board. Each is made from
+ *  the one before: the lesson leaves its Lab and KPI as notes, the exercise is written from them, and the board is laid
+ *  out from the exercise. The lesson appears in the course only when all three are there; until then what is finished
+ *  is kept as a draft, so a try that fails part way does not write it again. Returns its path, or null if the outline has nothing left to write. */
 export async function writeNextLesson(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void = () => {}): Promise<string | null> {
-  return nextLesson(slug, moduleNumber, reporter(onEvent), 0, 2);
+  return nextLesson(slug, moduleNumber, reporter(onEvent), 0, 3);
+}
+
+type Draft = { body?: string; exercise?: string };
+
+function readDraft(path: string): Draft {
+  try {
+    return fileExists(path) ? (JSON.parse(readFile(path)) as Draft) : {};
+  } catch {
+    return {};
+  }
 }
 
 async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step: number, steps: number): Promise<string | null> {
@@ -253,36 +267,48 @@ async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step:
   const isLast = l.number === outline.length;
   const { context, review, modName } = await moduleContext(course, mod);
   const by = lessonStep(isLast);
-  r.stage(by, `Writing Lesson ${l.number}: ${l.title}`, step, steps);
-  const md = await streamMarkdown({
-    step: by,
-    system: SYSTEM("protocolus"),
-    effort: "high",
-    content: [
-      ...context,
-      { type: "text", text: `<lesson_map module="${modName}">\n${outline.map((x) => `${x.number}. ${x.title} (${x.hours} h): ${x.focus}`).join("\n")}\n</lesson_map>` },
-      ...(l.brief ? [{ type: "text" as const, text: `<lesson_brief lesson="${l.number}">\n${l.brief}\n</lesson_brief>` }] : []),
-      { type: "text", text: `Pass 2. Write the complete file for Lesson ${l.number} of ${outline.length}: "${l.title}".${l.number === 1 ? " It is the first lesson." : ""}${isLast ? " It is the last lesson." : ""}${review}\n\n${LOOKUP_NOTE}` },
-    ],
-    lookup: true,
-    onModel: r.onModel,
-    onText: (t) => r.tick(t.length),
-  });
-  const body = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+  const draftPath = `${mod.dir}/Lesson ${l.number}.draft.json`;
+  const draft = readDraft(draftPath);
+  if (!draft.body) {
+    r.stage(by, `Writing Lesson ${l.number}: ${l.title}`, step, steps);
+    const md = await streamMarkdown({
+      step: by,
+      system: SYSTEM("protocolus"),
+      effort: "high",
+      content: [
+        ...context,
+        { type: "text", text: `<lesson_map module="${modName}">\n${outline.map((x) => `${x.number}. ${x.title} (${x.hours} h): ${x.focus}`).join("\n")}\n</lesson_map>` },
+        ...(l.brief ? [{ type: "text" as const, text: `<lesson_brief lesson="${l.number}">\n${l.brief}\n</lesson_brief>` }] : []),
+        { type: "text", text: `Pass 2. Write the complete file for Lesson ${l.number} of ${outline.length}: "${l.title}".${l.number === 1 ? " It is the first lesson." : ""}${isLast ? " It is the last lesson." : ""}${review}\n\n${LOOKUP_NOTE}` },
+      ],
+      lookup: true,
+      onModel: r.onModel,
+      onText: (t) => r.tick(t.length),
+    });
+    draft.body = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+    writeFile(draftPath, JSON.stringify(draft));
+  }
+  const body = draft.body;
   const tags = ["lesson", ...l.tags.map((t) => slugify(t)).filter(Boolean)].slice(0, 6);
   const fm = `---\naliases:\ntags:\n${tags.map((t) => `  - ${t}`).join("\n")}\nimage:\ntotal time (hrs): ${l.hours}\ndeadline:\ncompleted: false\nboard: true\n---\n\n`;
 
-  // both are made from the finished lesson, so through the API they are written side by side. Claude Code takes them in
-  // turn: each call is a process of its own, and a small server hasn't the memory for two. A lesson whose board plan
-  // fails opens on a blank board, and one whose exercise fails can be given one in the Reading Room.
-  r.stage("exercise", `Laying out the Lab board and Exercise I for Lesson ${l.number}`, step + 1, steps);
-  const board = planBoard(body, dossierNames(course), () => r.tick(1), r.onModel);
-  if (provider() === "cli") await board;
-  const exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", onText: (t) => r.tick(t.length), onModel: r.onModel }).catch(() => "");
-  const spec = await board;
+  // the exercise is where a module's Grand Challenge is worked out, so the last one is written by the same model as its lesson
+  const exerciseBy: Step = isLast ? by : "exercise";
+  if (!draft.exercise) {
+    r.stage(exerciseBy, `Writing the exercise for Lesson ${l.number}`, step + 1, steps);
+    draft.exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", step: exerciseBy, onText: (t) => r.tick(t.length), onModel: r.onModel });
+    if (!draft.exercise) throw new Error(`Claude didn't write the exercise for Lesson ${l.number}. Try again.`);
+    writeFile(draftPath, JSON.stringify(draft));
+  }
+  r.stage("board", `Laying out the whiteboard for Lesson ${l.number}`, step + 2, steps);
+  const plan = () => planBoard(body, draft.exercise!, dossierNames(course), () => r.tick(1), r.onModel);
+  const spec = (await plan()) || (await plan());
+  // the student's work happens on the board, so a lesson is not opened without one
+  if (!spec) throw new Error(`Claude couldn't lay out the whiteboard for Lesson ${l.number}. Try again.`);
   const path = `${mod.dir}/Lesson ${l.number} - ${l.title}.md`;
-  if (spec) writeSpec(path, spec);
-  writeFile(path, fm + body + "\n" + (exercise ? `\n---\n\n${exercise}\n` : ""));
+  writeSpec(path, spec);
+  writeFile(path, `${fm}${body}\n\n---\n\n${draft.exercise}\n`);
+  removePath(draftPath);
   return path;
 }
 
@@ -300,10 +326,10 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
   return clean;
 }
 
-async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
+async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; step?: Step; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
   const ex = exampleLesson();
   const md = await streamMarkdown({
-    step: "exercise",
+    step: o.step || "exercise",
     system: SYSTEM("exercitium"),
     effort: "high",
     content: [

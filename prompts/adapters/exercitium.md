@@ -7,10 +7,28 @@ this exercise's Praxis has the student calculate with it, and put it in that ste
 Briefing states its axioms in words. Most exercises need no formula at all: then leave Formalisms out. The example
 exercise's "equation" is a figure of speech, not a model to copy.
 
-**The Lab board.** Some lessons have a whiteboard inside the app (the "Lab board") that saves itself and that the
-Examiner reads at the Viva Voce. The request tells you when this lesson has one; if it does not say so, ignore this
-paragraph. For a lesson with a board: where an exercise has the student sketch, draw a diagram, fill a table or
-keep a photograph, tell them to do it on the lesson's Lab board, in the open space beside the Lab's sections, under a
-heading with the exercise's name. Do not send them to a paper notebook or to Obsidian for it, and never ask them to
-save, export or embed the result. Work that must happen away from the screen still happens there; the board is where
-its evidence goes.
+**The exercise is the Lab.** The lesson's Lab Protocol and KPI are notes left for you, and the student never sees them:
+they read the lesson's Theoretical Anchor and Practical Logic, and then do your exercise. So your exercise is that Lab,
+written out in full. The Praxis carries out exactly the task the notes set, in the detail a student needs to do it
+alone, and its Verification has them check every item of the KPI. Do not invent a second project, widen the task or add
+work the notes do not call for; make the one task clear and deep. Never mention the Lab Protocol, the KPI or the notes:
+state the task and its tests as your own. (An older lesson may have its Lab written out step by step. The exercise is
+still that same task.)
+
+The lesson has already taught the principle, so the Briefing does not teach it again: it gives what the student needs in
+mind to do this work well, and why the work commonly fails. Keep the whole exercise within the lesson's Temporal Weight,
+with time left to read the lesson.
+
+**Working parts the student never sees.** The Session Clock and the NotebookLM Directive guide whoever lays out the
+board and say how long the work should take; the app hides them. Put both at the end, under `## Session Clock` and
+`## NotebookLM Directive`, not above the Briefing. Keep every duration in the Session Clock and out of the Praxis, except
+a wait or a timing that is part of the work itself (rest the dough for an hour).
+
+**The Lab board.** The request tells you when this lesson has a whiteboard inside the app (the "Lab board"). Your exercise
+is then laid out on it, section by section, and the student works there. Give each stage of the Praxis a clear name and
+one kind of result, so that it can become a section: a table to fill (name its columns and rows), short answers, a drawing,
+photographs, timed trials, cards to order, a map to trace, a longer piece of writing. The board supplies a live map
+with tracing layers, a compass and a ruler in kilometres, stopwatches, blank tables, and room for photographs and writing,
+so never ask the student to bring any of that, to use a paper notebook or Obsidian instead, or to save, export or embed
+anything. In Setup, list only what they must bring themselves. Work that has to happen away from the screen still happens
+there, and the board is where its evidence goes, as photographs or screenshots. The Examiner reads the board at the Viva Voce.
