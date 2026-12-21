@@ -19,7 +19,8 @@ export function Reader(props: {
   hasKey: boolean;
   nextLesson: { id: string; title: string } | null;
   vivaDone: boolean;
-  board: boolean;
+  /** the page whose foot carries the way to the Lab board; null when the lesson has no board */
+  boardAt: number | null;
   closing: string;
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
 }) {
@@ -39,9 +40,6 @@ export function Reader(props: {
   const pageKey = `bethel:lesson-page:${props.lessonId}`;
   const last = props.pages.length - 1;
   const [page, setPage] = useState(0);
-  // the page that sets the Lab carries the way to its board; a lesson with no such page has it on the last one
-  const labAt = props.pages.findIndex((p) => /\blab\b/i.test(p.title));
-  const labPage = labAt < 0 ? last : labAt;
   useEffect(() => {
     const kept = Number(window.localStorage.getItem(pageKey));
     if (kept > 0 && kept <= last) setPage(kept);
@@ -198,7 +196,7 @@ export function Reader(props: {
               if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) turn(page + (dx < 0 ? 1 : -1));
             }}
           />
-          {props.board && page === labPage && (
+          {page === props.boardAt && (
             <Link href={`/board/${props.lessonId}`} className="btn alt">Open the Lab board</Link>
           )}
           <div className="pager">

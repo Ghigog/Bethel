@@ -164,6 +164,7 @@ export type LessonPage = { title: string; md: string };
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const TIMING = /^(?:temporal weight|deep work block|recovery period|estimate\b)/i;
 const KPI = /^(?:the\s+)?kpi\b/i;
+const LAB = /\blab\b/i;
 
 /** Tidy a page: no rules or blank lines at either end. */
 function trimPage(lines: string[]): string {
@@ -177,8 +178,9 @@ function trimPage(lines: string[]): string {
  *  own introduction (the `# Module …` heading and its Cartographer's Directive, which PROTOCOLUS writes
  *  into the first lesson) so it can be shown with the module instead. The file itself is not changed.
  *  A page starts at the Scholar's Library, at each numbered section (`### 1. The Theoretical Anchor`)
- *  and at any other heading of level 1 or 2; the timing sections are left out, and the KPI with `hideKpi`. */
-export function lessonPages(main: string, opts: { hideKpi?: boolean } = {}): { module: { title: string; md: string } | null; pages: LessonPage[] } {
+ *  and at any other heading of level 1 or 2; the timing sections are left out. With `onBoard` the Lab Protocol and its KPI are left out too, and handed back as
+ *  `lab` and `kpi` for the Lab board to show. `labAt` is the page the Lab belongs at the foot of. */
+export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { module: { title: string; md: string } | null; pages: LessonPage[]; lab: string; kpi: string; labAt: number } {
   type Sec = { kind: "page" | "module" | "lesson" | "lead"; title: string; lines: string[] };
   const secs: Sec[] = [{ kind: "lead", title: "", lines: [] }];
   let fence = false;
@@ -216,6 +218,9 @@ export function lessonPages(main: string, opts: { hideKpi?: boolean } = {}): { m
   const module = modSec ? { title: modSec.title.replace(/\s*[-–—:]\s*Lesson Protocol\s*$/i, "").trim(), md: trimPage(modSec.lines) } : null;
 
   const pages: LessonPage[] = [];
+  const lab: string[] = [];
+  const kpi: string[] = [];
+  let labAt = -1;
   let carry: string[] = []; // text under the lesson's own title (or before any heading) goes on the next page
   for (const s of secs) {
     if (s.kind === "module") continue;
@@ -226,16 +231,21 @@ export function lessonPages(main: string, opts: { hideKpi?: boolean } = {}): { m
     // Temporal Weight, Deep Work Block and Recovery Period are for the plan and the calendar, not for reading:
     // they stay in the file (the planner reads them) but are not shown as pages
     if (TIMING.test(s.title)) continue;
-    // where the Lab board carries the KPI items (ticked off in the sections that meet them), the lesson does not
+    // where the Lab is done on its board, the protocol and the KPI that measures it live there and the lesson does not
     // repeat them; the file keeps them for the Examiner
-    if (opts.hideKpi && KPI.test(s.title)) continue;
+    const isLab = LAB.test(s.title);
+    if (isLab && labAt < 0) labAt = opts.onBoard ? Math.max(0, pages.length - 1) : pages.length;
+    if (opts.onBoard && (isLab || KPI.test(s.title))) {
+      (isLab ? lab : kpi).push(trimPage(s.lines));
+      continue;
+    }
     const md = trimPage([...(carry.length && s.title !== "Scholar's Library" ? carry : []), ...s.lines]);
     if (s.title !== "Scholar's Library") carry = [];
-    pages.push({ title: s.title, md });
+    if (md.trim()) pages.push({ title: s.title, md });
   }
   if (carry.length) pages.push({ title: "Lesson", md: trimPage(carry) });
-  const kept = pages.filter((p) => p.md.trim());
-  return { module, pages: kept.length ? kept : [{ title: "Lesson", md: trimPage(main.split(/\r?\n/)) }] };
+  if (!pages.length) pages.push({ title: "Lesson", md: trimPage(main.split(/\r?\n/)) });
+  return { module, pages, lab: lab.join("\n\n"), kpi: kpi.join("\n\n"), labAt: labAt < 0 ? pages.length - 1 : Math.min(labAt, pages.length - 1) };
 }
 
 /** The module introduction as plain text: a callout (the Cartographer's Directive) loses its title line

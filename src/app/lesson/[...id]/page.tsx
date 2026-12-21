@@ -25,9 +25,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { main, exercises } = splitExercises(body);
   const r = (md: string) => renderMarkdown(md, { assetUrl: assetUrlFor });
   // one section to a page; the module's introduction is lifted out and shown on the course sheet instead
-  // a board that carries the KPI items shows them there, so the lesson leaves its KPI page out
-  const spec = lesson.board ? readSpec(lesson) : null;
-  const { pages } = lessonPages(main, { hideKpi: !!spec?.sections.some((s) => s.success.length) });
+  // a lesson with a laid-out board has its Lab Protocol and KPI there, not here
+  const { pages, labAt } = lessonPages(main, { onBoard: lesson.board && !!readSpec(lesson) });
   const events = allEvents();
   const stage = lessonStage(lesson, events);
   // still inside the Recovery Period of the lesson before? Say so; the door stays open
@@ -101,7 +100,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
         nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
         vivaDone={!!lesson.vivaPath}
-        board={lesson.board}
+        boardAt={lesson.board ? labAt : null}
       />
     </Room>
   );

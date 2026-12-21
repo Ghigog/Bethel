@@ -36,7 +36,7 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, title, kicker, fileName }: BoardProps) {
+export default function BoardCanvas({ lessonId, title, kicker, fileName, protocol }: BoardProps) {
   const url = `/api/board/${lessonId}`;
   const [initial, setInitial] = useState<Initial | null>(null);
   const [spec, setSpec] = useState<BoardSpec | null>(null);
@@ -366,7 +366,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName }: Board
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {spec && api && guide && <Guide spec={spec} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {spec && api && guide && <Guide protocol={protocol} spec={spec} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
       </div>
     </>
   );

@@ -52,10 +52,17 @@ describe("markdown", () => {
     expect(pages.some((p) => p.md.includes("Overnight."))).toBe(false); // the timing sections are for the plan, not shown
     expect(pages.some((p) => p.md.includes("Follow the water"))).toBe(false);
   });
-  it("leaves the KPI page out when the board carries it", () => {
-    const md = "## Lesson I: Clay\n\n### 1. The Lab Protocol\nDo it.\n\n### 2. The KPI (Success State)\nA pot.\n\n### 3. The Synaptic Bridge\nNext.";
+  it("leaves the Lab Protocol and KPI to the board, and says where the Lab belongs", () => {
+    const md = "## Lesson I: Clay\nOpening.\n\n### 1. The Anchor\nClay.\n\n### 2. The Lab Protocol\n**Apparatus.** A kiln.\n\n### 3. The KPI (Success State)\nA pot.\n\n### 4. The Synaptic Bridge\nNext.";
     expect(lessonPages(md).pages.map((p) => p.title)).toContain("The KPI (Success State)");
-    expect(lessonPages(md, { hideKpi: true }).pages.map((p) => p.title)).toEqual(["The Lab Protocol", "The Synaptic Bridge"]);
+    expect(lessonPages(md).labAt).toBe(1);
+    const out = lessonPages(md, { onBoard: true });
+    expect(out.pages.map((p) => p.title)).toEqual(["The Anchor", "The Synaptic Bridge"]);
+    expect(out.labAt).toBe(0);
+    expect(out.lab).toContain("**Apparatus.** A kiln.");
+    expect(out.kpi).toContain("A pot.");
+    // a Lab that comes first leaves the lesson's opening words for the next page
+    expect(lessonPages("## Lesson I: Clay\nOpening.\n\n### 1. The Lab Protocol\nDo it.\n\n### 2. The Bridge\nNext.", { onBoard: true }).pages[0].md).toContain("Opening.");
   });
   it("shows the module introduction as plain text, without the callout box or its title", () => {
     expect(unboxCallouts("> [!quote] The Cartographer's Directive\n> Follow the water.\n>\n> Then **build**.")).toBe("Follow the water.\n\nThen **build**.");

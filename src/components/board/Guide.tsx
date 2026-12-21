@@ -20,7 +20,7 @@ const HINT: Partial<Record<Section["kind"], string>> = {
   cards: "Double-click a card to write on it. Drag the cards into order and join them with arrows.",
 };
 
-export function Guide({ spec, api, rev, mapMode, setMapMode, map }: { spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
+export function Guide({ protocol, spec, api, rev, mapMode, setMapMode, map }: { protocol: string | null; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
   const [open, setOpen] = useState<string | null>(spec.sections.find((s) => s.kind !== "instruction")?.id ?? null);
   const [page, setPage] = useState<Section | null>(null);
   const [now, setNow] = useState(0);
@@ -50,6 +50,12 @@ export function Guide({ spec, api, rev, mapMode, setMapMode, map }: { spec: Boar
         {kpiTotal > 0 && <span className="lbl guide-kpi">KPI {kpiMet} of {kpiTotal}</span>}
         <span className="lbl">{work.filter((w) => !w.empty && w.section.kind !== "instruction").length} of {spec.sections.filter((s) => s.kind !== "instruction").length} begun</span>
       </div>
+      {protocol && (
+        <details className="guide-sec guide-protocol">
+          <summary className="guide-title"><span className="guide-dot na" /><span className="grow">The Lab Protocol in full</span></summary>
+          <div className="guide-body prose" dangerouslySetInnerHTML={{ __html: protocol }} />
+        </details>
+      )}
       {spec.sections.map((s, n) => {
         const w = work[n];
         return (
