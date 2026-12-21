@@ -37,9 +37,26 @@ export function writeBoard(lesson: Pick<Lesson, "path">, text: string) {
   const full = safeVaultPath(boardPath(lesson));
   fs.mkdirSync(path.dirname(full), { recursive: true });
   // write beside, then swap: a save cut short never leaves half a board
+  keepPrevious(lesson, full, scene.elements.length);
   const tmp = `${full}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, text, "utf8");
   fs.renameSync(tmp, full);
+}
+
+/** Never lose a drawing to an empty save. A board about to be emptied is kept as "….previous.excalidraw"; and when an
+ *  emptied board is begun again, the picture of what was on it is kept as "….previous.board.png". */
+function keepPrevious(lesson: Pick<Lesson, "path">, full: string, incoming: number) {
+  if (!fs.existsSync(full)) return;
+  let had = 0;
+  try {
+    had = (JSON.parse(fs.readFileSync(full, "utf8")) as { elements?: unknown[] }).elements?.length ?? 0;
+  } catch {
+    /* unreadable: nothing that could be kept as a board */
+  }
+  const base = full.replace(/\.excalidraw$/, "");
+  if (had && !incoming) fs.copyFileSync(full, `${base}.previous.excalidraw`);
+  const picture = safeVaultPath(picturePath(lesson));
+  if (!had && incoming && fs.existsSync(picture)) fs.copyFileSync(picture, `${base}.previous.board.png`);
 }
 
 /* ---------- the plan: which sections the board has ---------- */
