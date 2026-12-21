@@ -155,7 +155,7 @@ export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: stri
             </h1>
             <div className="lbl" style={{ fontSize: 13 }}>
               {p.done} of {p.total} lessons passed{course.totalHours ? ` · ${course.totalHours} hours` : ""}
-              {laid ? " · paused: kept whole and out of the plan" : finish ? ` · unlocked lessons done by ${niceDate(finish)}` : course.modules.some((m) => m.lessons.length) ? " · every unlocked lesson is done" : " · unlock Module I to begin"}
+              {laid ? " · paused: kept whole and out of the plan" : !course.modules.some((m) => m.lessons.length) ? " · unlock Module I to begin" : finish ? ` · unlocked lessons done by ${niceDate(finish)}` : " · every unlocked lesson is done"}
             </div>
           </div>
         );
