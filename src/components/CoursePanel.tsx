@@ -44,8 +44,8 @@ function proctorStatement(md: string): string | null {
 /** A course, opened from the shelf: a sheet in the course's colour on the touch screen, with its progress bar,
     the Proctor's Statement under it, and each module's menu folding down from the bar.
     `due` is set when no book was picked and the course is there for its next due lesson: the bar opens on that stop
-    (`m2`, `capstone`), and there is nothing to close. */
-export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: string; due?: string }) {
+    (`m2`, `capstone`), and there is nothing to close. `stop` is the one asked for by a pill on the quarter's strip. */
+export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?: string; due?: string; stop?: string }) {
   let course = getCourse(slug);
   if (!course) return null;
   // an old rewrite that never finished (the server stopped part way) leaves the old lessons set aside: put them back
@@ -82,7 +82,7 @@ export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: stri
     const st = getJob(unlockKey(course.slug, m.number))?.status;
     return want === m.number || st === "running" || (st && st !== "done" && !m.lessons.length);
   });
-  const startOpen = startMod ? `m${startMod.number}` : due || null;
+  const startOpen = stop ? stop : startMod ? `m${startMod.number}` : due || null;
   const capLabel = cap.state === "passed" ? cap.verdict || "Defended" : cap.state === "ready" ? (cap.attempts ? "Back to the bench" : "Ready to defend") : "Locked";
   const capBody = course.capstone ? (
     <>

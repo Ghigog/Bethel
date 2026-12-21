@@ -441,16 +441,40 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 @media (min-width: 960px) { .only-phone { display: none !important; } .only-desk { display: flex !important; } }
 .room-name.ink { color: var(--mut); font-size: 13px; }
 
-.weekcards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 18px 8px; margin: 0 -18px; scroll-padding-inline: 18px; scrollbar-width: none; }
-.weekcards::-webkit-scrollbar { display: none; }
-.wcard { flex: none; width: min(300px, 80%); scroll-snap-align: start; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-2); color: inherit; box-shadow: var(--shadow); }
+/* a quarter of study: its name, the way to the others, and how much of it is done */
+.term-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.term-name { font-size: 12px; font-weight: 800; color: var(--mut); letter-spacing: 0.06em; text-transform: uppercase; margin-right: 4px; }
+.term-turn, .term-today { height: 26px; border-radius: 13px; border: 1px solid var(--line-2); background: var(--surface); color: var(--mut); font: 800 12px var(--font); cursor: pointer; padding: 0 12px; }
+.term-turn { width: 26px; padding: 0 0 2px; font-size: 16px; line-height: 1; }
+.term-turn:hover:not(:disabled), .term-today:hover { color: var(--blue); }
+.term-turn:disabled { opacity: 0.35; cursor: default; }
+.term-turn:focus-visible, .term-today:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--blue-ring); }
+.term-progress { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.term-progress .bar { width: 110px; height: 8px; }
+@media (max-width: 959px) { .term-progress { width: 100%; } .term-progress .bar { width: auto; flex: 1; } }
+
+/* about four pills to a view on desktop; the strip is what they are measured against */
+.weekcards { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 6px 18px 10px; margin: 0 -18px; scroll-padding-inline: 18px; scrollbar-width: none; }
+@media (hover: none) { .weekcards::-webkit-scrollbar { display: none; } }
+/* a mouse needs something to hold */
+@media (hover: hover) { .weekcards { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
+.wcard { flex: none; width: 200px; scroll-snap-align: start; display: flex; align-items: center; gap: 9px; padding: 8px 16px 8px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-2); color: inherit; font: inherit; text-align: left; box-shadow: var(--shadow); }
+button.wcard { cursor: pointer; }
+button.wcard:hover { border-color: var(--blue); }
+button.wcard:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--blue-ring); }
+.wcover { position: relative; flex: none; }
 .wcard .cover { border-radius: 50%; }
-.wcard.lead { border: 2px solid var(--blue); box-shadow: 0 0 0 5px var(--blue-ring); }
+.wcover i { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 8px; border: 2px solid var(--surface); background: var(--gold); color: #fff; font: 800 9px/12px var(--font); text-align: center; }
+.wwords { display: block; min-width: 0; flex: 1; }
+.wwords > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wwords .kicker { font-size: 10px; }
+.wwords .lbl { font-size: 11px; }
+.wwords > .wtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 13px; line-height: 1.2; font-weight: 800; color: var(--ink); }
+.wcard.done { background: var(--surface-2); box-shadow: none; }
+.wcard.done .kicker { color: var(--mut); }
+.wcard.lead { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 0 5px var(--blue-ring); }
 .wcard.rest { border-style: dashed; box-shadow: none; opacity: 0.6; }
 .wcard.rest .cover { filter: saturate(0.4); opacity: 0.6; }
-.wtitle { font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wcard.lead .wtitle { font-size: 17px; }
-.wcard .lbl, .wcard .kicker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .window.stats { height: auto; min-height: 190px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 .window.stats .pane { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px 8px 10px; }
@@ -529,8 +553,7 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 @media (min-width: 960px) {
   .study-col { max-width: 1080px; width: 100%; margin: 0 auto; }
   .study-col .weekcards { margin: 0 -6px; padding-inline: 6px; scroll-padding-inline: 6px; }
-  .study-col .wcard { width: 300px; }
-  .study-col .wcard.lead { width: 380px; }
+  .study-col .wcard { width: calc((100% - 30px) / 4); min-width: 172px; }
 }
 
 /* ---------- drafting ---------- */
@@ -908,7 +931,7 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
   .top > .side-toggle { align-self: flex-end; margin-top: -46px; }
   .folding.folded .top { min-height: calc(var(--safe-top) + 58px); }
   .folding.folded .top > :not(.only-phone) { display: none; }
-  /* beside the "This week" heading when there is one */
+  /* beside the quarter's name when there is a strip */
   .folding .top:has(> section.only-phone) { padding-top: calc(var(--safe-top) + 22px); }
   .folding .top:has(> section.only-phone) > .side-toggle { margin: -8px 0 -36px; }
 }

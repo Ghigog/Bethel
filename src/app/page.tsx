@@ -1,29 +1,29 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { Room, CourseCover } from "@/components/Room";
+import { Room } from "@/components/Room";
 import { SealShelf } from "@/components/SealShelf";
 import { RedrawButton } from "@/components/Rhythm";
 import { StudyCalendar, type CalDay } from "@/components/StudyCalendar";
 import { Shelf } from "@/components/Shelf";
 import { CoursePanel } from "@/components/CoursePanel";
-import { deskData, sessionHref, sessionStop, sessionVerb } from "@/lib/server/desk";
-import { currentPlan } from "@/lib/server/plan";
+import { TermStrip } from "@/components/TermStrip";
+import { deskData, sessionStop } from "@/lib/server/desk";
+import { termPills } from "@/lib/server/term";
 import { allEvents } from "@/lib/server/events";
 import { getCourse, listCourses } from "@/lib/server/vault";
-import { addDays, DAY_SHORT, parseYmd, weekday } from "@/lib/dates";
+import { addDays, parseYmd, weekday } from "@/lib/dates";
 import { SEALS } from "@/lib/game";
 import { SIDE_COOKIE } from "@/lib/side";
-import type { Session, Rest } from "@/lib/schedule";
 
 export const dynamic = "force-dynamic";
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** The Study, the app's one main page: your standing, the calendar, the shelf of courses and your seals on the side bar;
-    this week and a course on the touch screen: the book picked from the shelf (`?course=`), or else the next due
-    lesson's course, open on its module. On a phone this week sits at the top of the side bar instead. */
-export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string }> }) {
+    this quarter's study and a course on the touch screen: the one picked from the shelf or the quarter (`?course=`), or
+    else the next due lesson's course, open on its module. On a phone the quarter sits at the top of the side bar instead. */
+export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; stop?: string; unlock?: string }> }) {
   const q = await searchParams;
   const d = deskData();
   if (!d.settings.onboarded && d.courseCount === 0) redirect("/welcome");
@@ -44,13 +44,17 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
     return { date, letter: LETTERS[weekday(date)], wd: weekday(date), mark, today: date === today };
   });
 
-  const cards = weekCards(today, s.studyDays);
-  const thisWeek = cards.length ? <WeekCards cards={cards} today={today} /> : null;
   const year = parseYmd(today).getFullYear();
   // the course picked from the shelf; with none picked, the next due lesson's course, open on that lesson's module
   const open = q.course ? getCourse(q.course) : null;
   const due = !open && d.next ? getCourse(d.next.courseSlug) : null;
   const dueStop = d.next ? sessionStop(d.next) : undefined;
+  // a pill on the quarter's strip opens the course on its own module (`?stop=m2`)
+  const stop = open && /^(m\d+|capstone)$/.test(q.stop || "") ? q.stop : undefined;
+
+  const pills = termPills(today);
+  const shown = open ? { slug: open.slug, stop: stop || null } : due ? { slug: due.slug, stop: dueStop || null } : null;
+  const thisTerm = pills.length ? <TermStrip pills={pills} today={today} shown={shown} /> : null;
 
   return (
     <Room
@@ -61,10 +65,9 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
       folded={(await cookies()).get(SIDE_COOKIE)?.value === "folded"}
       top={
         <>
-          {thisWeek && (
-            <section className="stack only-phone" style={{ gap: 8 }} aria-label="This week">
-              <div className="room-name ink">This week</div>
-              {thisWeek}
+          {thisTerm && (
+            <section className="stack only-phone" style={{ gap: 8 }} aria-label="This quarter">
+              {thisTerm}
             </section>
           )}
 
@@ -107,10 +110,9 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
           </div>
         )}
 
-        {thisWeek && (
-          <section className="stack only-desk" style={{ gap: 8 }} aria-label="This week">
-            <div className="dayhead">This week</div>
-            {thisWeek}
+        {thisTerm && (
+          <section className="stack only-desk" style={{ gap: 8 }} aria-label="This quarter">
+            {thisTerm}
           </section>
         )}
 
@@ -123,7 +125,7 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
         )}
 
         {open ? (
-          <CoursePanel key={open.slug} slug={open.slug} unlock={q.unlock} />
+          <CoursePanel key={`${open.slug}:${stop || ""}`} slug={open.slug} unlock={q.unlock} stop={stop} />
         ) : (
           <>
             {due && <CoursePanel key={`due:${due.slug}:${dueStop}`} slug={due.slug} due={dueStop} />}
@@ -143,74 +145,4 @@ function Stat({ n, label }: { n: number; label: string }) {
       </span>
     </div>
   );
-}
-
-type Card = { kind: "session"; date: string; s: Session } | { kind: "rest"; date: string; r: Rest };
-
-/** The next seven days: every session, and a card for each course resting on a study day. */
-function weekCards(today: string, studyDays: number[]): Card[] {
-  const plan = currentPlan(today);
-  const end = addDays(today, 6);
-  const out: Card[] = plan.sessions.filter((x) => x.date <= end).map((x) => ({ kind: "session" as const, date: x.date, s: x }));
-  for (const r of plan.rests) {
-    for (let dt = r.from < today ? today : r.from; dt < r.until && dt <= end; dt = addDays(dt, 1)) {
-      if (studyDays.includes(weekday(dt))) {
-        out.push({ kind: "rest", date: dt, r });
-        break;
-      }
-    }
-  }
-  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind === b.kind ? 0 : a.kind === "session" ? -1 : 1)).slice(0, 10);
-}
-
-function WeekCards({ cards, today }: { cards: Card[]; today: string }) {
-  let first = true;
-  return (
-    <div className="weekcards">
-      {cards.map((c, i) => {
-        const dayName = `${DAY_SHORT[weekday(c.date)]} ${parseYmd(c.date).getDate()}`;
-        if (c.kind === "rest") {
-          const course = getCourse(c.r.courseSlug);
-          return (
-            <div key={`r${i}`} className="wcard rest">
-              <CourseCover color={c.r.color} icon={course?.icon || "book"} size={44} />
-              <div className="grow" style={{ minWidth: 0 }}>
-                <div className="kicker">{c.date === today ? "Today" : dayName}</div>
-                <div className="lbl">{c.r.course} rests · Recovery Period</div>
-              </div>
-            </div>
-          );
-        }
-        const x = c.s;
-        const course = getCourse(x.courseSlug);
-        const lead = first && x.date === today;
-        first = false;
-        return (
-          <Link key={`s${i}`} href={sessionHref(x)} className={`wcard ${lead ? "lead" : ""}`} aria-label={`Open: ${x.title}`}>
-            <CourseCover color={course?.color || x.color} icon={course?.icon || "book"} size={lead ? 52 : 44} />
-            <div className="grow" style={{ minWidth: 0 }}>
-              <div className="kicker">{x.date === today ? ["Today", x.course, code(x)].filter(Boolean).join(" · ") : dayName}</div>
-              <div className="wtitle">{x.title}</div>
-              <div className="lbl">{x.date === today ? "" : `${x.course} · `}{sessionVerb(x)} · {x.minutes} min</div>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-function code(x: Session): string {
-  if (x.kind === "unlock") return `Module ${toNum(x.module || 0)}`;
-  if (x.kind === "capstone" || x.kind === "defence") return "Capstone";
-  if (!x.lessonId) return "";
-  const [, m, n] = x.lessonId.split("/");
-  return `${m.toUpperCase()}.${n}`;
-}
-
-function toNum(n: number) {
-  const r: [number, string][] = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
-  let out = "";
-  for (const [v, s] of r) while (n >= v) { out += s; n -= v; }
-  return out;
 }
