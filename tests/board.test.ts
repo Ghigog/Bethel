@@ -90,11 +90,13 @@ describe("the Lab board at the Viva Voce", () => {
     ] }));
     expect(() => writePicture(lesson, Buffer.from("not a png"))).toThrow(/not a PNG/);
     writePicture(lesson, Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG\r\n\x1a\n"), Buffer.alloc(8)]));
+    expect(() => writePicture(lesson, Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG\r\n\x1a\n")]), "../x")).toThrow(/no such section/);
+    writePicture(lesson, Buffer.concat([Buffer.from([0x89]), Buffer.from("PNG\r\n\x1a\n"), Buffer.alloc(8)]), "s1");
     const ev = labEvidence(lesson)!;
     expect(ev.text).toContain("Fact 1: Cone 6 is 1222 °C");
     expect(ev.text).toContain("Kiln: photograph attached");
     expect(ev.text).toContain("a note in the margin");
-    expect(ev.images.map((i) => [i.name, i.type])).toEqual([["The whole board", "image/png"], ['Photograph in "The kiln"', "image/jpeg"]]);
+    expect(ev.images.map((i) => [i.name, i.type])).toEqual([["The whole board", "image/png"], ['What was drawn in "Three facts"', "image/png"], ['Photograph in "The kiln"', "image/jpeg"]]);
   });
 });
 

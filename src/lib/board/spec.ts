@@ -1,6 +1,6 @@
 /* The Lab board's plan: the list of sections the lesson generator writes for a lesson's Lab.
    Bethel lays the sections out on the whiteboard; the student fills them; the Examiner reads them back.
-   Shared by the server (generation, the Viva) and the browser (layout, the Lab guide). */
+   Shared by the server (generation, the Viva) and the browser (layout, the controls). */
 
 export const KINDS = [
   "instruction", // a box of directions and nothing else
@@ -205,5 +205,7 @@ export type SectionState = {
   hidden?: number[]; // map: layers switched off
   relief?: boolean; // map: hill shading and contour lines shown
   pins?: { lon: number; lat: number; name: string }[]; // map
+  head?: number; // room kept for the controls between the directions and the work (map)
+  foot?: number; // room kept for the controls under the work
 };
 export type Tag = { s: string; k?: string; kind?: Kind; state?: SectionState; layer?: number; own?: boolean };

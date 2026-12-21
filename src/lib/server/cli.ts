@@ -1,3 +1,4 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import { execFileSync, spawn } from "node:child_process";
 import os from "node:os";
 import { planToken } from "./settings";
@@ -85,7 +86,7 @@ export function startLogin(): void {
 }
 
 /** tools: built-in tools to switch on (none by default); allow: the permission rules that let them run without asking. */
-export type CliRun = { system: string; prompt: string; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; onText?: (t: string) => void; /** Told the full id of the model Claude Code uses. */ onModel?: (id: string) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
+export type CliRun = { system: string; /** Words alone, or words with pictures and PDFs among them. */ prompt: string | Anthropic.Beta.Messages.BetaContentBlockParam[]; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; onText?: (t: string) => void; /** Told the full id of the model Claude Code uses. */ onModel?: (id: string) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
 
 /** One headless turn, with no tools unless o.tools names some. Streams text through onText; returns the final text and structured output. */
 export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown }> {
@@ -103,6 +104,9 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
   // anything not allowed here is refused: a headless run has no one to ask
   if (o.allow?.length) args.push("--allowedTools", o.allow.join(","));
   if (o.schema) args.push("--json-schema", JSON.stringify(o.schema));
+  // pictures travel inside a message, which Claude Code reads as a line of JSON
+  const blocks = typeof o.prompt === "string" ? null : o.prompt;
+  if (blocks) args.push("--input-format", "stream-json");
   if (o.model) args.push("--model", o.model);
   if (o.effort) args.push("--effort", o.effort);
 
@@ -150,7 +154,9 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
         return reject(new CliError(`Your Claude plan's usage limit is reached for now. Claude Code says: "${said}"`, "limit"));
       reject(new CliError(`Claude Code couldn't finish. It says: "${said}"`));
     });
-    child.stdin.end(o.prompt);
+    // a child that dies early closes its end; what it said about that is reported below
+    child.stdin.on("error", () => {});
+    child.stdin.end(blocks ? `${JSON.stringify({ type: "user", message: { role: "user", content: blocks } })}\n` : (o.prompt as string));
   });
 }
 

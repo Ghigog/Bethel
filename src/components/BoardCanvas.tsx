@@ -3,18 +3,22 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToCanvas, exportToSvg, getCommonBounds, getSceneVersion, newElementWith, serializeAsJSON } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
-import type { BoardProps } from "./Board";
+import type { CanvasProps } from "./Board";
 import type { BoardSpec, Section } from "@/lib/board/spec";
+import { readBoard, toDo } from "@/lib/board/extract";
 import { layout, ROW } from "@/lib/board/layout";
-import { Guide, type MapActions, type MapMode } from "./board/Guide";
+import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
-import { type Api, type El, getState, live, make, mapArea, addPin, marksOf, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
+import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
 
 type Initial = NonNullable<React.ComponentProps<typeof Excalidraw>["initialData"]>;
 /** What is on the board, as last seen while it was open. */
 type Snapshot = { elements: ReturnType<Api["getSceneElementsIncludingDeleted"]>; appState: ReturnType<Api["getAppState"]>; files: ReturnType<Api["getFiles"]> };
 type Saved = "saved" | "unsaved" | "saving" | "failed";
 
+const NO_PLAN: BoardSpec = { version: 1, sections: [] };
+/** Sections whose work is in what was drawn, and so go to the Examiner as pictures too. */
+const PICTURED: Section["kind"][] = ["map", "drawing", "figure", "cards", "excerpt"];
 const SAVE_AFTER_MS = 1500;
 const PICTURE_EVERY_MS = 45000;
 
@@ -38,7 +42,7 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, title, kicker, fileName, protocol }: BoardProps) {
+export default function BoardCanvas({ lessonId, title, kicker, fileName, exercise, back, panel, setPanel, setTodo, hand }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [initial, setInitial] = useState<Initial | null>(null);
   const [spec, setSpec] = useState<BoardSpec | null>(null);
@@ -48,11 +52,6 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
   const [api, setApi] = useState<Api | null>(null);
   const [rev, setRev] = useState(0);
   const [mapMode, setMapMode] = useState<MapMode>(null);
-  const [guide, setGuide] = useState(true);
-  // on a phone the guide would take half the screen: it starts closed, one press away
-  useEffect(() => {
-    if (window.innerWidth <= 760) setGuide(false);
-  }, []);
   const host = useRef<HTMLDivElement>(null);
   // what the server holds, as a fingerprint of the scene; a change that leaves it alone is not saved again
   const kept = useRef<string | null>(null);
@@ -124,19 +123,20 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
     return `${getSceneVersion(s.elements)}:${Object.keys(s.files).length}:${s.appState.viewBackgroundColor}`;
   }, []);
 
-  /** The board as one picture, with the live maps underneath their windows. */
+  /** The board as one picture, with the live maps underneath their windows; or one section of it, cut to its frame. */
   const compose = useCallback(
-    async (scale: number, only?: (e: El) => boolean): Promise<HTMLCanvasElement | null> => {
+    async (scale: number, section?: string, longest = 6000): Promise<HTMLCanvasElement | null> => {
       if (!api) return null;
-      const elements = live(api).filter((e) => e.opacity !== 0 && (!only || only(e)));
-      if (!elements.length) return null;
-      const pad = 24;
-      const [minX, minY, maxX, maxY] = getCommonBounds(elements);
+      const elements = live(api).filter((e) => e.opacity !== 0 && (!section || e.id === section || e.frameId === section));
+      const frame = section ? byId(api, section) : null;
+      if (!elements.length || (section && !frame)) return null;
+      const pad = frame ? 0 : 24;
+      const [minX, minY, maxX, maxY] = frame ? [frame.x, frame.y, frame.x + frame.width, frame.y + frame.height] : getCommonBounds(elements);
       // read now: on leaving, the board has closed by the time the first picture is ready
-      const windows = only ? [] : maps.map((s) => ({ area: mapArea(api, s.id), ...getState(api, s.id) }));
+      const windows = maps.filter((s) => !section || s.id === section).map((s) => ({ area: mapArea(api, s.id), ...getState(api, s.id) }));
       // keep the picture inside what a browser canvas (and the Examiner) will take
-      const k = Math.min(scale, 6000 / Math.max(maxX - minX, maxY - minY));
-      const ink = await exportToCanvas({ elements, appState: { ...api.getAppState(), exportBackground: false, exportWithDarkMode: false, viewBackgroundColor: "transparent" }, files: api.getFiles(), exportPadding: pad, getDimensions: (w: number, h: number) => ({ width: w * k, height: h * k, scale: k }) });
+      const k = Math.min(scale, longest / Math.max(maxX - minX, maxY - minY));
+      const ink = await exportToCanvas({ elements, appState: { ...api.getAppState(), exportBackground: false, exportWithDarkMode: false, viewBackgroundColor: "transparent" }, files: api.getFiles(), exportPadding: pad, exportingFrame: frame, getDimensions: (w: number, h: number) => ({ width: w * k, height: h * k, scale: k }) });
       // Excalidraw leaves room above for the frames' names: find out how much, so the maps land in their windows
       const extraX = ink.width / k - (maxX - minX) - 2 * pad;
       const extraY = ink.height / k - (maxY - minY) - 2 * pad;
@@ -170,20 +170,32 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
 
   const blob = (c: HTMLCanvasElement) => new Promise<Blob | null>((done) => c.toBlob(done, "image/png"));
 
+  /** A picture small enough to go to Claude, which turns away any one image over about 5 MB. */
+  const sendable = useCallback(
+    async (scale: number, section?: string) => {
+      for (let longest = 2000; ; longest *= 0.7) {
+        const c = await compose(scale, section, longest);
+        const b = c && (await blob(c));
+        if (!b || b.size < 3_500_000 || longest < 800) return b;
+      }
+    },
+    [compose],
+  );
+
   /** The Examiner cannot open the board, so a picture of it is kept beside it. Not on every save: now and then, and on leaving. */
   const keepPicture = useCallback(
     async (force = false) => {
       if (!force && Date.now() - pictured.current < PICTURE_EVERY_MS) return;
       pictured.current = Date.now();
       try {
-        const c = await compose(1);
-        const b = c && (await blob(c));
+        // (Claude reads a picture at about this size; the maps and drawings also go one by one, larger)
+        const b = await sendable(1);
         if (b) await fetch(`${url}?picture=1`, { method: "PUT", body: b, headers: { "Content-Type": "image/png" } });
       } catch {
         /* the picture is a courtesy; the board itself is saved */
       }
     },
-    [compose, url],
+    [sendable, url],
   );
 
   const save = useCallback(
@@ -232,7 +244,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
     if (maps.length) tagNewMarks(api, maps);
     if (spec) settleTyped(api);
     snap.current = { elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() };
-    // the Lab guide reads the board; let it catch up once the hand pauses
+    // the controls on the board read it; let it catch up once the hand pauses
     const seen = `${getSceneVersion(api.getSceneElementsIncludingDeleted())}:${Object.keys(api.getAppState().selectedElementIds).join()}`;
     if (seen !== seenRef.current) {
       seenRef.current = seen;
@@ -269,6 +281,44 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
       flush();
     };
   }, [save, print]);
+
+  // the panel beside the board knows what is still to do on it
+  const told = useRef("");
+  useEffect(() => {
+    // (not while a new board is still being laid out: an empty one looks finished to no one)
+    if (!api || !initial || (spec && !byId(api, spec.sections[0].id))) return;
+    const todo = toDo(spec, { elements: live(api) });
+    const now = JSON.stringify(todo);
+    if (now === told.current) return;
+    told.current = now;
+    setTodo(todo);
+  }, [api, initial, spec, rev, setTodo]);
+
+  /** Give the board to the Examiner as it stands: saved, with a picture of it all and one of every map and drawing. */
+  const handIn = useCallback(async () => {
+    if (!api) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    for (let i = 0; i < 100 && busy.current; i++) await new Promise((r) => setTimeout(r, 100));
+    await save();
+    if (print() !== kept.current) throw new Error("The board could not be saved, so it was not handed in. Try again.");
+    const seen = readBoard(spec || NO_PLAN, { elements: live(api) }).filter((w) => !w.empty && PICTURED.includes(w.section.kind));
+    await Promise.all([
+      keepPicture(true),
+      ...seen.map(async (w) => {
+        const b = await sendable(1.5, w.section.id);
+        const r = b && (await fetch(`${url}?picture=1&section=${w.section.id}`, { method: "PUT", body: b, headers: { "Content-Type": "image/png" } }));
+        if (!r || !r.ok) throw new Error(`The picture of “${w.section.title}” could not be handed in. Try again.`);
+      }),
+    ]);
+  }, [api, save, print, spec, keepPicture, sendable, url]);
+
+  useEffect(() => {
+    hand.current = { leave: () => void keepPicture(true), show: (id) => api && id && showSection(api, id), handIn };
+    return () => {
+      hand.current = null;
+    };
+  }, [hand, api, keepPicture, handIn]);
 
   function download(b: Blob, name: string) {
     const a = document.createElement("a");
@@ -340,7 +390,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
   return (
     <>
       <header className="board-bar">
-        <Link className="btn small alt" href={`/lesson/${lessonId}`} onClick={() => void keepPicture(true)}>‹ Lesson</Link>
+        <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
         <div className="grow board-name">
           <div className="kicker">{kicker}</div>
           <b>{title}</b>
@@ -351,7 +401,8 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
         <button className="btn small alt" disabled={!api} onClick={() => void picture("png")}>PNG</button>
         <button className="btn small alt board-dl" disabled={!api} onClick={() => void picture("svg")}>SVG</button>
         <button className="btn small alt" disabled={!api} onClick={() => void file()} title="Opens in Excalidraw, and in Obsidian with the Excalidraw plugin">.excalidraw</button>
-        {spec && <button className={`btn small ${guide ? "" : "alt"}`} onClick={() => setGuide(!guide)} aria-pressed={guide}>Lab guide</button>}
+        {spec && api && <Sections spec={spec} api={api} rev={rev} />}
+        <button className={`btn small ${panel ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-pressed={panel}>Lesson</button>
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
@@ -373,7 +424,7 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, protoco
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {spec && api && guide && <Guide protocol={protocol} spec={spec} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {initial && api && <OnBoard exercise={exercise} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
       </div>
     </>
   );

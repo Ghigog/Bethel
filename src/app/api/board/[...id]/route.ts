@@ -8,7 +8,7 @@ import { fail } from "@/lib/server/http";
 /* GET /api/board/<course>/<module>/<n>             { spec, scene }: the Lab's sections and the saved board (null if none yet)
    GET /api/board/<course>/<module>/<n>?download=1  the same, as a .excalidraw file to keep
    PUT /api/board/<course>/<module>/<n>             save the whole scene
-   PUT /api/board/<course>/<module>/<n>?picture=1   keep a PNG of the board, for the Examiner */
+   PUT /api/board/<course>/<module>/<n>?picture=1   keep a PNG of the board, for the Examiner (&section=s3: of one section) */
 
 async function find(params: Promise<{ id: string[] }>) {
   const found = getLesson((await params).id.map(decodeURIComponent).join("/"));
@@ -30,7 +30,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const lesson = await find(params);
   if (!lesson) return fail("This lesson has no board.", 404);
   try {
-    if (new URL(req.url).searchParams.get("picture")) writePicture(lesson, Buffer.from(await req.arrayBuffer()));
+    const q = new URL(req.url).searchParams;
+    if (q.get("picture")) writePicture(lesson, Buffer.from(await req.arrayBuffer()), q.get("section") || "");
     else writeBoard(lesson, await req.text());
   } catch (e) {
     return fail((e as Error).message);

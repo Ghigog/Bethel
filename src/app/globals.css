@@ -778,15 +778,22 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 }
 
 /* ---------- Lesson pages: one section at a time ---------- */
-.pager-dots { display: flex; gap: 6px; flex-wrap: wrap; }
-.pager-dots button { flex: 1 1 18px; max-width: 56px; height: 8px; padding: 0; border-radius: 4px; border: 0; background: var(--line-2); cursor: pointer; }
-.pager-dots button.seen { background: #bfe2f4; }
-.pager-dots button.on { background: var(--blue); }
+.lesson-tabs { display: flex; flex-wrap: wrap; }
+.lesson-tabs button { flex: 1 1 auto; min-width: 40px; }
+.lesson-tabs button.past:not(.on) { color: var(--green); background: var(--green-soft); border-color: #bfe6cf; }
+[data-theme="dark"] .lesson-tabs button.past:not(.on) { border-color: #2e5a3f; }
+.lesson-tabs button:disabled { color: var(--mut-2); background: var(--surface-2); border-color: var(--line-2); cursor: not-allowed; opacity: 0.7; }
+.lesson-tabs button.glow { color: var(--gold-ink); border-color: var(--gold); background: var(--gold-soft); animation: glow 1.8s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.2), 0 0 18px rgba(224, 165, 38, 0.65); } }
+@media (prefers-reduced-motion: reduce) { .lesson-tabs button.glow { animation: none; box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.25); } }
+.todo { font-size: 13px; border: 1px solid var(--line-2); border-radius: 12px; padding: 8px 12px; }
+.todo summary { cursor: pointer; font-weight: 700; color: var(--ink-3); }
+.todo ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.todo li button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--blue-ink); cursor: pointer; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pager .btn { width: auto; flex: 1 1 auto; min-width: 0; }
 .pager .btn.alt { flex: 0 0 auto; }
 .pager .btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-theme="dark"] .pager-dots button.seen { background: rgba(47, 169, 222, 0.4); }
 
 /* ---------- pausing a course: the book over its icon ---------- */
 .course-head { cursor: pointer; }
@@ -813,7 +820,16 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 @media (hover: none) { .book-toggle { opacity: 1; transform: none; } }
 
 /* ---------- the Lab board: a whiteboard that fills the window ---------- */
-.board { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #fff; }
+.board { position: fixed; inset: 0; z-index: 50; display: flex; background: #fff; }
+.board-work { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* the lesson beside its board: tabs at the top, the page, and the way on at the foot */
+.lesson-panel { width: clamp(360px, 32vw, 500px); flex: none; overflow-y: auto; border-left: 2px solid var(--line); background: var(--surface); padding: 0 18px; }
+.lesson-panel[hidden] { display: none; }
+.lesson-panel > .stack { min-height: 100%; }
+.lesson-panel .lesson-tabs { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 0 8px; }
+.lesson-panel .pager { position: sticky; bottom: 0; z-index: 2; margin-top: auto; background: var(--surface); padding: 10px 0 14px; }
+.lesson-panel .prose { font-size: 15.5px; line-height: 1.62; }
+.panel-close { display: none; }
 .board-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .board-name { min-width: 0; line-height: 1.2; }
 .board-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -829,54 +845,70 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .board-canvas.see-through .excalidraw { --color-surface-lowest: transparent; background: transparent; position: relative; z-index: 1; }
 .board-canvas.see-through .excalidraw .excalidraw__canvas.static { background: transparent; }
 .board-canvas .map-under, .board-canvas .map-under.maplibregl-map { position: absolute; z-index: 0; display: none; overflow: hidden; }
-.map-sheet { position: absolute; z-index: 2; display: none; pointer-events: none; }
+.map-sheet { container-type: size; overflow: hidden; position: absolute; z-index: 2; display: none; pointer-events: none; }
 .map-sheet .map-grab { position: absolute; inset: 0; pointer-events: none; }
 .map-sheet.move .map-grab { pointer-events: auto; cursor: grab; outline: 3px solid var(--blue); outline-offset: -3px; }
 .map-sheet.pin .map-grab { pointer-events: auto; cursor: crosshair; outline: 3px solid var(--gold); outline-offset: -3px; }
-.map-tools { position: absolute; right: 8px; top: 8px; pointer-events: auto; background: rgba(255,255,255,.92); border-radius: 8px; box-shadow: var(--shadow); padding: 4px 8px; font-size: 12px; }
+.map-tools { position: absolute; right: 8px; top: calc(8px + var(--clear, 0px)); pointer-events: auto; background: rgba(255,255,255,.92); border-radius: 8px; box-shadow: var(--shadow); padding: 4px 8px; font-size: 12px; }
 .map-credit { position: absolute; right: 0; bottom: 0; background: rgba(255,255,255,.8); font-size: 10.5px; padding: 2px 6px; color: #555; }
 .map-note { position: absolute; left: 8px; bottom: 8px; max-width: 320px; background: #fff; border-radius: 8px; box-shadow: var(--shadow); padding: 8px 10px; font-size: 12px; }
-.guide { width: 340px; flex: none; overflow-y: auto; border-left: 2px solid var(--line); background: var(--surface); padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
-.guide-head { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 6px; }
-.guide-sec { border: 1px solid var(--line); border-radius: 10px; }
-.guide-sec.open { border-color: var(--blue); }
-.guide-title { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; background: none; border: 0; font: inherit; font-weight: 700; text-align: left; color: inherit; cursor: pointer; }
-.guide-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mut); flex: none; }
-.guide-dot.on { background: var(--green); border-color: var(--green); }
-.guide-dot.na { border-style: dotted; }
-.guide-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.guide-body > * { max-width: 100%; }
-.guide-body p { margin: 0; }
-.guide-do { background: var(--gold-soft); border-radius: 8px; padding: 7px 9px; line-height: 1.4; white-space: pre-wrap; }
-.guide-protocol > summary { list-style: none; }
-.guide-protocol > summary::-webkit-details-marker { display: none; }
-.guide-protocol > summary::after { content: "▸"; }
-.guide-protocol[open] > summary::after { content: "▾"; }
-.guide-body.prose { font-size: 13.5px; line-height: 1.5; }
-.guide-body.prose h3 { font-size: 14px; }
-.guide-body.prose > * + * { margin-top: 0; }
-.guide-check { display: flex; gap: 8px; align-items: flex-start; }
-.guide-success { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #fbf3dc; border: 1px solid #e6cf8a; display: flex; flex-direction: column; gap: 4px; }
-.guide-success > .lbl { color: #8a6a12; font-weight: 600; }
-.guide-kpi { color: #8a6a12; font-weight: 600; }
-.guide-trial { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; width: 100%; }
-.guide-clock { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 54px; }
-.guide-clock.run { color: var(--warm); }
-.guide-layers { width: 100%; display: flex; flex-direction: column; gap: 2px; }
-.guide-layer { display: flex; border-radius: 8px; }
-.guide-layer.on { background: var(--blue-soft); font-weight: 800; }
-.guide-layer button { background: none; border: 0; font: inherit; color: inherit; padding: 6px 8px; text-align: left; cursor: pointer; display: flex; gap: 8px; align-items: center; }
-.guide-layer i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
-.guide-pin { display: flex; gap: 8px; align-items: flex-start; width: 100%; }
-.guide-pin-n { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; margin-top: 8px; }
-.guide .input { width: 100%; }
 .page-veil { position: fixed; inset: 0; z-index: 80; background: rgba(40,44,48,.45); display: grid; place-items: center; padding: 16px; }
 .page-sheet { width: min(760px, 100%); max-height: 100%; background: #fffdf6; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
 .page-sheet textarea { min-height: 46vh; resize: vertical; border: 1px solid #d9cfae; border-radius: 6px; padding: 14px 16px; font: 17px/1.6 Georgia, "Times New Roman", serif; background: #fffefb; color: inherit; }
-.guide-given { background: #e7f1f8; border-radius: 8px; padding: 7px 9px; line-height: 1.4; white-space: pre-wrap; }
 .map-sheet .map-grab { touch-action: none; }
+@container (max-height: 220px) { .map-tools, .map-note { display: none; } }
+@container (max-width: 320px) { .map-tools, .map-note { display: none; } }
 .map-tools { display: flex; gap: 10px; }
-@media (max-width: 760px) { .board-main { flex-direction: column; } .guide { width: auto; flex: none; max-height: 45%; border-left: 0; border-top: 2px solid var(--line); } .map-note { max-width: 70%; } }
+@media (max-width: 760px) { .map-note { max-width: 70%; } .sections-kpi { display: none; }
+  /* for now a phone shows one or the other */
+  .lesson-panel { position: absolute; inset: 0; width: auto; z-index: 70; padding-top: var(--safe-top); } .panel-close { display: inline-flex; margin-top: 10px; } }
+
+/* the Lab's controls, laid over the whiteboard in its own coordinates: only the controls themselves take the pointer */
+.on-board { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; transform-origin: 0 0; font-family: var(--font), sans-serif; font-size: 13.5px; color: var(--ink); }
+/* never scrolled by the browser itself (to a button that took the focus, say): the board and its map would come apart */
+.board-canvas .excalidraw { overflow: clip; }
+.on-board > section > *, .on-board .exercise { position: absolute; }
+.on-board button, .on-board input, .on-board label, .on-board .exercise { pointer-events: auto; touch-action: manipulation; }
+.on-board p { margin: 0; }
+.on-board .btn.small { white-space: nowrap; }
+.strip { pointer-events: none; transform-origin: 0 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tools .find { display: flex; gap: 6px; align-items: center; }
+.tools .find .input { width: 260px; }
+.say { width: 100%; height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--blue); cursor: pointer; }
+.layer { display: flex; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.layer.on { background: var(--blue-soft); border-color: var(--blue); font-weight: 800; }
+.layer button { background: none; border: 0; font: inherit; color: inherit; padding: 5px 8px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+.layer i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; width: 100%; }
+.pin { display: flex; gap: 8px; align-items: flex-start; }
+.pin .input { width: 100%; }
+.pin-n { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; margin-top: 8px; }
+.check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.kpi { width: 100%; padding: 8px 10px; border-radius: 10px; background: #fbf3dc; border: 1px solid #e6cf8a; display: flex; flex-direction: column; gap: 4px; }
+.kpi > .lbl { color: #8a6a12; font-weight: 600; }
+.tick { background: none; border: 0; border-radius: 8px; padding: 0; cursor: pointer; }
+.tick:hover { background: rgba(90, 170, 220, 0.14); }
+.slot-photo { display: grid; place-items: center; pointer-events: none; }
+.slot-photo.has { place-items: end; padding: 4px; opacity: 0.85; }
+.watch { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; height: 32px; }
+.watch-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--blue); }
+.watch-clock.run { color: var(--warm); }
+.exercise { transform: translateY(-100%); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.exercise-title { display: flex; width: 100%; padding: 8px 12px; background: none; border: 0; font: inherit; font-weight: 700; text-align: left; color: inherit; cursor: pointer; }
+.exercise .prose { padding: 0 16px 14px; font-size: 14.5px; line-height: 1.5; user-select: text; }
+.page-do { margin: 0; background: var(--gold-soft); border-radius: 8px; padding: 7px 9px; line-height: 1.4; white-space: pre-wrap; }
+.sections { position: relative; display: flex; align-items: center; gap: 8px; }
+.sections-kpi { color: #8a6a12; font-weight: 600; }
+.sections-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 280px; max-height: 70vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 8px; display: flex; flex-direction: column; }
+.sections-list .lbl { padding: 2px 8px 6px; }
+.sections-list button { display: flex; gap: 8px; align-items: center; padding: 8px; background: none; border: 0; border-radius: 8px; font: inherit; font-size: 14px; text-align: left; color: inherit; cursor: pointer; }
+.sections-list button:hover { background: var(--blue-soft); }
+.sections-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mut); flex: none; }
+.sections-dot.on { background: var(--green); border-color: var(--green); }
+.sections-dot.half { border-color: var(--green); }
+.sections-dot.na { border-style: dotted; }
 
 /* ---------- no agent connected: red ! over Settings ---------- */
 .round-btn { position: relative; }

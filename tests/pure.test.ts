@@ -52,13 +52,11 @@ describe("markdown", () => {
     expect(pages.some((p) => p.md.includes("Overnight."))).toBe(false); // the timing sections are for the plan, not shown
     expect(pages.some((p) => p.md.includes("Follow the water"))).toBe(false);
   });
-  it("leaves the Lab Protocol and KPI to the board, and says where the Lab belongs", () => {
+  it("leaves the Lab Protocol and KPI to the board", () => {
     const md = "## Lesson I: Clay\nOpening.\n\n### 1. The Anchor\nClay.\n\n### 2. The Lab Protocol\n**Apparatus.** A kiln.\n\n### 3. The KPI (Success State)\nA pot.\n\n### 4. The Synaptic Bridge\nNext.";
     expect(lessonPages(md).pages.map((p) => p.title)).toContain("The KPI (Success State)");
-    expect(lessonPages(md).labAt).toBe(1);
     const out = lessonPages(md, { onBoard: true });
     expect(out.pages.map((p) => p.title)).toEqual(["The Anchor", "The Synaptic Bridge"]);
-    expect(out.labAt).toBe(0);
     expect(out.lab).toContain("**Apparatus.** A kiln.");
     expect(out.kpi).toContain("A pot.");
     // a Lab that comes first leaves the lesson's opening words for the next page

@@ -55,6 +55,18 @@ describe("Claude Code provider", () => {
     expect(r.structured).toEqual({ ok: true });
   });
 
+  it("sends pictures along in their places, and plain words as a plain prompt", async () => {
+    const { forCli } = await import("@/lib/server/claude");
+    const image = { type: "image" as const, source: { type: "base64" as const, media_type: "image/png" as const, data: "AAAA" } };
+    const history = [{ role: "user" as const, content: [{ type: "text" as const, text: "The map:" }, image] }, { role: "assistant" as const, content: [{ type: "text" as const, text: "Seen." }] }];
+    expect(forCli([{ type: "text", text: "One" }, { type: "text", text: "Two" }])).toBe("One\n\nTwo");
+    const blocks = forCli([{ type: "text", text: "Answer" }], history);
+    expect(blocks).toEqual([{ type: "text", text: "The conversation so far:\n\n[Student turn]\n\nThe map:" }, image, { type: "text", text: "[Your earlier reply]\n\nSeen.\n\n[Now the new turn]\n\nAnswer" }]);
+    const r = await runCli({ system: "s", prompt: blocks });
+    expect(r.text).toContain('{"type":"user","message":{"role":"user","content":[{"type":"text"');
+    expect(r.text).toContain('"data":"AAAA"');
+  });
+
   it("explains a usage limit", async () => {
     process.env.FAKE_FAIL = "1";
     await expect(runCli({ system: "s", prompt: "p" })).rejects.toThrow(/usage limit/);

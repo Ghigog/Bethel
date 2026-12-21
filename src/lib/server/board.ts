@@ -3,7 +3,7 @@ import path from "node:path";
 import { safeVaultPath } from "./paths";
 import type { Lesson } from "./vault";
 import { type BoardSpec, normaliseSpec } from "../board/spec";
-import { boardText, readBoard as readWork, type Scene } from "../board/extract";
+import { boardText, readBoard as readWork, type Scene, toDo } from "../board/extract";
 
 /* A lesson's Lab board: one Excalidraw scene, kept in the vault beside the lesson file as
    "Lesson N - Title.excalidraw". It exports with the vault and opens in Excalidraw anywhere. */
@@ -85,14 +85,16 @@ export function writeSpec(path_: string, spec: BoardSpec) {
 
 /* ---------- a picture of the board, for the Examiner ---------- */
 
-export function picturePath(lesson: Pick<Lesson, "path">): string {
-  return lesson.path.replace(/\.md$/i, "") + ".board.png";
+/** The whole board, or with `section` one map, drawing or figure on it, large enough to read. */
+export function picturePath(lesson: Pick<Lesson, "path">, section = ""): string {
+  return `${lesson.path.replace(/\.md$/i, "")}.board${section && `.${section}`}.png`;
 }
 
-export function writePicture(lesson: Pick<Lesson, "path">, png: Buffer) {
+export function writePicture(lesson: Pick<Lesson, "path">, png: Buffer, section = "") {
+  if (section && !/^s\d{1,2}$/.test(section)) throw new Error("There is no such section.");
   if (png.length > 12 * 1024 * 1024) throw new Error("That picture is too large.");
   if (png.subarray(1, 4).toString("latin1") !== "PNG") throw new Error("That is not a PNG picture.");
-  fs.writeFileSync(safeVaultPath(picturePath(lesson)), png);
+  fs.writeFileSync(safeVaultPath(picturePath(lesson, section)), png);
 }
 
 export type LabEvidence = { text: string; images: { name: string; type: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }[] };
@@ -113,16 +115,37 @@ export function labEvidence(lesson: Pick<Lesson, "path">): LabEvidence | null {
   const pic = safeVaultPath(picturePath(lesson));
   if (fs.existsSync(pic)) images.push({ name: "The whole board", type: "image/png", data: fs.readFileSync(pic).toString("base64") });
   const work = readWork(spec, scene);
-  let budget = 8;
-  for (const w of work)
+  // everything on the board goes along; the limits are only what one request to Claude can carry
+  let room = 20 * 1024 * 1024 - (images[0]?.data.length || 0);
+  let left = 60;
+  let kept = 0;
+  const add = (im: LabEvidence["images"][number]) => {
+    if (left <= 0 || im.data.length > room) return void kept++;
+    left--;
+    room -= im.data.length;
+    images.push(im);
+  };
+  for (const w of work) {
+    const own = safeVaultPath(picturePath(lesson, w.section.id));
+    if (!w.empty && fs.existsSync(own)) add({ name: `${w.section.kind === "map" ? "The map" : "What was drawn"} in "${w.section.title}"`, type: "image/png", data: fs.readFileSync(own).toString("base64") });
     for (const id of w.photos) {
       const f = scene.files?.[id];
       const m = f?.dataURL.match(/^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/);
-      if (!m || budget-- <= 0) continue;
-      images.push({ name: `Photograph in "${w.section.title}"`, type: m[1] as LabEvidence["images"][number]["type"], data: m[2] });
+      if (!m) continue;
+      add({ name: `Photograph in "${w.section.title}"`, type: m[1] as LabEvidence["images"][number]["type"], data: m[2] });
     }
+  }
   const loose = (scene.elements || []).filter((e) => !e.isDeleted && e.type === "text" && !e.frameId && !e.containerId && (e.originalText ?? e.text ?? "").trim()).map((e) => (e.originalText ?? e.text ?? "").trim());
-  const text = [spec.sections.length ? boardText(spec, scene) : "", loose.length ? `<written_outside_the_sections>\n${loose.join("\n")}\n</written_outside_the_sections>` : ""].filter(Boolean).join("\n");
+  const text = [spec.sections.length ? boardText(spec, scene) : "", kept ? `(${kept} more picture${kept === 1 ? "" : "s"} on the board could not be sent along.)` : "", loose.length ? `<written_outside_the_sections>\n${loose.join("\n")}\n</written_outside_the_sections>` : ""].filter(Boolean).join("\n");
   if (!text && !images.length) return null;
   return { text, images };
+}
+
+/** Is everything on the lesson's board done and ticked, so that the Viva Voce may begin? */
+export function boardComplete(lesson: Pick<Lesson, "path">): boolean {
+  try {
+    return !toDo(readSpec(lesson), JSON.parse(readBoard(lesson) || "{}") as Scene).length;
+  } catch {
+    return false;
+  }
 }

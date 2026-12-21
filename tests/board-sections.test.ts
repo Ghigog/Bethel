@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { clock, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
-import { boardText, readBoard } from "@/lib/board/extract";
+import { boardText, readBoard, toDo } from "@/lib/board/extract";
+import { makeRoom } from "@/lib/board/room";
 import { between, distanceKm, fromWorld, kmPerPx, project, toWorld, unproject, zoomFor } from "@/lib/board/geo";
 
 /* Board plans written by hand from the Lab protocols in the vault: Alchemy I.1 (a bench experiment), Hierology I.2
@@ -178,5 +179,60 @@ describe("reading a board back for the Examiner", () => {
 
   it("formats a stopwatch", () => {
     expect([clock(47000), clock(370000), clock(3725000)]).toEqual(["0:47", "6:10", "1:02:05"]);
+  });
+});
+
+describe("what is still to do on a board", () => {
+  const spec = normaliseSpec({ sections: [
+    { kind: "instruction", title: "Begin", instructions: "Read." },
+    { kind: "checklist", title: "Bring", items: ["a", "b"] },
+    { kind: "prediction", title: "Guess" },
+    { kind: "table", title: "Named", columns: ["x", "y"], rows: ["r1", "r2"] },
+    { kind: "table", title: "Nameless", columns: ["x", "y"], rows: ["", "", ""] },
+    { kind: "map", title: "Plot", pins: 1, success: ["Pinned", "Named"] },
+    { kind: "drawing", title: "Sketch" },
+  ] });
+  const frame = (id: string, state = {}) => ({ id, type: "frame", x: 0, y: 0, width: 900, height: 900, customData: { bethel: { s: id, own: true, state } } });
+  const box = (id: string) => ({ id, type: "rectangle", x: 0, y: 0, width: 50, height: 20, frameId: id.split(":")[0], customData: { bethel: { s: id.split(":")[0], k: id.split(":").slice(1).join(":"), own: true } } });
+  const typed = (into: string) => [box(into), { id: `${into}:t`, type: "text", x: 0, y: 0, width: 9, height: 9, text: "word", containerId: into, frameId: into.split(":")[0] }];
+  it("names every unfinished section and what it lacks", () => {
+    const t = toDo(spec, { elements: [...spec.sections.map((s) => frame(s.id)), ...typed("s4:cell:0:0")] });
+    expect(t.map((x) => [x.id, ...x.what])).toEqual([
+      ["s2", "2 items to tick"], ["s3", "a prediction to write and lock"], ["s4", "3 cells to fill"], ["s5", "2 cells to fill"],
+      ["s6", "a place to pin", "2 “done when” items to tick"], ["s7", "something to draw"],
+    ]);
+  });
+  it("is empty once everything is done and ticked, with a word for what could not be got", () => {
+    const pin = { lon: 1, lat: 1, name: "" };
+    const elements = [
+      frame("s1"), frame("s2", { ticks: [true, false] }), ...typed("s2:slot:0"), frame("s3", { locked: "2026-12-21T10:00:00Z" }), ...typed("s3:slot:0"),
+      frame("s4"), ...["0:0", "0:1", "1:0", "1:1"].flatMap((c) => typed(`s4:cell:${c}`)), frame("s5"), ...typed("s5:cell:0:0"), ...typed("s5:cell:0:1"),
+      frame("s6", { pins: [pin], met: [true, true] }), frame("s7"), { id: "d", type: "freedraw", x: 0, y: 0, width: 9, height: 9, frameId: "s7" },
+    ];
+    expect(toDo(spec, { elements })).toEqual([]);
+    expect(toDo(null, { elements: [] })).toHaveLength(1);
+  });
+});
+
+describe("making room for a section's controls", () => {
+  const f = (id: string, x: number, y: number, height: number) => ({ id, type: "frame", x, y, width: 400, height, customData: { bethel: { s: id, own: true } } });
+  const el = (id: string, frameId: string | null, y: number, more = {}) => ({ id, type: "rectangle", x: 0, y, width: 50, height: 20, frameId, ...more });
+  const board = [
+    f("s1", 0, 0, 300), f("s2", 500, 0, 500), f("s3", 0, 570, 200),
+    el("s1:do", "s1", 10, { customData: { bethel: { s: "s1", k: "do", own: true } } }), el("do-words", "s1", 12, { type: "text", containerId: "s1:do" }), el("s1:area", "s1", 60, { customData: { bethel: { s: "s1", k: "area", own: true } } }),
+    el("mark", "s1", 20), el("in3", "s3", 600), el("loose-low", null, 900), el("loose-word", null, 0, { type: "text", containerId: "loose-low" }), el("loose-high", null, 100),
+  ];
+  it("stretches the section, and moves the next row only as far as its own row really grew", () => {
+    expect(Object.fromEntries(makeRoom(board, "s1", 150))).toEqual({ s1: { dy: 0, dh: 150 } }); // still shorter than its neighbour
+    const m = makeRoom(board, "s1", 250);
+    expect(m.get("s3")).toEqual({ dy: 50, dh: 0 });
+    expect(m.get("in3")).toEqual({ dy: 50, dh: 0 });
+    // the student's notes under it go along, words with their box; those beside the row stay
+    expect([m.get("loose-low")?.dy, m.get("loose-word")?.dy, m.get("loose-high"), m.get("s2")]).toEqual([50, 50, undefined, undefined]);
+  });
+  it("opens a band between the directions and the work, taking the student's marks along", () => {
+    const m = makeRoom(board, "s1", 100, true);
+    expect([m.get("s1")?.dh, m.get("s1:area")?.dy, m.get("mark")?.dy]).toEqual([100, 100, 100]);
+    expect([m.has("s1:do"), m.has("do-words")]).toEqual([false, false]);
   });
 });

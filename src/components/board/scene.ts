@@ -6,7 +6,8 @@ import { CaptureUpdateAction, convertToExcalidrawElements, newElementWith } from
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Section, SectionState, Tag } from "@/lib/board/spec";
 import { between, project, type Box, type View } from "@/lib/board/geo";
-import { FONT_HAND, FONT_PLAIN, type Measure } from "@/lib/board/layout";
+import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, TIP } from "@/lib/board/layout";
+import { makeRoom } from "@/lib/board/room";
 
 export type Api = ExcalidrawImperativeAPI;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -92,13 +93,37 @@ export function setBoxText(api: Api, boxId: string, text: string) {
   edit(api, (e) => (e.id === boxId ? newElementWith(e, { boundElements: [...(e.boundElements || []), { type: "text", id }] }) : undefined), [placed]);
 }
 
-/** A section grew (a page of writing got longer): push every row beneath it down by the same amount. */
-export function growSection(api: Api, sid: string, dy: number) {
-  if (!dy) return;
-  const frame = byId(api, sid);
-  if (!frame) return;
-  const below = new Set(live(api).filter((e) => e.type === "frame" && e.id !== sid && e.y >= frame.y + frame.height).map((e) => e.id));
-  edit(api, (e) => (e.id === sid ? newElementWith(e, { height: e.height + dy }) : below.has(e.id) || below.has(e.frameId) ? newElementWith(e, { y: e.y + dy }) : undefined));
+/** A section grew (a page of writing got longer): stretch it, and push what stands beneath it down. */
+export function growSection(api: Api, sid: string, dy: number, above = false, state: Partial<SectionState> = {}, undoable = true) {
+  const shifts = makeRoom(live(api), sid, dy, above);
+  if (!shifts.size) return;
+  edit(api, (e) => {
+    const t = shifts.get(e.id);
+    if (!t) return undefined;
+    const next = newElementWith(e, { y: e.y + t.dy, height: e.height + t.dh });
+    return e.id === sid ? newElementWith(next, { customData: { ...e.customData, bethel: { ...tagOf(e), state: { ...tagOf(e)?.state, ...state } } } }) : next;
+  }, [], undoable);
+}
+
+/** Keep room for a section's controls, `height` tall: above its work or at its foot. It only ever grows, so the board never twitches. */
+export function giveRoom(api: Api, sid: string, where: "head" | "foot", height: number) {
+  const had = getState(api, sid)[where];
+  if (!byId(api, sid) || height <= (had ?? 0) + 1) return;
+  growSection(api, sid, had === undefined ? height + CONTROL_GAP : height - had, where === "head", { [where]: height }, false);
+}
+export const CONTROL_GAP = 12;
+
+/** Boards laid out when the controls stood beside the board still speak of the "Lab guide": say it as it is now. */
+export function rewordFurniture(api: Api) {
+  const now = (e: El): string | null => {
+    const k = tagOf(e)?.own && e.type === "text" ? tagOf(e)?.k : "";
+    if (!k || !/Lab guide/.test(e.originalText ?? e.text)) return null;
+    return k === "tip" ? TIP : k === "slot:0:hint" ? LOCK_HINT : k === "text" ? PAGE_HINT : null;
+  };
+  edit(api, (e) => {
+    const t = now(e);
+    return t ? retext(e, t, e.autoResize === false ? e.width : undefined) : undefined;
+  }, [], false);
 }
 
 /** Bring a section to the top of the window at a size that can be read, clear of the drawing tools.
@@ -113,9 +138,11 @@ export function showSection(api: Api, sid: string, row = false) {
   if (row && !narrow) w = Math.max(...live(api).filter((e) => e.type === "frame" && Math.abs(e.y - f.y) < 5).map((e) => e.x + e.width)) - f.x;
   const z = Math.max(0.2, Math.min(1, (a.width - 2 * margin) / w));
   // the tools sit along the top of the board, and a section's name sits just above its frame
-  const top = 112;
+  // (above the first section there is also the folded exercise)
+  const top = tagOf(f)?.s === "s1" ? 160 : 112;
   const spare = Math.max(0, a.width - 2 * margin - w * z) / 2;
-  api.updateScene({ appState: { zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY: top / z - f.y } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
+  // nothing stays picked: the panel of colours that comes with it would lie over the section
+  api.updateScene({ appState: { selectedElementIds: {}, selectedGroupIds: {}, zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY: top / z - f.y } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
 }
 
 /* ---------- photographs ---------- */
@@ -212,7 +239,8 @@ export function addPin(api: Api, s: Section, lon: number, lat: number, name = ""
   const i = pins.length - 1;
   const at = pinPlace(st.view, area, { lon, lat });
   const made = make([{ type: "ellipse", id: `${s.id}:pin:${i}`, x: at.x, y: at.y, width: 26, height: 26, backgroundColor: "#e0a526", strokeColor: "#7a5708", fillStyle: "solid", strokeWidth: 2, roughness: 0, label: { text: String(i + 1), fontSize: 14, fontFamily: FONT_PLAIN, strokeColor: "#3a4047" } }]);
-  const els = made.map((e) => newElementWith(e, { locked: true, frameId: s.id, customData: { bethel: { s: s.id, k: e.type === "text" ? `pin:${i}:n` : `pin:${i}`, own: true } } }));
+  // Excalidraw swells a shape to fit its label: a pin stays round, with its number in the middle
+  const els = made.map((e) => newElementWith(e, { ...(e.type === "text" ? { x: at.x + 13 - e.width / 2, y: at.y + 13 - e.height / 2 } : { ...at, width: 26, height: 26 }), locked: true, frameId: s.id, customData: { bethel: { s: s.id, k: e.type === "text" ? `pin:${i}:n` : `pin:${i}`, own: true } } }));
   edit(api, () => undefined, els);
   setState(api, s.id, { pins });
 }

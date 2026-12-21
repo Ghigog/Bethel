@@ -179,8 +179,8 @@ function trimPage(lines: string[]): string {
  *  into the first lesson) so it can be shown with the module instead. The file itself is not changed.
  *  A page starts at the Scholar's Library, at each numbered section (`### 1. The Theoretical Anchor`)
  *  and at any other heading of level 1 or 2; the timing sections are left out. With `onBoard` the Lab Protocol and its KPI are left out too, and handed back as
- *  `lab` and `kpi` for the Lab board to show. `labAt` is the page the Lab belongs at the foot of. */
-export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { module: { title: string; md: string } | null; pages: LessonPage[]; lab: string; kpi: string; labAt: number } {
+ *  `lab` and `kpi`. */
+export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { module: { title: string; md: string } | null; pages: LessonPage[]; lab: string; kpi: string } {
   type Sec = { kind: "page" | "module" | "lesson" | "lead"; title: string; lines: string[] };
   const secs: Sec[] = [{ kind: "lead", title: "", lines: [] }];
   let fence = false;
@@ -220,7 +220,6 @@ export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { m
   const pages: LessonPage[] = [];
   const lab: string[] = [];
   const kpi: string[] = [];
-  let labAt = -1;
   let carry: string[] = []; // text under the lesson's own title (or before any heading) goes on the next page
   for (const s of secs) {
     if (s.kind === "module") continue;
@@ -234,7 +233,6 @@ export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { m
     // where the Lab is done on its board, the protocol and the KPI that measures it live there and the lesson does not
     // repeat them; the file keeps them for the Examiner
     const isLab = LAB.test(s.title);
-    if (isLab && labAt < 0) labAt = opts.onBoard ? Math.max(0, pages.length - 1) : pages.length;
     if (opts.onBoard && (isLab || KPI.test(s.title))) {
       (isLab ? lab : kpi).push(trimPage(s.lines));
       continue;
@@ -245,7 +243,7 @@ export function lessonPages(main: string, opts: { onBoard?: boolean } = {}): { m
   }
   if (carry.length) pages.push({ title: "Lesson", md: trimPage(carry) });
   if (!pages.length) pages.push({ title: "Lesson", md: trimPage(main.split(/\r?\n/)) });
-  return { module, pages, lab: lab.join("\n\n"), kpi: kpi.join("\n\n"), labAt: labAt < 0 ? pages.length - 1 : Math.min(labAt, pages.length - 1) };
+  return { module, pages, lab: lab.join("\n\n"), kpi: kpi.join("\n\n") };
 }
 
 /** The module introduction as plain text: a callout (the Cartographer's Directive) loses its title line
