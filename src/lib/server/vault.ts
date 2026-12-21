@@ -278,6 +278,13 @@ export function citedBook(text: string): { title: string; author: string; key: s
   let author = by ? by[2] : "";
   const tail = /\s*(?:[,;]\s*(?:part|parts|chapter|chapters|ch\.?|book|books|vol\.?|volume|trans\.?|translated|ed\.|edited|with|in|pp?\.|§|["“'‘]|https?:|[a-z0-9-]+\.[a-z]{2,}\b).*|\s+(?:book|part|chapter|ch\.)\s+[ivxlc\d]+.*)$/i;
   for (let i = 0; i < 4; i++) title = title.replace(tail, "");
+  // a title set in italics or bold ends where the marks do, and a name may follow it: "*The Histories*, Herodotus, the opening chapters"
+  const marked = text.match(/^\s*(?:\*{1,3}|_{1,3})([^*_]+)[*_]{1,3}\s*((?:[,.;:(]|by\b).*|)$/);
+  if (marked) {
+    title = marked[1].replace(/\s*\([^()]*\)/g, "").trim();
+    const name = marked[2].match(/^,\s*(\p{Lu}[\p{L}.'’-]*(?:\s+(?:and\s+|de\s+|von\s+|van\s+)?\p{Lu}[\p{L}.'’-]*){0,4})(?=\s*(?:[,;:(]|$))/u);
+    if (!author && name && !/^(?:part|parts|chapters?|ch|books?|vol|volume|trans|ed|edited|introduction|preface|sections?|appendix|pages?)\b/i.test(name[1])) author = name[1];
+  }
   author = author.replace(tail, "");
   title = title.replace(/^["“'‘]+|["”'’]+$/g, "").replace(/[.\s]+$/, "").trim();
   author = author.replace(/[.\s]+$/, "").trim();

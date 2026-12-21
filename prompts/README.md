@@ -2,7 +2,7 @@
 
 The teaching prompts are the vault's originals, **word for word**, in `original/` (copied from the vault's
 `02_Prompts`, `01_Templates` and `04_Documentation`). Nothing in them is trimmed or rewritten, with one exception Nico asked for (December 2026): the Theoretical Anchor
-line of `2. PROTOCOLUS.md` now asks for a formula only where the field genuinely uses one, explained in plain English.
+line of `2. PROTOCOLUS.md` now asks for a formula only where the field genuinely uses one and the student will calculate with it in that lesson, explained in plain English.
 
 Each Claude call gets: the original prompt, a short note that the app does the file handling, the method document
 (Process for Experiential Pedagogy), the matching template, the Obsidian Structure Reference Guide, and the small
