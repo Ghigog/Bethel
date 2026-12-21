@@ -1,32 +1,16 @@
 import { NextResponse } from "next/server";
 import { record, hasEvent } from "@/lib/server/events";
 import { getLesson } from "@/lib/server/vault";
-import { writeExercise } from "@/lib/server/generate";
-import { fail, ndjson } from "@/lib/server/http";
+import { fail } from "@/lib/server/http";
 import { addReflection } from "@/lib/server/reflections";
 
 /* POST /api/lessons/<course>/<module>/<n>          { step: "read" | "exercise" }  marks progress
-   POST /api/lessons/<course>/<module>/<n>          { step: "reflect", after, text } keeps a closing reflection
-   POST /api/lessons/<course>/<module>/<n>/exercise { focus }                      writes a new exercise (stream) */
+   POST /api/lessons/<course>/<module>/<n>          { step: "reflect", after, text } keeps a closing reflection */
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string[] }> }) {
-  const parts = (await params).id;
-  const action = parts[parts.length - 1] === "exercise" ? "write" : "progress";
-  const id = (action === "write" ? parts.slice(0, -1) : parts).join("/");
-  const found = getLesson(id);
+  const found = getLesson((await params).id.join("/"));
   if (!found) return fail("Lesson not found.", 404);
-  const body = (await req.json().catch(() => ({}))) as { step?: string; focus?: string; after?: string; text?: string };
-
-  if (action === "write") {
-    return ndjson(async (send) => {
-      let n = 0;
-      const md = await writeExercise(id, String(body.focus || "").slice(0, 500), (t) => {
-        n += t.length;
-        send({ type: "text", text: t, chars: n });
-      });
-      return { markdown: md };
-    });
-  }
+  const body = (await req.json().catch(() => ({}))) as { step?: string; after?: string; text?: string };
 
   if (body.step === "reflect") {
     // kept in the vault beside the lesson; it is not a study event and earns nothing

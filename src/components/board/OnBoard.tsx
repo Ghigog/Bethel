@@ -195,7 +195,7 @@ function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: numb
   );
 }
 
-/** The way around a large board, in the bar above it: every section by name, what is begun, and the KPI count. */
+/** The way around a large board, in the bar above it: every section by name, what is begun, and how much of it is done. */
 export function Sections({ spec, api, rev }: { spec: BoardSpec; api: Api; rev: number }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -216,7 +216,7 @@ export function Sections({ spec, api, rev }: { spec: BoardSpec; api: Api; rev: n
   const doing = work.filter((w) => w.section.kind !== "instruction");
   return (
     <div ref={box} className="sections">
-      {total > 0 && <span className="lbl sections-kpi">KPI {met} of {total}</span>}
+      {total > 0 && <span className="lbl sections-kpi">{met} of {total} done</span>}
       <button className="btn small alt" onClick={() => setOpen(!open)} aria-expanded={open}>Sections</button>
       {open && (
         <div className="sections-list">
@@ -266,7 +266,7 @@ function Success({ s, api }: { s: Section; api: Api }) {
   }
   return (
     <div className="kpi">
-      <span className="lbl">KPI met here</span>
+      <span className="lbl">Done when</span>
       {s.success.map((item, i) => (
         <label key={i} className="check">
           <input type="checkbox" checked={!!met[i]} onChange={() => toggle(i)} /> {item}

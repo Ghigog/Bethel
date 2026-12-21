@@ -7,6 +7,7 @@ import { courseHref } from "@/lib/links";
 import { getLesson, isLastLesson, readFile } from "@/lib/server/vault";
 import { moduleReading, scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
+import { studentExercise } from "@/lib/exercise";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
 import { lessonStage, restingUntil } from "@/lib/server/plan";
@@ -73,7 +74,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       stage={stage}
       onBoard={lesson.board}
       pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
-      exercises={exercises.map((e) => ({ title: e.title, html: r(e.md) }))}
+      exercises={exercises.map((e) => ({ title: e.title, html: r(studentExercise(e.md)) }))}
       closing={CLOSING_QUESTION}
       reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
       nextLesson={upNext}
@@ -95,7 +96,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (lesson.board) {
     // the board's sections carry the exercise out step by step; its text stands in full above them. A lesson whose
     // exercise was never written shows the notes it would have come from, so the student is not left without directions
-    const text = exercises.length ? exercises.map((e) => `# ${e.title}\n\n${e.md}`).join("\n\n") : [lab, kpi].filter(Boolean).join("\n\n");
+    const text = exercises.length ? exercises.map((e) => `# ${e.title}\n\n${studentExercise(e.md)}`).join("\n\n") : [lab, kpi].filter(Boolean).join("\n\n");
     return (
       <Board exercise={text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}

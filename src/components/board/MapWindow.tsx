@@ -157,6 +157,8 @@ export function MapWindow({ api, section, host, mode, setMode }: { api: Api; sec
         for (const el of [under.current, sheet.current]) {
           el.style.display = shown ? "block" : "none";
           if (shown) Object.assign(el.style, { left: `${l}px`, top: `${t}px`, width: `${r - l}px`, height: `${b - t}px` });
+          // a map scrolled half away keeps its switches clear of the drawing tools along the top
+          el.style.setProperty("--clear", t === 0 ? "64px" : "0px");
         }
         if (!shown) return;
         if (resized) m.resize();
@@ -279,7 +281,7 @@ export function MapWindow({ api, section, host, mode, setMode }: { api: Api; sec
           <label title="Shade the hills and draw contour lines"><input type="checkbox" checked={relief} onChange={(e) => setState(api, section.id, { relief: e.target.checked })} /> Relief</label>
           <label title="Show today's towns, roads and borders"><input type="checkbox" checked={modern} onChange={(e) => setModern(e.target.checked)} /> Modern places</label>
         </div>
-        {far && <div className="map-note">This Lab is about a place of your own. Find it first: type its name or its latitude and longitude above the map, or press "Where I am".</div>}
+        {far && <div className="map-note">This exercise is about a place of your own. Find it first: type its name or its latitude and longitude above the map, or press "Where I am".</div>}
         {my === "move" && !far && <div className="map-note">Drag the map; scroll or pinch to zoom. Your marks stay on the ground they were drawn on.</div>}
         {!liveTiles && !far && my !== "move" && <div className="map-note">The map could not be loaded, so this window is plain paper{relief ? " with the hills drawn on it" : ""} for now. Your marks are safe and still sit on the right ground.</div>}
         <div className="map-credit">{credit(liveTiles, relief)}</div>
