@@ -520,7 +520,6 @@ details.callout[open] > .callout-title::after { transform: rotate(90deg); }
 .daybar-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; font-weight: 700; color: #8c949a; }
 
 .study-col { display: flex; flex-direction: column; gap: 16px; }
-.greet { font-size: 16px; font-weight: 700; color: var(--ink-3); letter-spacing: 0.02em; line-height: 1.6; }
 .course-row { padding: 16px 22px; border-radius: 18px; gap: 14px; }
 .course-row i { width: 16px; height: 16px; border-radius: 8px; }
 .course-row b { font-size: 17px; }
