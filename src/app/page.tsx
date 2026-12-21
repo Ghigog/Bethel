@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
-/** The Study, the app's one main page: your standing, your seals, the calendar and the shelf of courses on the side bar;
+/** The Study, the app's one main page: your standing, the calendar, the shelf of courses and your seals on the side bar;
     this week and a course on the touch screen: the book picked from the shelf (`?course=`), or else the next due
     lesson's course, open on its module. On a phone this week sits at the top of the side bar instead. */
 export default async function Study({ searchParams }: { searchParams: Promise<{ course?: string; unlock?: string }> }) {
@@ -81,10 +81,7 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
           <div className={`rankline ${p.lapsed ? "lapsed" : ""}`}>
             <b>{p.rank.rank}{p.lapsed ? " · lapsed" : ""}</b>
             <div className="bar"><div className="fill" style={{ width: `${p.rank.next ? Math.max(3, p.rank.next.pct) : 100}%` }} /></div>
-            <span className="lbl">{p.rank.next ? `${p.rank.next.have} of ${p.rank.next.need} ${p.rank.next.label} to ${p.rank.next.name}` : "Top of the ladder"}</span>
           </div>
-
-          <SealShelf seals={SEALS} earned={p.seals} />
 
           <StudyCalendar
             day={d.day}
@@ -98,6 +95,8 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
           />
 
           <Shelf current={open?.slug} shown={(open || due)?.slug} />
+
+          <SealShelf seals={SEALS} earned={p.seals} />
         </>
       }
     >
