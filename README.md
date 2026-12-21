@@ -36,9 +36,9 @@ Study is framed by two quiet lines, with no prayer and nothing to earn. Above an
 
 The References the syllabus gives each module are there for the student's own reference. While a module is open on the course, its books are listed at the foot of the course's coloured sheet; clicking one marks it read, or back to unread. They are the checkboxes already in the syllabus, so ticking one here ticks it in Obsidian too. Nothing plans or examines the reading: there are no reading sessions, no reading page and no Examiner question about it. A lesson not yet read lists the books it draws on under Read first, if you can, leaving out any already ticked read. Newly written lessons have no Scholar's Library section: each section is laid out as Point, Evidence, Explain, and the books are quoted as evidence beside the points they support, in `> [!quote] Author, *Title*` callouts, so the exact passage is in the lesson for the student to look up. Lessons written before keep their `## Scholar's Library` at the top. An older vault's `Reading Notes.md` files are left on disk and in the export, but nothing reads them. No books need uploading.
 
-## Stability
+## Pausing a course
 
-The app expects two courses open at a time; the shelf says so when more are open. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle in the open course (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
+Any number of courses can be open, and the plan shares your hours between them. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle in the open course (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.
 
 ## Finishing the work
 

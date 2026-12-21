@@ -9,7 +9,7 @@ import { SheetBooks } from "@/components/SheetBooks";
 import { UnlockModule } from "@/components/UnlockModule";
 import { getCourse, courseProgress, readFile, citedBook } from "@/lib/server/vault";
 import { moduleIntroduction, uniqueBooks } from "@/lib/server/reading";
-import { courseStanding, OPEN_COURSE_LIMIT, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
+import { courseStanding, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
@@ -177,7 +177,7 @@ export function CoursePanel({ slug, unlock, due }: { slug: string; unlock?: stri
           <div className="row enter">{cover}{words}</div>
         ) : (
           <div className="enter">
-            <CourseHead slug={course.slug} name={course.name} paused={laid} crowded={standing.open.length >= OPEN_COURSE_LIMIT} color={course.color} cover={cover}>
+            <CourseHead slug={course.slug} name={course.name} paused={laid} color={course.color} cover={cover}>
               {words}
             </CourseHead>
           </div>
