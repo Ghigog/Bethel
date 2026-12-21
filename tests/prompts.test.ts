@@ -27,6 +27,12 @@ describe("teaching prompts", () => {
     expect(systemPrompt("exercitium")).toContain("put it in that step, with each symbol in plain words");
     for (const p of ["architectus", "protocolus", "exercitium", "viva"] as const) expect(systemPrompt(p)).not.toMatch(/[φδ]/);
   });
+  it("the Lab and KPI are notes for the exercise, and the board is built from the exercise", () => {
+    const p = systemPrompt("protocolus");
+    expect(p).toContain("The Lab Protocol and the KPI are notes for the exercise writer.");
+    expect(p).toContain("Build it from the exercise you are given in `<exercise>`");
+    expect(systemPrompt("exercitium")).toContain("The exercise is the Lab.");
+  });
   it("exercises keep the embedded question callouts", () => {
     expect(systemPrompt("exercitium")).toContain("Embedded Inquiry");
   });

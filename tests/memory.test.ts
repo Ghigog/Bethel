@@ -24,6 +24,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   else if (/followUp/.test(schema)) s = { feedback: "Sound.", mood: "satisfied", followUp: "" };
   else if (/timingNote/.test(schema)) s = { timingNote: "Half as long again; the kiln was the friction.", timeRatio: 1.5, verdict: "Pass", summary: "Sound work.", closing: "Go.", resolved: ["pottery/i/1", "not/a/lesson"] };
   else if (/lessons/.test(schema)) s = { lessons: [{ title: "Centre the Clay", hours: 2, tags: ["wheel"], focus: "f" }] };
+  else if (/Pass 3/.test(input)) s = { sections: [{ kind: "slots", title: "Facts", instructions: "Three facts.", items: ["1", "2", "3"] }] };
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\nDo it.";
   process.stdout.write(JSON.stringify({ type: "result", subtype: "success", is_error: false, result: s ? JSON.stringify(s) : text, ...(s ? { structured_output: s } : {}) }) + "\\n");
 });

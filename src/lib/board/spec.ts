@@ -127,7 +127,7 @@ export function normaliseSpec(raw: unknown): BoardSpec {
       id: `s${sections.length + 1}`,
       kind,
       title: str(o.title, 90) || kind[0].toUpperCase() + kind.slice(1),
-      instructions: str(o.instructions, 900),
+      instructions: str(o.instructions, 2400),
       items: list(o.items, 12, 200).filter(Boolean),
       columns: kind === "table" ? list(o.columns, 7, 60).filter(Boolean) : [],
       rows: kind === "table" ? list(o.rows, 12, 60) : [],
