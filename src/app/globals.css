@@ -825,7 +825,10 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .board { position: fixed; inset: 0; z-index: 50; display: flex; background: #fff; }
 .board-work { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* the lesson beside its board: tabs at the top, the page, and the way on at the foot */
-.lesson-panel { width: clamp(360px, 32vw, 500px); flex: none; overflow-y: auto; border-left: 2px solid var(--line); background: var(--surface); padding: 0 18px; }
+.lesson-panel { width: clamp(360px, 32vw, 500px); flex: none; overflow-y: auto; scrollbar-width: none; background: var(--surface); padding: 0 18px; }
+.lesson-panel::-webkit-scrollbar { display: none; }
+.board > .hinge { height: 100%; }
+@media (max-width: 959px) { .board > .hinge { display: none; } .lesson-panel { border-right: 2px solid var(--line); } }
 .lesson-panel[hidden] { display: none; }
 .lesson-panel > .stack { min-height: 100%; }
 .lesson-panel .lesson-tabs { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 0 8px; }
@@ -835,6 +838,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .board-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .board-name { min-width: 0; line-height: 1.2; }
 .board-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-status { flex: none; min-width: 84px; text-align: right; white-space: nowrap; } /* the same room whatever it says, so the bar never changes height under a hand that is drawing */
 .board-status.unsaved, .board-status.saving { opacity: 0.7; }
 .board-status.failed { color: #b3261e; font-weight: 800; }
 .board-dl { margin-left: 6px; }
@@ -863,7 +867,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .map-tools { display: flex; gap: 10px; }
 @media (max-width: 760px) { .map-note { max-width: 70%; } .sections-kpi { display: none; }
   /* for now a phone shows one or the other */
-  .lesson-panel { position: absolute; inset: 0; width: auto; z-index: 70; padding-top: var(--safe-top); } .panel-close { display: inline-flex; margin-top: 10px; } }
+  .lesson-panel { position: absolute; inset: 0; border: 0; width: auto; z-index: 70; padding-top: var(--safe-top); } .panel-close { display: inline-flex; margin-top: 10px; } }
 
 /* the Lab's controls, laid over the whiteboard in its own coordinates: only the controls themselves take the pointer */
 .on-board { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; transform-origin: 0 0; font-family: var(--font), sans-serif; font-size: 13.5px; color: var(--ink); }

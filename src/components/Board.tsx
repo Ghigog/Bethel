@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ToDo } from "@/lib/board/extract";
+import { Hinge } from "./Hinge";
 
 export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; back: string };
 export type CanvasProps = BoardProps & { panel: boolean; setPanel: (open: boolean) => void; setTodo: (t: ToDo) => void; hand: React.RefObject<Hand | null> };
@@ -42,13 +43,14 @@ export function Board({ children, ...props }: BoardProps & { children: React.Rea
   };
   return (
     <div className="board">
-      <div className="board-work">
-        <BoardCanvas {...props} panel={panel} setPanel={keep} setTodo={setTodo} hand={hand} />
-      </div>
       <aside className="lesson-panel" aria-label="The lesson" hidden={!panel} onClickCapture={(e) => (e.target as HTMLElement).closest("a") && hand.current?.leave()}>
         <button className="btn small alt panel-close" onClick={() => keep(false)}>Back to the board</button>
         <BoardContext.Provider value={board}>{children}</BoardContext.Provider>
       </aside>
+      {panel && <Hinge />}
+      <div className="board-work">
+        <BoardCanvas {...props} panel={panel} setPanel={keep} setTodo={setTodo} hand={hand} />
+      </div>
     </div>
   );
 }
