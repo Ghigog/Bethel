@@ -1,29 +1,42 @@
 import { execFileSync, spawn } from "node:child_process";
 import os from "node:os";
+import { planToken } from "./settings";
 
 /**
  * Claude Code provider: runs the locally installed, signed-in `claude` CLI in headless mode,
  * so the app uses the student's Claude subscription instead of an API key.
  */
 
-export class CliError extends Error {}
+export class CliError extends Error {
+  /** auth: the sign-in or plan token was turned down; limit: it works, but the plan has nothing left for now. */
+  constructor(message: string, readonly kind?: "auth" | "limit") {
+    super(message);
+  }
+}
 
 const bin = () => process.env.CLAUDE_BIN || "claude";
 
 /** The child gets the server's environment minus anything that would redirect or re-authenticate it
- *  (ANTHROPIC_BASE_URL pointing at a local model server, a stray ANTHROPIC_API_KEY, nested-session flags). */
-export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+ *  (ANTHROPIC_BASE_URL pointing at a local model server, a stray ANTHROPIC_API_KEY, nested-session flags).
+ *  A plan token pasted in Settings replaces whatever sign-in the server itself was given. */
+export function childEnv(env: NodeJS.ProcessEnv = process.env, token: string | null = planToken()): NodeJS.ProcessEnv {
   const out = {} as NodeJS.ProcessEnv;
   for (const [k, v] of Object.entries(env)) {
     if (/^ANTHROPIC_/.test(k) || k === "CLAUDECODE" || k === "CLAUDE_CODE_ENTRYPOINT") continue;
     out[k] = v;
   }
+  if (token) out.CLAUDE_CODE_OAUTH_TOKEN = token;
   return out;
 }
 
 export type CliStatus = { installed: boolean; loggedIn: boolean; account?: string; version?: string; message?: string };
 
 let cache: { at: number; s: CliStatus } | null = null;
+
+/** Look again next time: the sign-in just changed. */
+export function forgetCliStatus(): void {
+  cache = null;
+}
 
 /** Is Claude Code installed and signed in? Cached: a minute when ready, a few seconds when not. */
 export function cliStatus(fresh = false): CliStatus {
@@ -72,7 +85,7 @@ export function startLogin(): void {
 }
 
 /** tools: built-in tools to switch on (none by default); allow: the permission rules that let them run without asking. */
-export type CliRun = { system: string; prompt: string; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; onText?: (t: string) => void };
+export type CliRun = { system: string; prompt: string; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; onText?: (t: string) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
 
 /** One headless turn, with no tools unless o.tools names some. Streams text through onText; returns the final text and structured output. */
 export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown }> {
@@ -94,7 +107,7 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
   if (o.effort) args.push("--effort", o.effort);
 
   return new Promise((resolve, reject) => {
-    const child = spawn(bin(), args, { env: childEnv(), cwd: os.tmpdir(), stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(bin(), args, { env: o.token ? childEnv(process.env, o.token) : childEnv(), cwd: os.tmpdir(), stdio: ["pipe", "pipe", "pipe"], timeout: o.timeout });
     let buf = "";
     let err = "";
     let result: { is_error?: boolean; subtype?: string; result?: string; structured_output?: unknown; errors?: string[] } | null = null;
@@ -123,16 +136,30 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
         } else if (ev.type === "result") result = ev as typeof result;
       }
     });
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
+      if (!result && signal && o.timeout) return reject(new CliError("Claude Code didn't answer in time. Try again in a moment."));
       if (result && !result.is_error && (result.subtype === "success" || !result.subtype))
         return resolve({ text: result.result ?? streamed, structured: result.structured_output });
       const said = (result?.result || result?.errors?.join(" ") || err || `exit code ${code}`).trim().split("\n").slice(-3).join(" ");
       if (/log ?in|logged in|authenticat|invalid api key|oauth/i.test(said))
-        return reject(new CliError(`Claude Code isn't signed in. Run "claude" in a terminal and sign in, then try again. Claude Code says: "${said}"`));
+        return reject(new CliError(`${planToken() ? "Your Claude plan token isn't working. Paste a new one in Settings, then try again." : `Claude Code isn't signed in. Paste a plan token in Settings, or run "claude" in a terminal and sign in, then try again.`} Claude Code says: "${said}"`, "auth"));
       if (/usage limit|rate limit|limit reached|resets? at/i.test(said))
-        return reject(new CliError(`Your Claude plan's usage limit is reached for now. Claude Code says: "${said}"`));
+        return reject(new CliError(`Your Claude plan's usage limit is reached for now. Claude Code says: "${said}"`, "limit"));
       reject(new CliError(`Claude Code couldn't finish. It says: "${said}"`));
     });
     child.stdin.end(o.prompt);
   });
+}
+
+/** Try a plan token with a tiny request before saving it: `claude auth status` calls any token signed in. */
+export async function testPlanToken(token: string): Promise<{ ok: true; note?: string } | { ok: false; message: string }> {
+  try {
+    await runCli({ system: "Reply with OK.", prompt: "Hi", model: "haiku", token, timeout: 60_000 });
+    return { ok: true };
+  } catch (e) {
+    const err = e as CliError;
+    if (err.kind === "limit") return { ok: true, note: err.message };
+    if (err.kind === "auth") return { ok: false, message: "That token was not accepted. Check you copied all of it, or run claude setup-token again for a new one." };
+    return { ok: false, message: err.message };
+  }
 }

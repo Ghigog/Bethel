@@ -133,12 +133,21 @@ export function NameField({ value }: { value: string }) {
 type CliState = { installed: boolean; loggedIn: boolean; account?: string; version?: string; message?: string };
 
 /** Choose how the app talks to Claude: the signed-in Claude Code CLI (your plan) or an API key. */
-export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { provider: "cli" | "api"; cli: CliState; apiStatus: boolean; hint?: string | null; fromEnv?: boolean }) {
+export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv, tokenHint }: { provider: "cli" | "api"; cli: CliState; apiStatus: boolean; hint?: string | null; fromEnv?: boolean; tokenHint?: string | null }) {
   const router = useRouter();
   const [p, setP] = useState(provider);
   const [s, setS] = useState(cli);
   const [waiting, setWaiting] = useState(false);
+  const [token, setToken] = useState(tokenHint);
   useEffect(() => setS(cli), [cli]);
+  useEffect(() => setToken(tokenHint), [tokenHint]);
+
+  function tokenChanged(r: { cli: CliState; tokenHint: string | null }) {
+    setS(r.cli);
+    setToken(r.tokenHint);
+    agentChanged();
+    router.refresh();
+  }
 
   async function pick(next: "cli" | "api") {
     setP(next);
@@ -176,13 +185,17 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { pro
       {p === "api" ? (
         <ClaudeSetup status={apiStatus} hint={hint} fromEnv={fromEnv} onDone={() => { agentChanged(); router.refresh(); }} />
       ) : s.loggedIn ? (
-        <div className="note" style={{ borderColor: "#9ed9b5", background: "var(--green-soft)" }}>
-          <b style={{ color: "var(--green)" }}>Claude Code is connected.</b> Courses, exercises and the Examiner run on your Claude plan{s.account ? ` (${s.account})` : ""}. No API key needed.
+        <div className="stack">
+          <div className="note" style={{ borderColor: "#9ed9b5", background: "var(--green-soft)" }}>
+            <b style={{ color: "var(--green)" }}>Claude Code is connected.</b> Courses, exercises and the Examiner run on your Claude plan{token ? ` (the token you pasted, ending ${token})` : s.account && s.account !== "oauth_token" ? ` (${s.account})` : ""}. No API key needed.
+          </div>
+          <PlanToken saved={!!token} onChange={tokenChanged} />
         </div>
       ) : s.installed ? (
         <div className="stack">
           <button className="btn" disabled={waiting} onClick={signIn}>{waiting ? "Finish signing in in your browser…" : "Sign in to Claude Code"}</button>
           <p className="lbl" style={{ margin: 0 }}>Opens Claude's sign-in page. Use the account you use with Claude Code, and this page picks it up by itself.</p>
+          <PlanToken open saved={!!token} onChange={tokenChanged} />
         </div>
       ) : (
         <div className="stack">
@@ -205,6 +218,55 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv }: { pro
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Paste a Claude plan token for Claude Code to use, in place of the sign-in on the server. */
+function PlanToken({ saved, open: startOpen = false, onChange }: { saved: boolean; open?: boolean; onChange: (r: { cli: CliState; tokenHint: string | null }) => void }) {
+  const [open, setOpen] = useState(startOpen);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function send(method: "POST" | "DELETE") {
+    setBusy(true);
+    setErr(null);
+    setNote(null);
+    try {
+      const r = await api<{ cli: CliState; tokenHint: string | null; note?: string }>("/api/settings/token", method, method === "POST" ? { token: value } : undefined);
+      setValue("");
+      setOpen(false);
+      setNote(r.note ? `The token is saved. ${r.note}` : null);
+      play(method === "POST" ? "correct" : "tap");
+      onChange(r);
+    } catch (e) {
+      setErr((e as Error).message);
+      play("notyet");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="stack">
+      {open ? (
+        <>
+          <p className="lbl" style={{ margin: 0 }}>In a terminal on your own computer, run <code>claude setup-token</code>, sign in with the plan you want to use, and paste the token here. I test it with a tiny request, then store it on your own server. It's never shown again.</p>
+          <div className="row">
+            <input className="input grow secret" type="text" name="claude-plan-token" autoComplete="off" autoCorrect="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={value} onChange={(e) => setValue(e.target.value)} placeholder="sk-ant-oat…" aria-label="Claude plan token" />
+            <button className="btn" style={{ width: "auto", padding: "0 18px" }} disabled={busy || value.trim().length < 20} onClick={() => send("POST")}>{busy ? "Testing…" : "Connect"}</button>
+          </div>
+        </>
+      ) : (
+        <div className="row">
+          <button className="btn small alt" disabled={busy} onClick={() => setOpen(true)}>Change plan token</button>
+          {saved && <button className="btn small alt grey" disabled={busy} onClick={() => send("DELETE")}>Remove token</button>}
+        </div>
+      )}
+      {note && <div className="note">{note}</div>}
+      {err && <div className="note err">{err}</div>}
     </div>
   );
 }
