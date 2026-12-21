@@ -17,6 +17,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   const sys = a[a.indexOf("--system-prompt") + 1];
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ sys: sys.slice(0, 80), input: input.slice(-200), model: a[a.indexOf("--model") + 1], brief: (/<lesson_brief[^>]*>\\n(.*)\\n<\\/lesson_brief>/.exec(input) || [])[1] }) + "\\n");
   const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
+  out({ type: "system", subtype: "init", model: "claude-" + a[a.indexOf("--model") + 1] + "-5-5" });
   let text, structured;
   if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "slots", title: "Three facts", instructions: "Record three facts.", items: ["Fact 1", "Fact 2", "Fact 3"], columns: [], rows: [], photos: [], words: 0, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0 }, { kind: "nonsense", title: "x" } ] }; text = JSON.stringify(structured); }
   else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f", brief: "Two strings, one fifth." }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g", brief: "Twelve fifths, one circle." } ] }; text = JSON.stringify(structured); }
@@ -40,9 +41,15 @@ describe("unlocking a module", () => {
     const { unlockModule } = await import("@/lib/server/generate");
     const { getCourse } = await import("@/lib/server/vault");
     const stages: string[] = [];
-    const files = await unlockModule("weaving", 1, (e) => e.type === "stage" && stages.push(e.label));
+    const by: string[] = [];
+    const files = await unlockModule("weaving", 1, (e) => {
+      if (e.type === "stage") stages.push(e.label);
+      if (e.type === "model") by.push(e.model);
+    });
     expect(files).toHaveLength(2);
     expect(stages).toEqual(["Laying out the lessons", "Writing Lesson 1: Hear the Fifth", "Laying out the Lab board for Lesson 1", "Writing Lesson 2: Map the Circle", "Laying out the Lab board for Lesson 2", "Writing Exercise I for Lesson 1", "Writing Exercise I for Lesson 2"]);
+    // the version is the one Claude Code says it used
+    expect(by).toEqual(["Opus 5.5", "Sonnet 5.5", "Sonnet 5.5", "Opus 5.5", "Sonnet 5.5", "Sonnet 5.5", "Sonnet 5.5"]);
     const lessons = getCourse("weaving")!.modules[0].lessons;
     expect(lessons.map((l) => l.exerciseCount)).toEqual([1, 1]);
     // a newly written lesson has its Lab board

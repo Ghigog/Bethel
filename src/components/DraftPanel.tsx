@@ -10,13 +10,11 @@ import { renderMarkdown } from "@/lib/markdown";
 import { claudeReady } from "@/lib/server/claude";
 import type { Draft } from "@/lib/server/drafts";
 import { DEPTHS } from "@/lib/server/generate";
-import { STEP_MODEL, type Step } from "@/lib/server/models";
+import { modelName } from "@/lib/server/models";
+import { provider } from "@/lib/server/settings";
 import { uniqueBooks } from "@/lib/server/reading";
 import { toRoman } from "@/lib/server/roman";
 import { parseSyllabus, proctorStatement } from "@/lib/server/vault";
-
-/** The model that does a step, by the name the student knows it by. */
-const writer = (step: Step) => STEP_MODEL[step][0].toUpperCase() + STEP_MODEL[step].slice(1);
 
 /** The new course screen, on the Study's touch screen in place of the open course. */
 export function NewCoursePanel() {
@@ -31,7 +29,6 @@ export function NewCoursePanel() {
 /** A course still being drafted, laid out as the course page will be: its module bar, the Proctor's Statement, and each
     module's menu and books. What isn't written yet is greyed out, with the model that writes it. */
 export function DraftPanel({ draft }: { draft: Draft }) {
-  const opus = writer("syllabus");
   const running = draft.status === "running";
   return (
     <Sheet color={draft.color} label={draft.name}>
@@ -39,10 +36,10 @@ export function DraftPanel({ draft }: { draft: Draft }) {
         <CourseCover color={draft.color} icon={draft.icon} size={64} />
         <div className="grow" style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 28 }}>{draft.name}</h1>
-          <div className="lbl" style={{ fontSize: 13 }} aria-live="polite">{running ? `${opus} is ${draft.label}…` : "Not finished"}</div>
+          <div className="lbl" style={{ fontSize: 13 }} aria-live="polite">{running ? `Claude: ${draft.model} is ${draft.label}…` : "Not finished"}</div>
         </div>
       </div>
-      {running ? <DraftBody draft={draft} by={opus} /> : <DraftStopped slug={draft.slug} error={draft.error} hasKey={claudeReady()} />}
+      {running ? <DraftBody draft={draft} by={draft.model} /> : <DraftStopped slug={draft.slug} error={draft.error} hasKey={claudeReady()} />}
     </Sheet>
   );
 }
@@ -85,7 +82,7 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
           ) : (
             (!m || writing) && <Missing title="Apparatus" />
           )}
-          <Missing title="Lessons" note={`${writer("lesson")} writes these when you unlock the module, and ${writer("grandChallenge")} the last one`} />
+          <Missing title="Lessons" note={`${modelName("lesson", provider())} writes these when you unlock the module, and ${modelName("grandChallenge", provider())} the last one`} />
         </div>
       ),
       foot: (

@@ -43,12 +43,24 @@ const ask = async (step: "viva" | "board") => {
   return generateJSON<{ ok: boolean }>({ step, system: "s", content: [{ type: "text", text: "hi" }], schema: { type: "object" } });
 };
 
+describe("naming the model at work", () => {
+  it("reads the version from the model's id, and knows Claude Code's only once it has answered", async () => {
+    const { modelName, modelTitle, sawCliModel } = await import("@/lib/server/models");
+    expect(["claude-opus-5-5", "claude-sonnet-5-20260101", "claude-opus-5-6[1m]", "<synthetic>"].map(modelTitle)).toEqual(["Opus 5.5", "Sonnet 5", "Opus 5.6", null]);
+    expect([modelName("syllabus", "api"), modelName("syllabus", "cli")]).toEqual(["Opus 5.6", "Opus"]);
+    sawCliModel("syllabus", "claude-opus-5-5");
+    expect([modelName("syllabus", "cli"), modelName("lesson", "cli")]).toEqual(["Opus 5.5", "Sonnet"]);
+  });
+});
+
 describe("a model for each step, over the API", () => {
   it("asks Opus to examine and Sonnet to write, both with a fallback if they decline", async () => {
     answers = [{ text: '{"ok":true}', stop: "end_turn" }, { text: "A lesson.", stop: "end_turn" }];
     expect(await ask("viva")).toEqual({ ok: true });
     const { streamMarkdown } = await import("@/lib/server/claude");
-    expect(await streamMarkdown({ step: "lesson", system: "s", content: [{ type: "text", text: "hi" }], onText: () => {} })).toBe("A lesson.");
+    const named: string[] = [];
+    expect(await streamMarkdown({ step: "lesson", system: "s", content: [{ type: "text", text: "hi" }], onModel: (m) => named.push(m), onText: () => {} })).toBe("A lesson.");
+    expect(named).toEqual(["Sonnet 5.6"]);
     expect(sent.map((s) => [s.model, s.fallbacks])).toEqual([["claude-opus-5-6", "default"], ["claude-sonnet-5-6", "default"]]);
   });
 

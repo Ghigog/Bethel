@@ -85,7 +85,7 @@ export function startLogin(): void {
 }
 
 /** tools: built-in tools to switch on (none by default); allow: the permission rules that let them run without asking. */
-export type CliRun = { system: string; prompt: string; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; onText?: (t: string) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
+export type CliRun = { system: string; prompt: string; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; onText?: (t: string) => void; /** Told the full id of the model Claude Code uses. */ onModel?: (id: string) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
 
 /** One headless turn, with no tools unless o.tools names some. Streams text through onText; returns the final text and structured output. */
 export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown }> {
@@ -124,12 +124,15 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
         const line = buf.slice(0, i).trim();
         buf = buf.slice(i + 1);
         if (!line) continue;
-        let ev: { type?: string; event?: { type?: string; delta?: { type?: string; text?: string } } } & Record<string, unknown>;
+        let ev: { type?: string; subtype?: string; model?: string; event?: { type?: string; message?: { model?: string }; delta?: { type?: string; text?: string } } } & Record<string, unknown>;
         try {
           ev = JSON.parse(line);
         } catch {
           continue;
         }
+        // named when it starts, and again by the answer itself, in case another model stood in
+        if (ev.type === "system" && ev.subtype === "init" && ev.model) o.onModel?.(ev.model);
+        if (ev.type === "stream_event" && !ev.parent_tool_use_id && ev.event?.type === "message_start" && ev.event.message?.model) o.onModel?.(ev.event.message.model);
         if (ev.type === "stream_event" && ev.event?.type === "content_block_delta" && ev.event.delta?.type === "text_delta" && ev.event.delta.text) {
           streamed += ev.event.delta.text;
           o.onText?.(ev.event.delta.text);

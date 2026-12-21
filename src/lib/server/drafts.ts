@@ -3,7 +3,8 @@ import path from "node:path";
 import { dataDir, COURSES } from "./paths";
 import { cleanCourseName, DEPTHS, Depth, draftSyllabus } from "./generate";
 import { clearJob, getJob, startJob } from "./jobs";
-import { getSettings } from "./settings";
+import { modelName } from "./models";
+import { getSettings, provider } from "./settings";
 import { courseColor, CourseIcon, courseIcon, fileExists, listCourses, slugify } from "./vault";
 import { draftProgress, DraftPart } from "../draft";
 
@@ -22,6 +23,8 @@ export type Draft = Asked & {
   /** the part being written, and what to say of it: "Opus is …" */
   part: DraftPart;
   label: string;
+  /** the model drafting it, such as "Opus 5.6" */
+  model: string;
   pct: number;
   /** the syllabus written so far */
   text: string;
@@ -56,6 +59,7 @@ function withState(a: Asked): Draft {
     status: running ? "running" : "stopped",
     error: running ? null : job?.error || "It stopped before the syllabus was finished.",
     ...draftProgress(text, a.depth),
+    model: (running && job.model) || modelName("syllabus", provider()),
     text,
   };
 }
@@ -70,7 +74,7 @@ export function listDrafts(): Draft[] {
 
 /** Each draft's progress, small enough to ask for every couple of seconds. */
 export function draftMarks(drafts = listDrafts()) {
-  return drafts.map(({ slug, status, pct, text }) => ({ slug, status, pct, chars: text.length }));
+  return drafts.map(({ slug, status, pct, model, text }) => ({ slug, status, pct, model, chars: text.length }));
 }
 
 export function getDraft(slug: string): Draft | null {
@@ -99,6 +103,7 @@ export function runDraft(slug: string): Draft | null {
       material: a.material,
       depth: a.depth in DEPTHS ? a.depth : "standard",
       weeklyHours: getSettings().weeklyHours,
+      onModel: (model) => send({ type: "model", model }),
       onText: (text) => send({ type: "text", text }),
     });
     saveAll(readAll().filter((x) => x.slug !== slug));

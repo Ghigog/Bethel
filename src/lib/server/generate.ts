@@ -1,6 +1,7 @@
 import { dossierNames } from "./dossier";
 import { generateJSON, streamMarkdown } from "./claude";
-import { lessonStep } from "./models";
+import { lessonStep, modelName, type Step } from "./models";
+import { provider } from "./settings";
 import { exampleLessonFile, exampleVivaFile, Phase, systemPrompt } from "./prompts";
 import { parseDoc } from "./frontmatter";
 import { splitExercises } from "../markdown";
@@ -42,7 +43,7 @@ export function cleanCourseName(subject: string): string {
 /** ARCHITECTUS: the student names the course, and may say what they want to learn in it and name books or other material to build it on.
  *  Bethel keeps no books: the named material goes into the syllabus's Reading List and References, and the student
  *  gets hold of it themselves. */
-export async function draftSyllabus(opts: { name: string; request: string; material: string; depth: Depth; weeklyHours: number; onText: (t: string) => void }): Promise<Course> {
+export async function draftSyllabus(opts: { name: string; request: string; material: string; depth: Depth; weeklyHours: number; onModel?: (name: string) => void; onText: (t: string) => void }): Promise<Course> {
   const base = cleanCourseName(opts.name);
   if (!base) throw new Error("Give the course a name first.");
   const request = opts.request.trim();
@@ -66,6 +67,7 @@ export async function draftSyllabus(opts: { name: string; request: string; mater
           `Write the Grand Syllabus now.`,
       },
     ],
+    onModel: opts.onModel,
     onText: opts.onText,
   });
   const md = text.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").trim();
@@ -112,7 +114,8 @@ const PLAN_SCHEMA = {
   },
 };
 
-export type UnlockEvent = { type: "stage"; label: string; step: number; steps: number } | { type: "progress"; chars: number };
+/** `model` is the model at work on the stage; a "model" event corrects it once the model has answered. */
+export type UnlockEvent = { type: "stage"; label: string; step: number; steps: number; model: string } | { type: "model"; model: string } | { type: "progress"; chars: number };
 
 /** The app used to offer "Rewrite", which first set the module's lessons aside in "Module II (replaced …)". If one never
  *  finished (Claude failed, or the server stopped part way), the module was left with no folder at all. Put the newest set-aside lessons back,
@@ -167,7 +170,7 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
 }
 
 /** Pass 3: the Lab board plan for one lesson. Null when Claude gives none; the board then opens blank. */
-export async function planBoard(body: string, kept: string[], onProgress: () => void) {
+export async function planBoard(body: string, kept: string[], onProgress: () => void, onModel?: (name: string) => void) {
   try {
     const plan = await generateJSON<{ sections: unknown[] }>({
       step: "board",
@@ -176,6 +179,7 @@ export async function planBoard(body: string, kept: string[], onProgress: () => 
       maxTokens: 24000,
       schema: SPEC_SCHEMA as unknown as Record<string, unknown>,
       onProgress,
+      onModel,
       content: [
         { type: "text", text: `<lesson>\n${body}\n</lesson>` },
         ...(kept.length ? [{ type: "text" as const, text: `<dossier note="names under which earlier Labs of this course keep the student's work; a section may bring one in by setting bring to its exact name">\n${kept.map((k) => `- ${k}`).join("\n")}\n</dossier>` }] : []),
@@ -200,7 +204,10 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
   let chars = 0;
   const tick = (n: number) => onEvent({ type: "progress", chars: (chars += n) });
 
-  onEvent({ type: "stage", label: "Laying out the lessons", step: 0, steps: 1 });
+  const stage = (by: Step, label: string, step: number, steps: number) => onEvent({ type: "stage", label, step, steps, model: modelName(by, provider()) });
+  const onModel = (model: string) => onEvent({ type: "model", model });
+
+  stage("lessonMap", "Laying out the lessons", 0, 1);
   const plan = await generateJSON<{ lessons: { title: string; hours: number; tags: string[]; focus: string; brief?: string }[] }>({
     step: "lessonMap",
     system: SYSTEM("protocolus"),
@@ -208,6 +215,7 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
     maxTokens: 32000,
     schema: PLAN_SCHEMA,
     onProgress: () => tick(1),
+    onModel,
     content: [...context, { type: "text", text: `Pass 1. The student wishes to tackle ${modName}. Give the Lesson Map plan now.${remember}` }],
   });
   const L = plan.lessons;
@@ -223,9 +231,10 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
   const written: string[] = [];
   for (let i = 0; i < L.length; i++) {
     const l = L[i];
-    onEvent({ type: "stage", label: `Writing Lesson ${i + 1}: ${l.title}`, step: 1 + i * 2, steps });
+    const by = lessonStep(i === L.length - 1);
+    stage(by, `Writing Lesson ${i + 1}: ${l.title}`, 1 + i * 2, steps);
     const md = await streamMarkdown({
-      step: lessonStep(i === L.length - 1),
+      step: by,
       system: SYSTEM("protocolus"),
       effort: "high",
       content: [
@@ -235,6 +244,7 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
         { type: "text", text: `Pass 2. Write the complete file for Lesson ${i + 1} of ${L.length}: "${l.title}".${i === 0 ? " It is the first lesson." : ""}${i === L.length - 1 ? " It is the last lesson." : ""}${remember}\n\n${LOOKUP_NOTE}` },
       ],
       lookup: true,
+      onModel,
       onText: (t) => tick(t.length),
     });
     const body = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
@@ -244,8 +254,8 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
     writeFile(`${staging}/Lesson ${i + 1} - ${title}.md`, fm + body + "\n");
     written.push(`${dir}/Lesson ${i + 1} - ${title}.md`);
     // the Lab's board: which sections it has. A lesson whose plan fails still has a board, a blank one.
-    onEvent({ type: "stage", label: `Laying out the Lab board for Lesson ${i + 1}`, step: 2 + i * 2, steps });
-    const spec = await planBoard(body, kept, () => tick(1));
+    stage("board", `Laying out the Lab board for Lesson ${i + 1}`, 2 + i * 2, steps);
+    const spec = await planBoard(body, kept, () => tick(1), onModel);
     if (spec) writeSpec(`${staging}/Lesson ${i + 1} - ${title}.md`, spec);
   }
   if (fileExists(dir)) {
@@ -258,15 +268,15 @@ async function writeModule(slug: string, moduleNumber: number, onEvent: (e: Unlo
   const fresh = getCourse(slug)!.modules.find((m) => m.number === moduleNumber)!;
   for (let i = 0; i < fresh.lessons.length; i++) {
     const lesson = fresh.lessons[i];
-    onEvent({ type: "stage", label: `Writing Exercise I for Lesson ${i + 1}`, step: 1 + L.length * 2 + i, steps });
-    await writeExercise(lesson.id, "", (t) => tick(t.length));
+    stage("exercise", `Writing Exercise I for Lesson ${i + 1}`, 1 + L.length * 2 + i, steps);
+    await writeExercise(lesson.id, "", (t) => tick(t.length), onModel);
   }
   return written;
 }
 
 /* ---------- EXERCITIUM: write the next exercise ---------- */
 
-export async function writeExercise(lessonId: string, focus: string, onText: (t: string) => void): Promise<string> {
+export async function writeExercise(lessonId: string, focus: string, onText: (t: string) => void, onModel?: (name: string) => void): Promise<string> {
   const found = getLesson(lessonId);
   if (!found) throw new Error("Lesson not found.");
   const { lesson, course } = found;
@@ -282,6 +292,7 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
       { type: "text", text: `<lesson course="${course.name}">\n${parseDoc(text).body}\n</lesson>` },
       { type: "text", text: `Write Exercise ${numeral} for this lesson now.${lesson.board ? " This lesson has a Lab board." : ""}${focus ? `\nThe student asks you to focus on: ${focus}` : ""}` },
     ],
+    onModel,
     onText,
   });
   const clean = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^\s*---\s*\n/, "").trim();

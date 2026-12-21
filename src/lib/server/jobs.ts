@@ -14,6 +14,7 @@ export type JobState = {
   started: string;
   ended?: string;
   stage: { label: string; step: number; steps: number };
+  model?: string; // the model at work, such as "Opus 5.6"
   chars: number;
   stageChars: number; // chars when the current stage began, so the bar can creep within a stage
   result?: Record<string, unknown>;
@@ -98,6 +99,7 @@ export function startJob(key: string, work: (send: (e: Record<string, unknown>) 
   const send = (e: Record<string, unknown>) => {
     if (e.type === "text") state.text = (state.text || "") + String(e.text);
     if (e.type === "progress") state.chars = Number(e.chars) || 0;
+    if ((e.type === "stage" || e.type === "model") && e.model) state.model = String(e.model);
     if (e.type === "stage") {
       state.stage = { label: String(e.label), step: Number(e.step) || 0, steps: Number(e.steps) || 1 };
       state.stageChars = state.chars;
