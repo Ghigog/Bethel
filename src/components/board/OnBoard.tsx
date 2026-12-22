@@ -3,13 +3,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CaptureUpdateAction, newElementWith } from "@excalidraw/excalidraw";
 import type { BoardSpec, Section } from "@/lib/board/spec";
-import { clock, durationColumn, words } from "@/lib/board/spec";
+import { checkAnswer, clock, durationColumn, isCheck, words } from "@/lib/board/spec";
 import { readBoard } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
 import { FONT_HAND, PAGE_HINT } from "@/lib/board/layout";
 import type { BoardNotes } from "../Board";
 import { Notes } from "./Notes";
-import { addPhoto, addPin, type Api, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, removeLastPin, rewordFurniture, setBoxText, setLayerHidden, setState, setText, showSection, tagOf } from "./scene";
+import { addPhoto, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, removeLastPin, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, showSection, tagOf } from "./scene";
 
 export type MapMode = { sid: string; mode: "move" | "pin" } | null;
 export type MapActions = { zoom: (sid: string, dz: number) => void; goTo: (sid: string, lon: number, lat: number, z?: number) => void; layerPictures: (s: Section) => void };
@@ -22,6 +22,14 @@ const HINT: Partial<Record<Section["kind"], string>> = {
   figure: "Pick the pieces up, move them, and turn them with the round handle above a selected piece.",
   cards: "Double-click a card to write on it. Drag the cards into order and join them with arrows.",
 };
+
+/** Where some or all of the places are yes/no checks, the hint says so. */
+function hintFor(s: Section): string {
+  const asked = s.kind === "slots" ? s.items : s.kind === "table" ? s.columns : [];
+  const checks = asked.filter(isCheck).length;
+  if (!checks) return HINT[s.kind]!;
+  return checks === asked.length ? "Tick the box for yes." : `${HINT[s.kind]} Tick a checkbox for yes.`;
+}
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
  *  work they belong to, and scroll and zoom with it. They are real buttons laid over the drawing, not part of it. */
@@ -95,7 +103,7 @@ export function OnBoard({ exercise, notes, marked, spec, api, rev, mapMode, setM
             const k = phone ? Math.max(1, f.width / (window.innerWidth - 20)) : 1;
             const foot = (
               <>
-                {HINT[s.kind] && <p className="lbl">{HINT[s.kind]}</p>}
+                {HINT[s.kind] && <p className="lbl">{hintFor(s)}</p>}
                 {s.kind === "prediction" && <Prediction s={s} api={api} text={w.lines[0] || ""} />}
                 {s.kind === "statement" && <Count text={typed} limit={s.words} hint="Double-click the dashed box to write." />}
                 {s.kind === "writing" && (
@@ -120,6 +128,7 @@ export function OnBoard({ exercise, notes, marked, spec, api, rev, mapMode, setM
                   </Strip>
                 )}
                 {s.kind === "checklist" && <Checklist s={s} api={api} />}
+                {(s.kind === "slots" || s.kind === "table") && <Checks s={s} api={api} />}
                 {s.kind === "trials" && s.timer && <Watches s={s} api={api} spec={spec} />}
                 {s.kind === "trials" && s.items.map((item, i) => s.photos.map((p, j) => <PhotoButton key={`${i}:${j}`} api={api} sid={s.id} slot={`photo:${i}:${j}`} label={`${item}, ${p}`} />))}
                 {s.kind === "photos" && s.items.map((item, j) => <PhotoButton key={j} api={api} sid={s.id} slot={`photo:0:${j}`} label={item} />)}
@@ -258,6 +267,31 @@ function Checklist({ s, api }: { s: Section; api: Api }) {
   return s.items.map((item, i) => {
     const el = byId(api, `${s.id}:check:${i}`);
     return el && <button key={i} className="tick" role="checkbox" aria-checked={!!ticks[i]} aria-label={item} onClick={() => toggle(i)} style={{ left: el.x - 6, top: el.y - 4, width: el.width + 12, height: el.height + 8 }} />;
+  });
+}
+
+/** A checkbox in every slot or cell that asks for a yes or a no. What was typed there before still counts: "yes" shows as
+ *  ticked, and any other words are left as they are, with no checkbox over them. */
+function Checks({ s, api }: { s: Section; api: Api }) {
+  const places = s.kind === "table"
+    ? s.rows.flatMap((r, i) => s.columns.flatMap((c, j) => (isCheck(c) ? [{ key: `cell:${i}:${j}`, label: `${r || `Row ${i + 1}`}: ${c}` }] : [])))
+    : s.items.flatMap((item, i) => (isCheck(item) ? [{ key: `slot:${i}`, label: item }] : []));
+  if (!places.length) return null;
+  const editing = (api.getAppState().editingTextElement as El | null)?.containerId;
+  // words or pictures laid loose over the place are the student's answer too
+  const loose = live(api).filter((e) => e.frameId === s.id && !tagOf(e)?.own && !e.containerId && (e.type === "text" || e.type === "image"));
+  return places.map(({ key, label }) => {
+    const box = byId(api, `${s.id}:${key}`);
+    if (!box || editing === box.id) return null;
+    const answer = checkAnswer(boxText(api, box.id));
+    const over = loose.some((e) => e.x + e.width / 2 >= box.x && e.x + e.width / 2 <= box.x + box.width && e.y + e.height / 2 >= box.y && e.y + e.height / 2 <= box.y + box.height);
+    if (answer === null || over) return null;
+    // it stands just left of the middle, where the word is written
+    return (
+      <label key={key} className="yes-no" style={{ left: box.x + box.width / 2 - 52, top: box.y + box.height / 2 - 17 }}>
+        <input type="checkbox" checked={answer === "yes"} aria-label={label} onChange={(e) => setCheck(api, box.id, e.target.checked)} />
+      </label>
+    );
   });
 }
 

@@ -116,6 +116,20 @@ function pencil(colour: string, used: Set<string>): string {
   return hex;
 }
 
+/** Whether a slot's label or a column's header asks for a yes or a no ("Board level (yes/no)", "Sprouted (yes)"): the board
+ *  then puts a checkbox there. Not where more than that is wanted ("yes/no, and why"). */
+export function isCheck(label: string): boolean {
+  return /(\(\s*(yes|yes\s*(\/|or)\s*no|y\s*\/\s*n|tick)\s*\)|\byes\s*(\/|\bor\b)\s*no)\s*[?.:]?\s*$/i.test(label);
+}
+
+/** What a yes/no place says: a tick is kept as the word "yes" in the box, as if the student had typed it. */
+export function checkAnswer(text: string): "yes" | "no" | "" | null {
+  const t = text.trim().toLowerCase().replace(/[.!]$/, "");
+  if (!t) return "";
+  if (/^(yes|y|✓|✔|☑|x)$/.test(t)) return "yes";
+  return /^(no|n|☐)$/.test(t) ? "no" : null; // null: words of the student's own, left to stand
+}
+
 /** The column of a table that a stopwatch's time belongs in, or -1. A column for a time of day ("Planned time",
  *  "Start time", "Clock time") is the student's to write: a stopwatch only knows how long something took. */
 export function durationColumn(columns: string[]): number {

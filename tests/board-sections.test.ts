@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { clock, durationColumn, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
+import { checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, readBoard, toDo } from "@/lib/board/extract";
 import { fitBoxes, makeRoom } from "@/lib/board/room";
@@ -227,6 +227,31 @@ describe("what is still to do on a board", () => {
     ];
     expect(toDo(spec, { elements })).toEqual([]);
     expect(toDo(null, { elements: [] })).toHaveLength(1);
+  });
+});
+
+describe("yes/no checks", () => {
+  it("are known by how the label ends", () => {
+    for (const l of ["Within 0.5 deg? (yes/no)", "Plumb checked from two sides (yes/no)", "Level (Yes)", "Dry? yes or no", "Sprouted (Y/N)", "Hung (tick)"]) expect(isCheck(l), l).toBe(true);
+    for (const l of ["Why? (yes/no, and why)", "Date used", "Who said yes", "Yes/no and the reason", "Noon altitude (deg)"]) expect(isCheck(l), l).toBe(false);
+    expect(["Yes", "no.", "", "yes, just"].map(checkAnswer)).toEqual(["yes", "no", "", null]);
+  });
+  const spec = normaliseSpec({ sections: [
+    { kind: "slots", title: "Setup", items: ["Height (mm)", "Level (yes/no)"] },
+    { kind: "table", title: "Check", columns: ["Difference", "Within 0.5? (yes/no)"], rows: ["June", "March"] },
+    { kind: "table", title: "Only checks", columns: ["Dug (yes)", "Fed (yes)"], rows: ["a"] },
+  ] });
+  const fill = (into: string, text: string) => [
+    { id: into, type: "rectangle", x: 0, y: 0, width: 50, height: 20, frameId: into.split(":")[0], customData: { bethel: { s: into.split(":")[0], own: true } } },
+    { id: `${into}:t`, type: "text", x: 0, y: 0, width: 9, height: 9, text, containerId: into, frameId: into.split(":")[0] },
+  ];
+  it("in a slot or a table of nothing else must be ticked; beside other cells, unticked means no", () => {
+    expect(toDo(spec, { elements: [] }).map((x) => x.what)).toEqual([["a box to fill", "a checkbox to tick"], ["2 cells to fill"], ["2 checkboxes to tick"]]);
+    const elements = [...fill("s1:slot:0", "900"), ...fill("s1:slot:1", "yes"), ...fill("s2:cell:0:0", "0.2"), ...fill("s2:cell:0:1", "yes"), ...fill("s2:cell:1:0", "0.9"), ...fill("s3:cell:0:0", "yes"), ...fill("s3:cell:0:1", "no")];
+    expect(toDo(spec, { elements })).toEqual([]);
+    const text = boardText(spec, { elements });
+    expect(text).toContain("| June | 0.2 | yes |");
+    expect(text).toContain("| March | 0.9 | not ticked |");
   });
 });
 

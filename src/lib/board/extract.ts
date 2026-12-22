@@ -1,5 +1,5 @@
 import type { BoardSpec, Section, SectionState, Tag } from "./spec";
-import { clock, words } from "./spec";
+import { clock, isCheck, words } from "./spec";
 import { niceCoord } from "./geo";
 import { itemCount } from "./marks";
 
@@ -70,13 +70,17 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         break;
       }
       case "slots":
-      case "excerpt":
-        lacks(s.items.filter((item, i) => {
+      case "excerpt": {
+        const check = (item: string) => s.kind === "slots" && isCheck(item);
+        const left = s.items.filter((item, i) => {
           const got = at(`slot:${i}`);
-          lines.push(`${item}: ${got.text || (got.images.length ? "a picture" : "(empty)")}`);
+          lines.push(`${item}: ${got.text || (got.images.length ? "a picture" : check(item) ? "(checkbox not ticked)" : "(empty)")}`);
           return blank(got);
-        }).length, "a box to fill", "boxes to fill");
+        });
+        lacks(left.filter((item) => !check(item)).length, "a box to fill", "boxes to fill");
+        lacks(left.filter(check).length, "a checkbox to tick", "checkboxes to tick");
         break;
+      }
       case "prediction": {
         const t = at("slot:0").text;
         if (!st.locked) missing.push("a prediction to write and lock");
@@ -97,14 +101,20 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
       }
       case "table": {
         lines.push(`| ${[s.rows.some(Boolean) ? "" : null, ...s.columns].filter((x) => x !== null).join(" | ")} |`);
+        // beside other cells, a checkbox left alone is an answer ("no"); where there is nothing but checkboxes, they are the work
+        const checks = s.columns.map(isCheck);
+        const optional = checks.every(Boolean) ? 0 : checks.filter(Boolean).length;
         const empty = s.rows.map((r, i) => {
           const cells = s.columns.map((_, j) => at(`cell:${i}:${j}`));
-          lines.push(`| ${[s.rows.some(Boolean) ? r : null, ...cells.map((c) => c.text)].filter((x) => x !== null).join(" | ")} |`);
-          return cells.filter(blank).length;
+          const begun = !cells.every(blank);
+          lines.push(`| ${[s.rows.some(Boolean) ? r : null, ...cells.map((c, j) => c.text || (begun && checks[j] && blank(c) ? "not ticked" : ""))].filter((x) => x !== null).join(" | ")} |`);
+          return { begun, left: cells.filter((c, j) => blank(c) && !(optional && checks[j])).length };
         });
         // rows with names are all asked for; of nameless ones, the student uses as many as there is something to say
-        const used = empty.filter((n, i) => s.rows[i] || n < s.columns.length);
-        lacks(used.length ? used.reduce((a, n) => a + n, 0) : s.columns.length, "a cell to fill", "cells to fill");
+        const used = empty.filter((e, i) => s.rows[i] || e.begun);
+        const todo = used.length ? used.reduce((a, e) => a + e.left, 0) : s.columns.length - optional;
+        if (checks.every(Boolean)) lacks(todo, "a checkbox to tick", "checkboxes to tick");
+        else lacks(todo, "a cell to fill", "cells to fill");
         break;
       }
       case "trials": {

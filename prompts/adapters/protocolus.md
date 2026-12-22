@@ -129,6 +129,7 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
 - `checklist`: `items` are the things the student must bring. Never list what the board supplies.
 - `excerpt`: a place to paste a passage and mark it up. `items` names each source, one paste area each.
 - `slots`: a few short answers. `items` labels each slot ("Fact 1", "Fact 2", "Fact 3").
+  End the label of a slot that only confirms something with "(yes/no)": it becomes a checkbox.
 - `prediction`: one answer the student writes and locks before doing the work, where the Lab has a result to predict.
 - `statement`: a short piece written on the board. `words` is the limit.
 - `writing`: a longer piece (about 150 words or more), typed on a page. `words` is the limit.
@@ -142,6 +143,8 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
   reading, with a column for the clock time and one for each thing noted. The student writes straight into that table,
   so put the directions for taking the readings in its `instructions`, and never add a `trials` section for the same
   readings or a second table to copy them into.
+  A column whose header ends with "(yes/no)" becomes a checkbox in every row, ticked for yes and left alone for no, so say
+  "tick if" in the `instructions`, never "write yes". Where the reason matters too, ask for it in a column of its own.
 - `trials`: one card per trial or sample. `items` names them; `photos` lists the photographs wanted of each (such as
   "before", "after"); `timer` true gives each a stopwatch that counts up from
   zero. Set it only when how long something takes is itself the result (how long a jar takes to separate), never to
