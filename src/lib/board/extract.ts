@@ -2,6 +2,7 @@ import type { BoardSpec, Section, SectionState, Tag } from "./spec";
 import { clock, isCheck, words } from "./spec";
 import { niceCoord } from "./geo";
 import { itemCount } from "./marks";
+import { homes, isCopy, within } from "./mend";
 
 /* Reads the student's work back out of a saved board, section by section, as plain text for the Examiner.
    Works on the board file's JSON alone, so the server can do it without a browser. */
@@ -16,8 +17,11 @@ export function sectionState(scene: Scene, id: string): SectionState {
   return scene.elements?.find((e) => e.id === id && e.type === "frame" && !e.isDeleted)?.customData?.bethel?.state || {};
 }
 
-/** `missing` says what is still to do in the section, in a few words each; nothing there means it is complete. */
-export type SectionWork = { section: Section; lines: string[]; photos: string[]; empty: boolean; missing: string[] };
+/** One thing not done yet: the key of the element to point at on the board, and its name. */
+export type Gap = { key: string; name: string };
+/** `missing` says what is still to do in the section, in a few words each; nothing there means it is complete.
+ *  `gaps` are the same things one by one, as far as each has a place of its own. */
+export type SectionWork = { section: Section; lines: string[]; photos: string[]; empty: boolean; missing: string[]; gaps: Gap[] };
 
 /** One entry per section: what the student put there. `photos` are file ids of photographs dropped on its slots. */
 export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
@@ -27,7 +31,8 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
   const inside = new Map<string, string>();
   // (Bethel's own labels are bound to their boxes too; those are not the student's)
   for (const e of els) if (e.type === "text" && e.containerId && textOf(e) && !e.customData?.bethel?.own) inside.set(e.containerId, textOf(e));
-  const within = (a: El, b: El) => a.x + a.width / 2 >= b.x && a.x + a.width / 2 <= b.x + b.width && a.y + a.height / 2 >= b.y && a.y + a.height / 2 <= b.y + b.height;
+  // where a box should be, for one that has gone from the board: the answer standing there still counts
+  const home = homes(spec, els);
 
   return spec.sections.map((s) => {
     const st = sectionState(scene, s.id);
@@ -38,25 +43,31 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
     const used = new Set<string>();
     let wrote = false;
     const missing: string[] = [];
+    const gaps: Gap[] = [];
     const lacks = (n: number, one: string, many: string) => n > 0 && missing.push(n === 1 ? one : `${n} ${many}`);
     const blank = (g: { text: string; images: El[] }) => !g.text && !g.images.length;
     // what sits in a given place: text typed into it, or loose text and pictures laid over it
     const at = (key: string): { text: string; images: El[] } => {
-      const box = byId.get(`${s.id}:${key}`);
+      const id = `${s.id}:${key}`;
+      const box = byId.get(id) || home.get(id);
       if (!box) return { text: "", images: [] };
-      const over = mine.filter((e) => !own(e) && !used.has(e.id) && e.id !== box.id && e.containerId !== box.id && within(e, box));
-      const loose = over.filter((e) => e.type === "text" && !e.containerId).map(textOf).filter(Boolean);
+      const over = els.filter((e) => (e.type === "text" || e.type === "image") && (!e.frameId || e.frameId === s.id) && !own(e) && !used.has(e.id) && e.containerId !== id && within(e, box));
+      // (words in a pasted copy of a box, or in one that is gone, are seen here as well)
+      const loose = over.filter((e) => e.type === "text" && (!e.containerId || !byId.has(e.containerId) || isCopy(byId.get(e.containerId)))).map(textOf).filter(Boolean);
       const images = over.filter((e) => e.type === "image" && e.fileId);
-      over.filter((e) => e.type === "text" || e.type === "image").forEach((e) => used.add(e.id));
-      const text = [inside.get(box.id) || "", ...loose].filter(Boolean).join(" / ");
+      over.forEach((e) => used.add(e.id));
+      const text = [inside.get(id) || "", ...loose].filter(Boolean).join(" / ");
       if (text || images.length) wrote = true;
       return { text, images };
     };
     let unshot = 0;
-    const shot = (key: string): string => {
+    const shot = (key: string, name: string): string => {
       const got = at(key).images;
       got.forEach((e) => photos.push(e.fileId!));
-      if (!got.length) unshot++;
+      if (!got.length) {
+        unshot++;
+        gaps.push({ key, name });
+      }
       return got.length ? "photograph attached" : "no photograph";
     };
 
@@ -66,7 +77,10 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         const note = at("slot:0").text;
         if (note) lines.push(`Note: ${note}`);
         // something that could not be got, and said so, does not hold the student up
-        else lacks(s.items.filter((_, i) => !st.ticks?.[i]).length, "an item to tick", "items to tick");
+        else {
+          s.items.forEach((item, i) => !st.ticks?.[i] && gaps.push({ key: `check:${i}`, name: item }));
+          lacks(gaps.length, "an item to tick", "items to tick");
+        }
         break;
       }
       case "slots":
@@ -75,6 +89,7 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         const left = s.items.filter((item, i) => {
           const got = at(`slot:${i}`);
           lines.push(`${item}: ${got.text || (got.images.length ? "a picture" : check(item) ? "(checkbox not ticked)" : "(empty)")}`);
+          if (blank(got)) gaps.push({ key: `slot:${i}`, name: item });
           return blank(got);
         });
         lacks(left.filter((item) => !check(item)).length, "a box to fill", "boxes to fill");
@@ -83,19 +98,28 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
       }
       case "prediction": {
         const t = at("slot:0").text;
-        if (!st.locked) missing.push("a prediction to write and lock");
+        if (!st.locked) {
+          missing.push(t ? "a prediction to lock" : "a prediction to write and lock");
+          gaps.push({ key: "slot:0", name: "" });
+        }
         lines.push(t ? `${t}${st.locked ? ` (locked ${st.locked.slice(0, 16).replace("T", " ")} UTC, before the work began)` : " (never locked, so it may have been written after the result was known)"}` : "(empty)");
         break;
       }
       case "statement": {
         const t = at("slot:0").text;
-        if (!t) missing.push("a statement to write");
+        if (!t) {
+          missing.push("a statement to write");
+          gaps.push({ key: "slot:0", name: "" });
+        }
         lines.push(t ? `${t}\n(${words(t)} words${s.words ? `, limit ${s.words}` : ""})` : "(empty)");
         break;
       }
       case "writing": {
         const t = (st.text || "").trim();
-        if (!t) missing.push("a page to write");
+        if (!t) {
+          missing.push("a page to write");
+          gaps.push({ key: "page", name: "" });
+        }
         lines.push(t ? `${t}\n(${words(t)} words${s.words ? `, limit ${s.words}` : ""})` : "(empty)");
         break;
       }
@@ -108,11 +132,13 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
           const cells = s.columns.map((_, j) => at(`cell:${i}:${j}`));
           const begun = !cells.every(blank);
           lines.push(`| ${[s.rows.some(Boolean) ? r : null, ...cells.map((c, j) => c.text || (begun && checks[j] && blank(c) ? "not ticked" : ""))].filter((x) => x !== null).join(" | ")} |`);
-          return { begun, left: cells.filter((c, j) => blank(c) && !(optional && checks[j])).length };
+          const left = s.columns.flatMap((c, j) => (blank(cells[j]) && !(optional && checks[j]) ? [{ key: `cell:${i}:${j}`, name: `${r || `Row ${i + 1}`} · ${c}` }] : []));
+          return { begun, left };
         });
         // rows with names are all asked for; of nameless ones, the student uses as many as there is something to say
         const used = empty.filter((e, i) => s.rows[i] || e.begun);
-        const todo = used.length ? used.reduce((a, e) => a + e.left, 0) : s.columns.length - optional;
+        gaps.push(...(used.length ? used.flatMap((e) => e.left) : empty[0]?.left || []));
+        const todo = gaps.length;
         if (checks.every(Boolean)) lacks(todo, "a checkbox to tick", "checkboxes to tick");
         else lacks(todo, "a cell to fill", "cells to fill");
         break;
@@ -122,9 +148,13 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         s.items.forEach((item, i) => {
           const t = st.timers?.[i];
           const time = !s.timer ? "" : t?.ms != null ? `stopwatch stopped at ${clock(t.ms)}` : t?.start ? "stopwatch still running" : "stopwatch never started";
-          const shots = s.photos.map((p, j) => `${p}: ${shot(`photo:${i}:${j}`)}`);
+          const shots = s.photos.map((p, j) => `${p}: ${shot(`photo:${i}:${j}`, `${item} · ${p}`)}`);
           const note = at(`note:${i}`);
-          if (blank(note)) unsaid++;
+          if (s.timer && t?.ms == null) gaps.push({ key: `time:${i}`, name: `${item} · time` });
+          if (blank(note)) {
+            unsaid++;
+            gaps.push({ key: `note:${i}`, name: `${item} · what you saw` });
+          }
           lines.push(`${item}: ${[time, ...shots, `note: ${note.text || "(none)"}`].filter(Boolean).join("; ")}`);
         });
         if (s.timer) lacks(s.items.filter((_, i) => st.timers?.[i]?.ms == null).length, "a time to take", "times to take");
@@ -133,12 +163,13 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         break;
       }
       case "photos":
-        s.items.forEach((item, j) => lines.push(`${item}: ${shot(`photo:0:${j}`)}`));
+        s.items.forEach((item, j) => lines.push(`${item}: ${shot(`photo:0:${j}`, item)}`));
         lacks(unshot, "a photo to add", "photos to add");
         break;
       case "map":
         (st.pins || []).forEach((p, i) => lines.push(`Pin ${i + 1}${p.name ? ` "${p.name}"` : ""}: ${niceCoord(p.lon, p.lat)}`));
         if (s.pins && !(st.pins || []).length) lines.push("No pin placed.");
+        if (s.pins > (st.pins || []).length) gaps.push({ key: "area", name: "" });
         lacks(s.pins - (st.pins || []).length, "a place to pin", "places to pin");
         break;
       default:
@@ -188,8 +219,8 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
     // sections that are drawn or arranged have no parts to count: something of the student's must be there
     if (empty && (s.kind === "drawing" || (s.kind === "map" && !s.pins))) missing.push("something to draw");
     if (empty && (s.kind === "figure" || s.kind === "cards")) missing.push("pieces to arrange");
-    lacks(s.success.filter((_, i) => !st.met?.[i]).length, "a “done when” to tick", "“done when” items to tick");
-    return { section: s, lines, photos, empty, missing };
+    if (missing.length && !gaps.length) gaps.push({ key: "area", name: "" });
+    return { section: s, lines, photos, empty, missing, gaps };
   });
 }
 
@@ -215,16 +246,21 @@ export function boardText(spec: BoardSpec, scene: Scene): string {
       const asked = (w.section.instructions ? `Asked: ${w.section.instructions}\n` : "") + w.section.given.map((g) => `Shown to the student (${g.from}): ${g.text}\n`).join("");
       const { key, lines } = numbered(w);
       const did = w.section.kind === "instruction" ? "" : `${key}Student's work:\n${lines.length ? lines.join("\n") : "(nothing)"}\n`;
-      const met = sectionState(scene, w.section.id).met || [];
-      const kpi = w.section.success.length ? `KPI items met here, as the student ticked them:\n${w.section.success.map((k, j) => `[${met[j] ? "x" : " "}] ${k}`).join("\n")}\n` : "";
+      const kpi = w.section.success.length ? `KPI items to be met here (shown to the student as "Done when"; whether the work meets them is yours to judge):\n${w.section.success.map((k) => `- ${k}`).join("\n")}\n` : "";
       return `${head}\n${asked}${did}${kpi}</section>`;
     })
     .join("\n");
 }
 
+/** The names of what is missing, or nothing when there are more than can be read at a glance. */
+export function gapNames(gaps: Gap[], most = 3): string {
+  const names = gaps.map((g) => g.name).filter(Boolean);
+  return names.length > most ? "" : names.join("; ");
+}
+
 /** What still stands between the student and the Viva Voce: each unfinished section, with what it lacks. Empty when all is done. */
-export type ToDo = { id: string; title: string; what: string[] }[];
+export type ToDo = { id: string; title: string; what: string[]; names?: string }[];
 export function toDo(spec: BoardSpec | null, scene: Scene): ToDo {
   if (!spec?.sections.length) return (scene.elements || []).some((e) => !e.isDeleted) ? [] : [{ id: "", title: "The board", what: ["your work"] }];
-  return readBoard(spec, scene).flatMap((w, i) => (w.missing.length ? [{ id: w.section.id, title: `${i + 1} · ${w.section.title}`, what: w.missing }] : []));
+  return readBoard(spec, scene).flatMap((w, i) => (w.missing.length ? [{ id: w.section.id, title: `${i + 1} · ${w.section.title}`, what: w.missing, names: gapNames(w.gaps) }] : []));
 }

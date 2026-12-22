@@ -47,7 +47,7 @@ export type Section = {
   keep: string; // the name this section's work goes into the course Dossier under, or ""
   bring: string; // the Dossier name whose earlier work is shown here, or ""
   blindSpot: boolean; // show the Examiner's open blind spots here, for the student to answer
-  success: string[]; // the lesson's KPI (Success State) items met in this section, ticked off by the student
+  success: string[]; // the lesson's KPI (Success State) items met in this section, shown to the student as "Done when"
   troubleshooting: string[]; // the titles of the exercise's Troubleshooting items pinned beside this section
   /* filled in by Bethel when the board is opened, never by the generator */
   given: { from: string; text: string }[]; // earlier work and the Examiner's notes, shown under the directions
@@ -228,7 +228,6 @@ export function clock(ms: number): string {
 /* What a section remembers that is not drawn: kept on its frame, so it travels inside the board file. */
 export type SectionState = {
   ticks?: boolean[]; // checklist
-  met?: boolean[]; // the section's success items, ticked off
   locked?: string; // prediction: when it was locked (ISO)
   text?: string; // writing
   timers?: ({ start?: number; ms?: number } | null)[]; // trials: running since `start`, or stopped at `ms`

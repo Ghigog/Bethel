@@ -6,12 +6,13 @@ import "@excalidraw/excalidraw/index.css";
 import type { BoardNotes, CanvasProps } from "./Board";
 import type { BoardSpec, Section } from "@/lib/board/spec";
 import { readBoard, toDo } from "@/lib/board/extract";
-import { layout, ROW } from "@/lib/board/layout";
+import { layout, ROW, type Sk } from "@/lib/board/layout";
+import { mend } from "@/lib/board/mend";
 import type { MarksFile, Placed } from "@/lib/board/marks";
 import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { MarkLayer, marksBounds, marksForPicture, paintMarks } from "./board/MarkLayer";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
-import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
+import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, holdPlaces, letWrite, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
 
 type Initial = NonNullable<React.ComponentProps<typeof Excalidraw>["initialData"]>;
 /** What is on the board, as last seen while it was open. */
@@ -42,6 +43,11 @@ function furnish(spec: BoardSpec, notes: BoardNotes | null): El[] {
   const plan = new Map(sk.map((e) => [e.id, e]));
   const frameOf = new Map<string, string>();
   for (const e of sk) if (e.type === "frame") for (const c of e.children as string[]) frameOf.set(c, e.id);
+  return finish(sk, plan, frameOf);
+}
+
+/** Planned furniture as Excalidraw's own elements. */
+function finish(sk: Sk[], plan: Map<string, Sk>, frameOf: Map<string, string>): El[] {
   return make(sk).map((e) => {
     const p = plan.get(e.id) || (e.containerId ? plan.get(e.containerId) : undefined);
     if (!p) return e;
@@ -51,8 +57,35 @@ function furnish(spec: BoardSpec, notes: BoardNotes | null): El[] {
     if (own && e.type === "frame") next = newElementWith(e, { x: p.x as number, y: p.y as number, width: p.width as number, height: p.height as number });
     if (own && e.type === "text" && typeof p.width === "number") next = retext(e, p.text as string, p.width);
     const frameId = frameOf.get(p.id) ?? null;
-    return newElementWith(next, { locked: !!p.locked, frameId: e.type === "frame" ? null : frameId, customData: own ? (p.customData as Record<string, unknown>) : { bethel: { s: (p.customData as { bethel: { s: string } }).bethel.s, own: !!p.locked } } });
+    return newElementWith(next, { locked: !!p.locked || isPlace(e.id, p), frameId: e.type === "frame" ? null : frameId, customData: own ? (p.customData as Record<string, unknown>) : { bethel: { s: (p.customData as { bethel: { s: string } }).bethel.s, own: !!p.locked } } });
   });
+}
+
+/** A place to write or put a photograph in: fixed to the board. (Its words are the student's; see letWrite for how they get in.) */
+const isPlace = (id: string, p: Sk) => id === p.id && p.type === "rectangle" && /^(slot|cell|note|photo):/.test((p.customData as { bethel?: { k?: string } })?.bethel?.k || "");
+
+/** Put back the boxes that were moved, copied over or deleted before they were fixed, with the student's words in them. */
+function mendBoard(api: Api, spec: BoardSpec) {
+  const { change, add } = mend(spec, live(api));
+  if (!change.size && !add.length) return;
+  const plan = new Map(layout(spec).map((e) => [e.id, e]));
+  const drawn = add.flatMap(({ id, place, boundElements }) => {
+    const p = plan.get(id);
+    return p ? finish([p], plan, new Map([[id, id.split(":")[0]]])).filter((e) => e.id === id).map((e) => newElementWith(e, { ...place, boundElements })) : [];
+  });
+  const next = live(api).flatMap((e) => {
+    const c = change.get(e.id);
+    if (c === null) return [];
+    if (!c) return [e];
+    const { middle, ...to } = c;
+    return [newElementWith(e, { ...to, ...(middle ? { frameId: to.containerId!.split(":")[0], textAlign: "center", verticalAlign: "middle", customData: { ...e.customData, bethel: { s: to.containerId!.split(":")[0] } } } : {}) } as Partial<El>)];
+  });
+  // a box drawn again goes over the furniture it stands on (a trial's card, a table's headings) and under all the student wrote
+  for (const box of drawn) {
+    const under = next.findLastIndex((e) => e.type === "rectangle" && e.frameId === box.frameId && tagOf(e)?.own && /^(card|head|row|do|given)\b/.test(tagOf(e)?.k || "") && !!e.locked);
+    next.splice(under + 1, 0, box);
+  }
+  api.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.NEVER });
 }
 
 export default function BoardCanvas({ lessonId, fileName, exercise, notes, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
@@ -67,6 +100,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
   const [api, setApi] = useState<Api | null>(null);
   const [rev, setRev] = useState(0);
   const [mapMode, setMapMode] = useState<MapMode>(null);
+  const [pointed, setPointed] = useState<string | null>(null);
   const host = useRef<HTMLDivElement>(null);
   // what the server holds, as a fingerprint of the scene; a change that leaves it alone is not saved again
   const kept = useRef<string | null>(null);
@@ -164,6 +198,8 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
       controls().forEach((c) => c.removeAttribute("inert"));
     };
   }, [held]);
+
+  useEffect(() => (api && spec && host.current && !held ? letWrite(api, host.current) : undefined), [api, spec, held]);
 
   useEffect(() => {
     if (!api || !spec || !fresh.current) return;
@@ -330,7 +366,10 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
   const onChange = useCallback(() => {
     if (!api) return;
     if (maps.length) tagNewMarks(api, maps);
-    if (spec) settleTyped(api);
+    if (spec) {
+      settleTyped(api);
+      if (kept.current !== null && !held) holdPlaces(api);
+    }
     snap.current = { elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() };
     // the controls on the board read it; let it catch up once the hand pauses
     const seen = `${getSceneVersion(api.getSceneElementsIncludingDeleted())}:${Object.keys(api.getAppState().selectedElementIds).join()}`;
@@ -343,7 +382,12 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
       // the first call is Excalidraw settling the scene it was given (a new board is still empty then, and is saved once furnished)
       kept.current = print();
       // (after that, so that a board whose long answers ran out of their sections is saved again once mended)
-      if (spec) fitWritten(api);
+      if (spec) {
+        // (never while the Examiner has the board: nothing on it may move then)
+        if (!held) mendBoard(api, spec);
+        if (!held) holdPlaces(api);
+        fitWritten(api);
+      }
       return;
     }
     // the controls follow the section they stand in at once, not when the hand pauses
@@ -351,7 +395,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     if (print() === kept.current) return;
     setSaved((s) => (s === "saving" ? s : "unsaved"));
     queue();
-  }, [api, maps, spec, print, queue]);
+  }, [api, maps, spec, held, print, queue]);
 
   useEffect(() => {
     const flush = () => {
@@ -406,7 +450,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
   }, [api, save, print, spec, keepPicture, sendable, url]);
 
   useEffect(() => {
-    hand.current = { leave: () => void keepPicture(true), show: (id) => api && id && showSection(api, id), handIn };
+    hand.current = { leave: () => void keepPicture(true), show: (id) => { if (api && id) { showSection(api, id); setPointed(id); } }, handIn };
     return () => {
       hand.current = null;
     };
@@ -503,7 +547,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
           )}
         </div>
         {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
-        {spec && api && <Sections spec={spec} api={api} rev={rev} />}
+        {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} />}
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
@@ -526,7 +570,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
       </div>
     </>

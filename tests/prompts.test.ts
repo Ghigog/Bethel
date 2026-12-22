@@ -48,7 +48,7 @@ describe("teaching prompts", () => {
   it("the Examiner marks the board in three pens, by number, in few words", () => {
     const s = systemPrompt("viva");
     for (const pen of ["**green**, with a `tick`", "**red**, with a `cross`", "**blue**"]) expect(s).toContain(pen);
-    expect(s).toContain("0/4. These are not ticked.");
+    expect(s).toContain("4 of 6 within half a degree.");
     expect(s).toContain("`loud` is only for work that is missing outright.");
     expect(s).toContain("The first question starts from the worst thing on the board");
     expect(fs.readFileSync(path.join(process.cwd(), "prompts/adapters/viva.md"), "utf8")).not.toContain("—");

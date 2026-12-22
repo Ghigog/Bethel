@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { CaptureUpdateAction, newElementWith } from "@excalidraw/excalidraw";
 import type { BoardSpec, Section } from "@/lib/board/spec";
 import { checkAnswer, clock, durationColumn, isCheck, words } from "@/lib/board/spec";
-import { readBoard } from "@/lib/board/extract";
+import { gapNames, readBoard, type SectionWork } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
 import { FONT_HAND } from "@/lib/board/layout";
 import type { BoardNotes } from "../Board";
@@ -34,7 +34,7 @@ function hintFor(s: Section): string {
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
  *  work they belong to, and scroll and zoom with it. They are real buttons laid over the drawing, not part of it. */
-export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, mapMode, setMapMode, map }: { paper: string; held: boolean; exercise: string | null; notes: BoardNotes | null; marked: boolean; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
+export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, mapMode, setMapMode, map, pointed, setPointed }: { paper: string; held: boolean; exercise: string | null; notes: BoardNotes | null; marked: boolean; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions; /** the section whose empty places are outlined */ pointed: string | null; setPointed: (sid: string | null) => void }) {
   const [page, setPage] = useState<Section | null>(null);
   const [now, setNow] = useState(0);
   const [root, setRoot] = useState<Element | null>(null);
@@ -133,10 +133,11 @@ export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, 
                 {s.kind === "table" && s.feed && <p className="lbl">Some cells fill themselves from “{spec.sections.find((x) => x.id === s.feed)?.title}”.</p>}
                 {s.kind === "trials" && s.waitMinutes > 0 && <Wait s={s} api={api} />}
                 {s.kind === "map" && <MapPins s={s} api={api} spec={spec} />}
-                {s.success.length > 0 && <Success s={s} api={api} />}
+                {s.success.length > 0 && <DoneWhen s={s} />}
+                {s.kind !== "instruction" && <Left w={w} on={pointed === s.id} point={(on) => setPointed(on ? s.id : null)} />}
               </>
             );
-            const hasFoot = !!HINT[s.kind] || ["prediction", "statement", "writing", "map"].includes(s.kind) || (s.kind === "table" && !!s.feed) || s.waitMinutes > 0 || s.success.length > 0;
+            const hasFoot = s.kind !== "instruction" || s.success.length > 0;
             const area = s.kind === "map" ? mapArea(api, s.id) : null;
             return (
               <section key={s.id} aria-label={`${n + 1} · ${s.title}`} data-controls={s.id}>
@@ -150,6 +151,7 @@ export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, 
                 {s.kind === "trials" && s.timer && <Watches s={s} api={api} spec={spec} />}
                 {s.kind === "trials" && s.items.map((item, i) => s.photos.map((p, j) => <PhotoButton key={`${i}:${j}`} api={api} sid={s.id} slot={`photo:${i}:${j}`} label={`${item}, ${p}`} />))}
                 {s.kind === "photos" && s.items.map((item, j) => <PhotoButton key={j} api={api} sid={s.id} slot={`photo:0:${j}`} label={item} />)}
+                {pointed === s.id && w.gaps.map((g) => <Outline key={g.key} api={api} sid={s.id} at={g.key} />)}
                 {hasFoot && (
                   <Strip api={api} sid={s.id} where="foot" x={f.x + 16} width={f.width - 32} edge={f.y + f.height - CONTROL_GAP} k={k}>
                     {foot}
@@ -225,8 +227,8 @@ function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: numb
   );
 }
 
-/** The way around a large board, in the bar above it: every section by name, what is complete, and how much is ticked. */
-export function Sections({ spec, api, rev }: { spec: BoardSpec; api: Api; rev: number }) {
+/** The way around a large board, in the bar above it: every section by name, and what each still lacks. */
+export function Sections({ spec, api, rev, point }: { spec: BoardSpec; api: Api; rev: number; point: (sid: string) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,20 +243,20 @@ export function Sections({ spec, api, rev }: { spec: BoardSpec; api: Api; rev: n
       document.removeEventListener("keydown", away);
     };
   }, [open]);
-  const total = spec.sections.reduce((n, s) => n + s.success.length, 0);
-  const met = spec.sections.reduce((n, s) => n + s.success.filter((_, i) => getState(api, s.id).met?.[i]).length, 0);
   const doing = work.filter((w) => w.section.kind !== "instruction");
   return (
     <div ref={box} className="sections">
-      {total > 0 && <span className="lbl sections-kpi">{met} of {total} ticked</span>}
       <button className="btn small alt" onClick={() => setOpen(!open)} aria-expanded={open}>Sections</button>
       {open && (
         <div className="sections-list">
           <span className="lbl">{doing.filter((w) => !w.missing.length).length} of {doing.length} complete</span>
           {spec.sections.map((s, n) => (
-            <button key={s.id} onClick={() => { showSection(api, s.id); setOpen(false); }}>
+            <button key={s.id} onClick={() => { showSection(api, s.id); point(s.id); setOpen(false); }}>
               <span className={`sections-dot ${s.kind === "instruction" ? "na" : !work[n].missing.length ? "on" : work[n].empty ? "" : "half"}`} />
-              {n + 1} · {s.title}
+              <span className="sections-name">
+                {n + 1} · {s.title}
+                {work[n].missing.length > 0 && <span className="lbl">{lacking(work[n])}</span>}
+              </span>
             </button>
           ))}
         </div>
@@ -313,19 +315,36 @@ function Checks({ s, api }: { s: Section; api: Api }) {
   });
 }
 
-// the lesson's KPI items met in this section: the student ticks each one off as they reach it
-function Success({ s, api }: { s: Section; api: Api }) {
-  const met = getState(api, s.id).met || [];
-  function toggle(i: number) {
-    setState(api, s.id, { met: s.success.map((_, j) => (j === i ? !met[j] : !!met[j])) });
-  }
+/** What a section still lacks: how much, and by name when it is only a few things. An untouched section lacks everything, so there the count will do. */
+function lacking(w: SectionWork): string {
+  const names = w.empty ? "" : gapNames(w.gaps);
+  return `${w.missing.join(", ")}${names ? `: ${names}` : ""}`;
+}
+
+/** One line under the work: what is still missing, and a button that outlines it. */
+function Left({ w, on, point }: { w: SectionWork; on: boolean; point: (on: boolean) => void }) {
+  if (!w.missing.length) return <p className="left done">✓ Section complete</p>;
+  return (
+    <div className="left">
+      <span title={gapNames(w.gaps, 40)}>Still missing: {lacking(w)}</span>
+      <button className="linkish" onClick={() => point(!on)} aria-pressed={on}>{on ? "Hide" : "Show me"}</button>
+    </div>
+  );
+}
+
+/** An outline round a place that is still empty. */
+function Outline({ api, sid, at }: { api: Api; sid: string; at: string }) {
+  const e = byId(api, `${sid}:${at}`);
+  return e ? <div className="gap" style={{ left: e.x - 1, top: e.y - 1, width: e.width + 2, height: e.height + 2 }} /> : null;
+}
+
+/** The lesson's KPI items met in this section, to read: the board itself knows when the section is complete. */
+function DoneWhen({ s }: { s: Section }) {
   return (
     <div className="kpi">
       <span className="lbl">Done when</span>
       {s.success.map((item, i) => (
-        <label key={i} className="check">
-          <input type="checkbox" checked={!!met[i]} onChange={() => toggle(i)} /> {item}
-        </label>
+        <p key={i}>{item}</p>
       ))}
     </div>
   );
