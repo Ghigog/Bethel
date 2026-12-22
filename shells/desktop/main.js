@@ -43,7 +43,14 @@ function createWindow() {
   // Pinch never zooms the page; the board (Excalidraw) and the maps zoom themselves.
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   // Cmd/Ctrl +, - and 0 zoom the page everywhere except on a board, where they are left to the canvas.
-  const onBoard = () => { try { return new URL(win.webContents.getURL()).pathname.startsWith("/board/"); } catch { return false; } };
+  // The board page marks <html data-board>; the shell reads it (keys must be decided at once, so the answer is kept fresh).
+  let boardFlag = false;
+  const readBoard = () => win.webContents.executeJavaScript("document.documentElement.hasAttribute('data-board')").then((v) => { boardFlag = v === true; }, () => { boardFlag = false; });
+  const poll = setInterval(() => { if (!win.isDestroyed()) void readBoard(); }, 400);
+  win.on("closed", () => clearInterval(poll));
+  win.webContents.on("did-navigate", () => { boardFlag = false; });
+  win.webContents.on("did-navigate-in-page", () => { boardFlag = false; void readBoard(); });
+  const onBoard = () => boardFlag;
   const zoomPage = (dir) => {
     const wc = win.webContents;
     wc.setZoomLevel(dir === 0 ? 0 : Math.max(-3, Math.min(5, wc.getZoomLevel() + dir)));
