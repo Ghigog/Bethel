@@ -27,6 +27,7 @@ export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; sp
     .filter(Boolean) as (Box & { id: string; n: number; title: string })[];
   const left = frames.length ? Math.min(...frames.map((f) => f.x)) : LEFT;
   const top = frames.length ? Math.min(...frames.map((f) => f.y)) : TOP;
+  const boardRight = frames.length ? Math.max(...frames.map((f) => f.right)) : LEFT;
   const bottom = frames.length ? Math.max(...frames.map((f) => f.bottom)) : TOP;
   // as wide as the first row of sections, which is what the board opens on
   const firstRow = frames.filter((f) => Math.abs(f.y - top) < 5);
@@ -63,7 +64,8 @@ export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; sp
           const mine = notes.troubles.filter((t) => r.ids.includes(t.section) && !byId(api, `${t.section}:notes`)).sort((a, b) => r.ids.indexOf(a.section) - r.ids.indexOf(b.section));
           if (!mine.length) return null;
           return (
-            <div key={r.y} className="board-notes-side" style={{ left: r.right + 48, top: r.y, width: SIDE }}>
+            // right of the whole board, so a long column never lies over a wider row below
+            <div key={r.y} className="board-notes-side" style={{ left: boardRight + 48, top: r.y, width: SIDE }}>
               {mine.map((t, i) => {
                 const f = frames.find((f) => f.id === t.section)!;
                 return <Note key={i} kind="trouble" title={t.title} kicker={`If it goes wrong · ${f.n} · ${f.title}`} html={t.html} folded={false} />;

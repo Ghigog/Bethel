@@ -115,7 +115,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     // an older plan already copied the warnings into its sections and gave the questions a section of their own:
     // there only the Briefing is pinned, so nothing is said twice
     const fresh = !!plan?.notes;
-    const notes: BoardNotes | null = parts
+    const notes: BoardNotes | null = parts && sections.length
       ? {
           title: parts.title || exercises[0].title,
           briefing: parts.briefing ? r(parts.briefing) : "",

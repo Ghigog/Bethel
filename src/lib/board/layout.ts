@@ -206,7 +206,7 @@ function body(c: Ctx) {
 
 /** Room kept for the notes pinned in a section: drawn as nothing, found again by its id ("<section>:notes"). */
 export const NOTE_W = 330;
-const NOTE_EXTRA = 64; // a note's heading and padding, above what its words measure
+const NOTE_EXTRA = 84; // a note's heading and padding, above what its words measure
 const NOTE_GAP = 14;
 function noteRoom(s: Section, x: number, y: number, width: number, height: number): Sk {
   return { type: "rectangle", id: `${s.id}:notes`, x, y, width, height, strokeColor: "transparent", backgroundColor: "transparent", locked: true, customData: tag(s, "notes") };
@@ -243,7 +243,8 @@ export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = R
     const c: Ctx = { s, x: fx + PAD, y: fy + PAD, w: width - 2 * PAD, out: mine, measure };
     const notes = pinned[s.id] || [];
     const beside = notes.length > 0 && width >= WIDE;
-    const room = (w: number) => notes.reduce((h, t) => h + measure(t, 14, w - 32) + NOTE_EXTRA, 0) + NOTE_GAP * (notes.length - 1);
+    // each block of a note (a paragraph, a list item) has a little space around it, besides its words
+    const room = (w: number) => notes.reduce((h, t) => h + measure(t, 14, w - 32) * 1.1 + NOTE_EXTRA + t.split("\n").length * 8, 0) + NOTE_GAP * (notes.length - 1);
     if (beside) {
       const nw = NOTE_W;
       const nh = room(nw);

@@ -164,8 +164,10 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
       // open on the first section, at a size that can be read
       if (spec.sections[0]) {
         showSection(api, spec.sections[0].id, true);
-        // again once the notes pinned above it have taken the measure of the sections
-        setTimeout(() => !gone && showSection(api, spec.sections[0].id, true), 120);
+        // again once the Briefing pinned above it is on the page and has taken the measure of the sections
+        for (let i = 0; i < 40 && !gone && !document.querySelector(".on-board .board-note.briefing"); i++) await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (!gone) showSection(api, spec.sections[0].id, true);
       }
     })();
     return () => {
