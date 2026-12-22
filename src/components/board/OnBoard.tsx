@@ -7,6 +7,8 @@ import { clock, words } from "@/lib/board/spec";
 import { readBoard } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
 import { FONT_HAND, PAGE_HINT } from "@/lib/board/layout";
+import type { BoardNotes } from "../Board";
+import { Notes } from "./Notes";
 import { addPhoto, addPin, type Api, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, removeLastPin, rewordFurniture, setBoxText, setLayerHidden, setState, setText, showSection, tagOf } from "./scene";
 
 export type MapMode = { sid: string; mode: "move" | "pin" } | null;
@@ -23,7 +25,7 @@ const HINT: Partial<Record<Section["kind"], string>> = {
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
  *  work they belong to, and scroll and zoom with it. They are real buttons laid over the drawing, not part of it. */
-export function OnBoard({ exercise, spec, api, rev, mapMode, setMapMode, map }: { exercise: string | null; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
+export function OnBoard({ exercise, notes, marked, spec, api, rev, mapMode, setMapMode, map }: { exercise: string | null; notes: BoardNotes | null; marked: boolean; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
   const [page, setPage] = useState<Section | null>(null);
   const [now, setNow] = useState(0);
   const [root, setRoot] = useState<Element | null>(null);
@@ -82,6 +84,7 @@ export function OnBoard({ exercise, spec, api, rev, mapMode, setMapMode, map }: 
       {createPortal(
         // anything pressed here changes the board at once: show it at once, not when the board next reports in
         <div ref={sheet} className="on-board" onClickCapture={() => setTimeout(again, 0)} onChangeCapture={() => setTimeout(again, 0)}>
+          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} folded={marked} />}
           {exercise && (first || !spec.sections.length) && <Exercise html={exercise} x={first?.x ?? 40} y={first?.y ?? 200} phone={phone} api={api} />}
           {spec.sections.map((s, n) => {
             const f = byId(api, s.id);

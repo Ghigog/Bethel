@@ -962,6 +962,24 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .watch { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; height: 32px; }
 .watch-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--blue); }
 .watch-clock.run { color: var(--warm); }
+/* the exercise pinned beside the work: the Briefing above it, the warnings by their sections, the Socratic Friction below */
+.on-board .board-note, .on-board .board-notes-side { position: absolute; pointer-events: auto; }
+.board-notes-side { display: flex; flex-direction: column; gap: 18px; }
+.board-notes-side .board-note { position: relative; }
+.board-note { --paper: #fff4c2; --edge: #e8d48a; --tint: #8a6a12; background: var(--paper); border: 1px solid var(--edge); border-radius: 4px 4px 10px 4px; box-shadow: 0 6px 14px -8px rgba(60, 45, 0, 0.45); color: #2f3237; }
+.board-note.up { transform: translateY(-100%); }
+.board-note.trouble { --paper: #ffe6cf; --edge: #f2b98a; --tint: #b4530f; transform: rotate(-0.6deg); }
+.board-notes-side .board-note.trouble:nth-child(2n) { transform: rotate(0.5deg); }
+.board-note.friction { --paper: #efe8fb; --edge: #cbb9ee; --tint: #6741a8; }
+.board-note-title { display: flex; width: 100%; gap: 10px; align-items: flex-start; padding: 10px 14px 8px; background: none; border: 0; font: inherit; font-size: 16px; font-weight: 800; text-align: left; color: var(--tint); cursor: pointer; }
+.board-note-kicker { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; margin-bottom: 2px; }
+.board-note .prose { padding: 0 16px 14px; font-size: 14px; line-height: 1.5; user-select: text; color: #2f3237; }
+.board-note .prose > :first-child { margin-top: 0; }
+.board-note .prose h3 { color: var(--tint); font-size: 15px; margin: 14px 0 4px; break-after: avoid; }
+.board-note .prose .callout { background: rgba(255, 255, 255, 0.55); break-inside: avoid; }
+.board-note.briefing .prose { column-width: 420px; column-gap: 34px; column-rule: 1px dashed var(--edge); }
+.board-note.friction .prose { column-width: 440px; column-gap: 34px; }
+.board-note.friction .prose li { break-inside: avoid; }
 .exercise { transform: translateY(-100%); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .exercise-title { display: flex; width: 100%; padding: 8px 12px; background: none; border: 0; font: inherit; font-weight: 700; text-align: left; color: inherit; cursor: pointer; }
 .exercise .prose { padding: 0 16px 14px; font-size: 14.5px; line-height: 1.5; user-select: text; }

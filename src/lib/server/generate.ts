@@ -196,6 +196,8 @@ export async function planBoard(body: string, exercise: string, kept: string[], 
       ],
     });
     const spec = normaliseSpec(plan);
+    // only a plan laid out from the exercise carries it out, so only then is the exercise pinned beside it as notes
+    if (!exercise) delete spec.notes;
     for (const s of spec.sections) if (s.keep && !kept.includes(s.keep)) kept.push(s.keep);
     return spec.sections.length ? spec : null;
   } catch {

@@ -204,6 +204,14 @@ function body(c: Ctx) {
   }
 }
 
+/** Room kept for the notes pinned in a section: drawn as nothing, found again by its id ("<section>:notes"). */
+export const NOTE_W = 330;
+const NOTE_EXTRA = 84; // a note's heading and padding, above what its words measure
+const NOTE_GAP = 14;
+function noteRoom(s: Section, x: number, y: number, width: number, height: number): Sk {
+  return { type: "rectangle", id: `${s.id}:notes`, x, y, width, height, strokeColor: "transparent", backgroundColor: "transparent", locked: true, customData: tag(s, "notes") };
+}
+
 /** The opening view of a map section: centred where the plan says, wide enough to show widthKm. */
 export function openingView(s: Section) {
   if (ownPlace(s)) return { lon: 15, lat: 25, z: 1.2 };
@@ -214,8 +222,10 @@ export function openingView(s: Section) {
 export const ROW = NARROW + GAP + WIDE;
 
 /** Sections are set out like words on a page: left to right in rows, in the order of the plan, so the
- *  numbers always read 1, 2, 3 across and then down. With `row` 0 (a phone) they go one under another. */
-export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = ROW): Sk[] {
+ *  numbers always read 1, 2, 3 across and then down. With `row` 0 (a phone) they go one under another.
+ *  `pinned`: the plain text of the notes pinned in a section (its Troubleshooting warnings), by section id. They are not
+ *  drawn: an empty "notes" box keeps room for them, beside the directions in a wide section and under them in a narrow one. */
+export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = ROW, pinned: Record<string, string[]> = {}): Sk[] {
   const out: Sk[] = [];
   let x = LEFT;
   let y = TOP;
@@ -231,7 +241,24 @@ export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = R
     const fy = y;
     const mine: Sk[] = [];
     const c: Ctx = { s, x: fx + PAD, y: fy + PAD, w: width - 2 * PAD, out: mine, measure };
-    if (s.instructions) c.y += words(c, "do", s.instructions, { bg: "#fff6dc" }) + 12;
+    const notes = pinned[s.id] || [];
+    const beside = notes.length > 0 && width >= WIDE;
+    // each block of a note (a paragraph, a list item) has a little space around it, besides its words
+    const room = (w: number) => notes.reduce((h, t) => h + measure(t, 14, w - 32) * 1.1 + NOTE_EXTRA + t.split("\n").length * 8, 0) + NOTE_GAP * (notes.length - 1);
+    if (beside) {
+      const nw = NOTE_W;
+      const nh = room(nw);
+      const dh = s.instructions ? words({ ...c, w: c.w - nw - 16 }, "do", s.instructions, { bg: "#fff6dc", w: c.w - nw - 16 }) : 0;
+      mine.push(noteRoom(s, c.x + c.w - nw, c.y, nw, nh));
+      c.y += Math.max(dh, nh) + 12;
+    } else {
+      if (s.instructions) c.y += words(c, "do", s.instructions, { bg: "#fff6dc" }) + 12;
+      if (notes.length) {
+        const nh = room(c.w);
+        mine.push(noteRoom(s, c.x, c.y, c.w, nh));
+        c.y += nh + 12;
+      }
+    }
     s.given.forEach((g, i) => {
       c.y += words(c, `given:${i}`, `${g.from}\n${g.text}`, { bg: "#e7f1f8", stroke: "#7fb0d0" }) + 12;
     });

@@ -114,10 +114,12 @@ background. (When you are given no `<exercise>`, build the board from the lesson
 
 Name each section by what the student does or makes there, as the exercise names it. Put in `instructions` everything
 the student needs to do that part without looking elsewhere: the exercise's own steps for it, in its words where you
-can, as short numbered lines, with the warning from Troubleshooting that belongs to that part and any formula the step
-uses. Write plain text, with no Markdown and no LaTeX (write a formula in ordinary characters), in at most 2,000
-characters. Give the exercise's Socratic Friction questions a last section of kind `writing` or `slots`, with the
-questions in `instructions`. The Session Clock, the durations and the NotebookLM Directive are working notes for you:
+can, as short numbered lines, with any formula the step uses. Write plain text, with no Markdown and no LaTeX (write a
+formula in ordinary characters), in at most 2,000 characters. The rest of the exercise is not copied into sections:
+Bethel pins it on the board as notes beside the work, the Briefing above the first section and the Socratic Friction
+below the last. So never repeat the Briefing, never make a section for the Socratic Friction, and leave the
+Troubleshooting warnings out of `instructions`: name each warning in `troubleshooting` instead, and its note is pinned
+beside that section. The Session Clock, the durations and the NotebookLM Directive are working notes for you:
 use them to judge how large each section should be, and never put them on the board. A wait the work itself needs
 (dough that rests, a print that dries) is not one of these and stays. Do not mention the Lab Protocol or the KPI by name.
 
@@ -154,7 +156,11 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
   asks the student to find their place first, by name, by coordinates or by "Where I am". It has no satellite
   photographs.
 
-Four fields work on any kind of section:
+Five fields work on any kind of section:
+
+- `troubleshooting`: the titles of the exercise's Troubleshooting warnings that belong to this section, exactly as the
+  exercise writes them (the words after `[!warning]`), so the warning can be pinned beside the work it is about. Put
+  every warning in exactly one section, the one where the trouble arises; elsewhere `[]`.
 
 - `success`: the items of the lesson's KPI notes that the student meets in this section, written to the student.
   Put every KPI item in exactly one section, the one where the work that meets it is done; elsewhere `[]`. The

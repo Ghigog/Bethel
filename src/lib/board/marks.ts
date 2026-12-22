@@ -532,7 +532,7 @@ export function placeOnBoard(spec: BoardSpec, elements: readonly BoardEl[], mark
     const tag = e.customData?.bethel;
     const k = String(tag?.k ?? "");
     // empty places, cards and windows are room to write in; words, and whatever the student made, are not
-    if (e.type !== "frame" && (e.type === "text" || !tag?.own || /^(do$|given:|head:|row:|pin:)/.test(k))) things.push(boxOf(e));
+    if (e.type !== "frame" && (e.type === "text" || !tag?.own || /^(do$|notes$|given:|head:|row:|pin:)/.test(k))) things.push(boxOf(e));
   }
   const done: Record<string, Box> = {};
   const work = readBoard(spec, { elements: live as never });

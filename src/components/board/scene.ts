@@ -136,13 +136,17 @@ export function showSection(api: Api, sid: string, row = false) {
   const margin = narrow ? 10 : 28;
   let w = f.width;
   if (row && !narrow) w = Math.max(...live(api).filter((e) => e.type === "frame" && Math.abs(e.y - f.y) < 5).map((e) => e.x + e.width)) - f.x;
+  const first = tagOf(f)?.s === "s1";
+  // a board opens on its Briefing, the first thing to read, with the first section under it
+  const brief = row && first ? (document.querySelector(".on-board .board-note.briefing") as HTMLElement | null) : null;
   const z = Math.max(0.2, Math.min(1, (a.width - 2 * margin) / w));
   // the tools sit along the top of the board, and a section's name sits just above its frame
-  // (above the first section there is also the folded exercise)
-  const top = tagOf(f)?.s === "s1" ? 160 : 112;
+  // (above the first section there is also the folded exercise, or the Briefing pinned there)
+  const top = first ? 160 : 112;
   const spare = Math.max(0, a.width - 2 * margin - w * z) / 2;
+  const scrollY = brief ? 112 / z - (f.y - 44 - brief.offsetHeight) : top / z - f.y;
   // nothing stays picked: the panel of colours that comes with it would lie over the section
-  api.updateScene({ appState: { selectedElementIds: {}, selectedGroupIds: {}, zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY: top / z - f.y } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
+  api.updateScene({ appState: { selectedElementIds: {}, selectedGroupIds: {}, zoom: { value: z }, scrollX: (margin + spare) / z - f.x, scrollY } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
 }
 
 /* ---------- photographs ---------- */
