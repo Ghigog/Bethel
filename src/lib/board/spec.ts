@@ -32,7 +32,7 @@ export type Section = {
   rows: string[]; // table: row names ("" for a nameless row)
   photos: string[]; // trials: the photographs wanted of each trial
   words: number; // statement, writing: the limit (0 for none)
-  timer: boolean; // trials: a stopwatch on each card
+  timer: boolean; // trials: a stopwatch on each card, for how long something takes (never for a time of day)
   waitMinutes: number; // trials: a wait Bethel counts down (0 for none)
   blank: number; // cards: empty cards to add
   feed: string; // table: id of the trials or map section that fills it, or ""
@@ -116,6 +116,17 @@ function pencil(colour: string, used: Set<string>): string {
   return hex;
 }
 
+/** The column of a table that a stopwatch's time belongs in, or -1. A column for a time of day ("Planned time",
+ *  "Start time", "Clock time") is the student's to write: a stopwatch only knows how long something took. */
+export function durationColumn(columns: string[]): number {
+  const guessed = /\b(plan\w*|predict\w*|expect\w*|estimat\w*|target)\b/i; // set down beforehand, not measured
+  const lasting = /durat|elapsed|how long|\btime (to|taken|until|between|since)\b/i;
+  const ofDay = /clock|\b(actual|local|solar|noon|sunrise|sunset|start\w*|began|end\w*|finish\w*|time (of (day|reading|mark|observation)|at))\b/i;
+  const timed = /\btime\b|separat|\bminutes\b|\bseconds\b|\bmins?\b|\bsecs?\b/i;
+  const sure = columns.findIndex((c) => lasting.test(c) && !guessed.test(c));
+  return sure >= 0 ? sure : columns.findIndex((c) => timed.test(c) && !guessed.test(c) && !ofDay.test(c));
+}
+
 /** Make whatever came back from the generator (or from disk) safe to lay out: known kinds only, sane sizes,
  *  nothing a kind cannot use. Sections that would be empty are dropped. Never throws. */
 export function normaliseSpec(raw: unknown): BoardSpec {
@@ -174,7 +185,8 @@ export function normaliseSpec(raw: unknown): BoardSpec {
     if (!s.feed) continue;
     const want = s.feed.toLowerCase();
     const from = sections.find((x) => (x.kind === "trials" || x.kind === "map") && (x.id === s.feed || x.title.toLowerCase() === want));
-    s.feed = from ? from.id : "";
+    // stopwatches give durations: without a watch, or a column that holds a duration, there is nothing to fill in
+    s.feed = from && (from.kind === "map" || (from.timer && durationColumn(s.columns) >= 0)) ? from.id : "";
   }
   // a plan that knows the field at all was written to have the exercise pinned beside it, even if no section uses it
   const notes = src.some((r) => !!r && typeof r === "object" && Array.isArray((r as { troubleshooting?: unknown }).troubleshooting));

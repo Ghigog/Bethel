@@ -27,7 +27,9 @@ a wait or a timing that is part of the work itself (rest the dough for an hour).
 **The Lab board.** The request tells you when this lesson has a whiteboard inside the app (the "Lab board"). Your exercise
 is then laid out on it, section by section, and the student works there. Give each stage of the Praxis a clear name and
 one kind of result, so that it can become a section: a table to fill (name its columns and rows), short answers, a drawing,
-photographs, timed trials, cards to order, a map to trace, a longer piece of writing. The board supplies a live map
+photographs, timed trials (only where how long something takes is the result), cards to order, a map to trace, a longer
+piece of writing. Readings taken at set clock times are one table, filled in as they are taken, with a column for the
+time: never a log and then a second table to copy it into. The board supplies a live map
 with tracing layers, a compass and a ruler in kilometres, stopwatches, blank tables, and room for photographs and writing,
 so never ask the student to bring any of that, to use a paper notebook or Obsidian instead, or to save, export or embed
 anything. In Setup, list only what they must bring themselves. Work that has to happen away from the screen still happens

@@ -85,8 +85,8 @@ a second set of instructions for the same work. Keep the headings `### 3. The La
 - KPI: one to four short items, each something that can be measured or checked, and that the Lab itself produces.
 
 Choose a Lab that suits the board, which supplies: a live map you can zoom and trace over, with a compass that draws
-true circles and a ruler that reads kilometres; stopwatches; blank tables; slots for short answers; places for
-photographs; pieces and cards to move and join; and a page for longer writing. Work that cannot happen on the board
+true circles and a ruler that reads kilometres; stopwatches, for measuring how long something takes; blank tables;
+slots for short answers; places for photographs; pieces and cards to move and join; and a page for longer writing. Work that cannot happen on the board
 (cooking, a walk, a build in other software) happens off it, and the board holds the evidence as photographs or
 screenshots; the Examiner cannot watch video.
 
@@ -134,10 +134,18 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
 - `writing`: a longer piece (about 150 words or more), typed on a page. `words` is the limit.
 - `table`: `columns` are the headers and `rows` the row names; the cells start empty. A table the exercise shows filled
   in, which the student must rebuild from memory, is this kind. To have cells filled automatically, set `feed` to the
-  title of a `trials` section (stopwatch times arrive in the column whose header mentions time) or of a `map` section
+  title of a `trials` section with `timer` true (each stopwatch's reading arrives in the column that holds how long
+  something took, so head it plainly, such as "Time taken" or "Time to separation") or of a `map` section
   (pin coordinates arrive in the column whose header mentions coordinates); rows then follow the trials or pins in order.
+  A stopwatch never fills a time of day: leave `feed` "" for a table of planned, actual or clock times.
+  Readings taken at set times (a shadow every ten minutes, a temperature each hour) are this kind too: one row for each
+  reading, with a column for the clock time and one for each thing noted. The student writes straight into that table,
+  so put the directions for taking the readings in its `instructions`, and never add a `trials` section for the same
+  readings or a second table to copy them into.
 - `trials`: one card per trial or sample. `items` names them; `photos` lists the photographs wanted of each (such as
-  "before", "after"); `timer` true gives each a stopwatch; `waitMinutes` is a wait the app counts down, or 0.
+  "before", "after"); `timer` true gives each a stopwatch that counts up from
+  zero. Set it only when how long something takes is itself the result (how long a jar takes to separate), never to
+  note when something was done or to keep to a schedule; otherwise false. `waitMinutes` is a wait the app counts down, or 0.
 - `photos`: photographs or screenshots as evidence. `items` labels each one.
 - `drawing`: an empty area to sketch in, with the prompt in `instructions`.
 - `figure`: pieces the student picks up, moves and turns. `figure` "world" gives the continents as cut-outs on a plain
