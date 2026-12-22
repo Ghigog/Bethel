@@ -48,11 +48,14 @@ export type Section = {
   bring: string; // the Dossier name whose earlier work is shown here, or ""
   blindSpot: boolean; // show the Examiner's open blind spots here, for the student to answer
   success: string[]; // the lesson's KPI (Success State) items met in this section, ticked off by the student
+  troubleshooting: string[]; // the titles of the exercise's Troubleshooting items pinned beside this section
   /* filled in by Bethel when the board is opened, never by the generator */
   given: { from: string; text: string }[]; // earlier work and the Examiner's notes, shown under the directions
   startPins: { lon: number; lat: number; name: string }[]; // map: pins carried in from the Dossier
 };
-export type BoardSpec = { version: 1; sections: Section[] };
+/** `notes`: the plan was written for the exercise to be pinned beside it as notes (its sections name their
+ *  Troubleshooting items). Older plans copied the warnings and the Socratic Friction into sections instead. */
+export type BoardSpec = { version: 1; sections: Section[]; notes?: boolean };
 
 /** What the generator is asked for: every field present, unused ones empty, so the schema stays flat. */
 export const SPEC_SCHEMA = {
@@ -65,7 +68,7 @@ export const SPEC_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["kind", "title", "instructions", "items", "columns", "rows", "photos", "words", "timer", "waitMinutes", "blank", "feed", "figure", "lat", "lon", "widthKm", "layers", "circlesKm", "pins", "relief", "keep", "bring", "blindSpot", "success"],
+        required: ["kind", "title", "instructions", "items", "columns", "rows", "photos", "words", "timer", "waitMinutes", "blank", "feed", "figure", "lat", "lon", "widthKm", "layers", "circlesKm", "pins", "relief", "keep", "bring", "blindSpot", "success", "troubleshooting"],
         properties: {
           kind: { type: "string", enum: [...KINDS] },
           title: { type: "string" },
@@ -91,6 +94,7 @@ export const SPEC_SCHEMA = {
           bring: { type: "string" },
           blindSpot: { type: "boolean" },
           success: { type: "array", items: { type: "string" } },
+          troubleshooting: { type: "array", items: { type: "string" } },
         },
       },
     },
@@ -149,6 +153,7 @@ export function normaliseSpec(raw: unknown): BoardSpec {
       bring: str(o.bring, 60),
       blindSpot: o.blindSpot === true,
       success: list(o.success, 8, 240).filter(Boolean),
+      troubleshooting: list(o.troubleshooting, 6, 120).filter(Boolean),
       given: [],
       startPins: [],
     };
@@ -171,7 +176,9 @@ export function normaliseSpec(raw: unknown): BoardSpec {
     const from = sections.find((x) => (x.kind === "trials" || x.kind === "map") && (x.id === s.feed || x.title.toLowerCase() === want));
     s.feed = from ? from.id : "";
   }
-  return { version: 1, sections };
+  // a plan that knows the field at all was written to have the exercise pinned beside it, even if no section uses it
+  const notes = src.some((r) => !!r && typeof r === "object" && Array.isArray((r as { troubleshooting?: unknown }).troubleshooting));
+  return { version: 1, sections, ...(notes ? { notes: true } : {}) };
 }
 
 export function words(text: string): number {

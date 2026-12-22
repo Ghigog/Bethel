@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
-import { Board } from "@/components/Board";
+import { Board, type BoardNotes } from "@/components/Board";
 import { Reader } from "@/components/Reader";
 import Link from "next/link";
 import { courseHref } from "@/lib/links";
 import { getLesson, isLastLesson, readFile } from "@/lib/server/vault";
 import { moduleReading, scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
-import { studentExercise } from "@/lib/exercise";
+import { exerciseParts, placeTroubles, studentExercise } from "@/lib/exercise";
 import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
 import { openVivaFor, publicState } from "@/lib/server/viva";
@@ -108,8 +108,23 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     // the board's sections carry the exercise out step by step; its text stands in full above them. A lesson whose
     // exercise was never written shows the notes it would have come from, so the student is not left without directions
     const text = exercises.length ? exercises.map((e) => `# ${e.title}\n\n${studentExercise(e.md)}`).join("\n\n") : [lab, kpi].filter(Boolean).join("\n\n");
+    // an exercise in the house shape is pinned on the board as notes beside the work instead
+    const parts = exercises.length === 1 ? exerciseParts(exercises[0].md) : null;
+    const plan = readSpec(lesson);
+    const sections = plan?.sections || [];
+    // an older plan already copied the warnings into its sections and gave the questions a section of their own:
+    // there only the Briefing is pinned, so nothing is said twice
+    const fresh = !!plan?.notes;
+    const notes: BoardNotes | null = parts
+      ? {
+          title: parts.title || exercises[0].title,
+          briefing: parts.briefing ? r(parts.briefing) : "",
+          troubles: fresh ? placeTroubles(parts.troubles, sections).map((t) => ({ title: t.title, html: r(t.body), section: t.section })) : [],
+          friction: parts.friction && (fresh || !sections.some((s) => /socratic|friction/i.test(s.title))) ? r(parts.friction) : "",
+        }
+      : null;
     return (
-      <Board held={!!viva} exercise={text ? r(text) : null} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+      <Board held={!!viva} exercise={text && !notes ? r(text) : null} notes={notes} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}
       </Board>
     );

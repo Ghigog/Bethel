@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToCanvas, exportToSvg, getCommonBounds, getSceneVersion, newElementWith, serializeAsJSON } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
-import type { CanvasProps } from "./Board";
+import type { BoardNotes, CanvasProps } from "./Board";
 import type { BoardSpec, Section } from "@/lib/board/spec";
 import { readBoard, toDo } from "@/lib/board/extract";
 import { layout, ROW } from "@/lib/board/layout";
@@ -26,9 +26,19 @@ const PICTURE_EVERY_MS = 45000;
 const MARKS_KEY = "bethel:marks";
 
 /** Lay a new board out from its plan: Bethel's furniture, ready for the student. */
-function furnish(spec: BoardSpec): El[] {
+/** HTML as the words it shows, a line for each block. */
+function plain(html: string): string {
+  const d = document.createElement("div");
+  d.innerHTML = html.replace(/<\/(p|li|h\d|div|blockquote)>/g, "$&\n");
+  return (d.textContent || "").replace(/\n{2,}/g, "\n").trim();
+}
+
+function furnish(spec: BoardSpec, notes: BoardNotes | null): El[] {
+  // room for the warnings pinned in a section, measured on their plain words
+  const pinned: Record<string, string[]> = {};
+  for (const t of notes?.troubles || []) (pinned[t.section] ||= []).push(`${t.title}\n${plain(t.html)}`);
   // on a phone one section sits under another, so the board reads straight down
-  const sk = layout(spec, (t, size, w) => Math.ceil(measure(t, size, w) * 1.08), window.innerWidth <= 760 ? 0 : ROW);
+  const sk = layout(spec, (t, size, w) => Math.ceil(measure(t, size, w) * 1.08), window.innerWidth <= 760 ? 0 : ROW, pinned);
   const plan = new Map(sk.map((e) => [e.id, e]));
   const frameOf = new Map<string, string>();
   for (const e of sk) if (e.type === "frame") for (const c of e.children as string[]) frameOf.set(c, e.id);
@@ -45,7 +55,7 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, fileName, exercise, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
+export default function BoardCanvas({ lessonId, fileName, exercise, notes, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [menu, setMenu] = useState(false);
   const [format, setFormat] = useState<"png" | "svg" | "excalidraw">("png");
@@ -148,15 +158,21 @@ export default function BoardCanvas({ lessonId, fileName, exercise, back, panel,
         await new Promise((r) => setTimeout(r, 100));
       }
       if (gone) return;
-      api.updateScene({ elements: furnish(spec), captureUpdate: CaptureUpdateAction.NEVER });
+      api.updateScene({ elements: furnish(spec, notes ?? null), captureUpdate: CaptureUpdateAction.NEVER });
       // what the student carries in from earlier Labs is already on the map
       for (const s of spec.sections) for (const p of s.startPins) addPin(api, s, p.lon, p.lat, p.name);
       // open on the first section, at a size that can be read
-      if (spec.sections[0]) showSection(api, spec.sections[0].id, true);
+      if (spec.sections[0]) {
+        showSection(api, spec.sections[0].id, true);
+        // again once the notes pinned above it have taken the measure of the sections
+        setTimeout(() => !gone && showSection(api, spec.sections[0].id, true), 120);
+      }
     })();
     return () => {
       gone = true;
     };
+    // the notes come with the page and do not change under it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, spec]);
 
   const print = useCallback(() => {
@@ -486,7 +502,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, back, panel,
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {initial && api && <OnBoard exercise={exercise} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {initial && api && <OnBoard exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
       </div>
     </>

@@ -5,7 +5,9 @@ import type { ToDo } from "@/lib/board/extract";
 import type { Mark } from "@/lib/board/marks";
 import { Hinge } from "./Hinge";
 
-export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; back: string; /** a Viva Voce is open: the board is with the Examiner */ held?: boolean };
+/** The exercise as notes on the board: the Briefing above the work, each Troubleshooting item beside its section, the Socratic Friction below. HTML. */
+export type BoardNotes = { title: string; briefing: string; troubles: { title: string; html: string; section: string }[]; friction: string };
+export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; /** the exercise pinned beside the work, in place of `exercise` */ notes?: BoardNotes | null; back: string; /** a Viva Voce is open: the board is with the Examiner */ held?: boolean };
 export type CanvasProps = Omit<BoardProps, "held"> & { panel: boolean; setPanel: (open: boolean) => void; setTodo: (t: ToDo) => void; hand: React.RefObject<Hand | null>; /** the Examiner's marks, drawn over the board; null for none */ marks: Mark[] | null; setMarks: (m: Mark[] | null) => void; /** with the Examiner: nothing on it can be changed */ held: boolean };
 /** What the canvas can be asked to do from outside it. */
 export type Hand = { leave: () => void; show: (section: string) => void; handIn: () => Promise<void> };
