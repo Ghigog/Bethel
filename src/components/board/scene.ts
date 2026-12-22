@@ -7,7 +7,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Section, SectionState, Tag } from "@/lib/board/spec";
 import { between, project, type Box, type View } from "@/lib/board/geo";
 import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, TIP } from "@/lib/board/layout";
-import { makeRoom } from "@/lib/board/room";
+import { fitBoxes, makeRoom } from "@/lib/board/room";
 
 export type Api = ExcalidrawImperativeAPI;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -281,6 +281,24 @@ export function settleTyped(api: Api) {
   if (!typed.length) return;
   const ids = new Set(typed.map((e) => e.id));
   edit(api, (e) => (ids.has(e.id) ? newElementWith(e, { textAlign: "left", verticalAlign: "top", customData: { ...e.customData, bethel: { s: tagOf(boxes.get(e.containerId))!.s } } }) : undefined), [], false);
+}
+
+/** Make every section hold what has been written in its boxes, also while the student is still writing. True if anything moved. */
+export function fitWritten(api: Api): boolean {
+  const typing: string | null = (api.getAppState() as unknown as { editingTextElement?: El }).editingTextElement?.containerId ?? null;
+  // a box is not resized under the hand that is dragging it
+  if (!typing && midGesture(api)) return false;
+  const fits = fitBoxes(live(api), typing);
+  if (!fits.size) return false;
+  const elements = all(api).map((e) => {
+    const f = fits.get(e.id);
+    if (!f) return e;
+    const { h, ...place } = f;
+    return newElementWith(e, { ...place, ...(h === undefined ? {} : { customData: { ...e.customData, bethel: { ...tagOf(e), h } } }) });
+  });
+  // while typing, the room made is one step with the words: undoing them takes it back
+  api.updateScene({ elements, captureUpdate: typing ? CaptureUpdateAction.EVENTUALLY : CaptureUpdateAction.NEVER });
+  return true;
 }
 
 export function setLayerHidden(api: Api, sid: string, layer: number, hide: boolean) {

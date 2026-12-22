@@ -18,6 +18,14 @@ const LEFT = 40;
 const TOP = 60;
 export const MAP_H = 660;
 
+/** How tall each writing place is drawn. Boards already saved are read by these too (see fitBoxes): a box taller than this has
+ *  grown with its words. To draw a kind differently, keep the old boards in mind. */
+export const CELL_H = 64;
+export const NOTE_H = 86;
+export const SLOT_H: Partial<Record<Kind, number>> = { checklist: 70, excerpt: 240, slots: 84, prediction: 110, statement: 220 };
+/** Where a writing place's hint stands, measured up from the foot of its box. */
+export const HINT_UP = 20;
+
 const WIDE_KINDS: Kind[] = ["table", "trials", "map", "figure", "cards", "writing"];
 const INK = "#3a4047";
 const MUTED = "#868e96";
@@ -61,7 +69,7 @@ function words(c: Ctx, key: string, text: string, o: { x?: number; w?: number; s
 function place(c: Ctx, key: string, x: number, y: number, w: number, h: number, o: { hint?: string; solid?: boolean; bg?: string } = {}) {
   c.out.push({ type: "rectangle", id: `${c.s.id}:${key}`, x, y, width: w, height: h, strokeColor: "#9aa3a9", backgroundColor: o.bg ?? "#ffffff", fillStyle: "solid", strokeStyle: o.solid ? "solid" : "dashed", strokeWidth: 1, roughness: 0, roundness: { type: 3 }, customData: tag(c.s, key) });
   // a photograph's label sits at the top of its slot; a writing place's hint sits at the foot, out of the way of the words
-  if (o.hint) c.out.push({ type: "text", id: `${c.s.id}:${key}:hint`, x: x + 8, y: o.bg ? y + 6 : y + h - 20, text: o.hint, fontSize: 12, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(c.s, `${key}:hint`) });
+  if (o.hint) c.out.push({ type: "text", id: `${c.s.id}:${key}:hint`, x: x + 8, y: o.bg ? y + 6 : y + h - HINT_UP, text: o.hint, fontSize: 12, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(c.s, `${key}:hint`) });
 }
 
 function body(c: Ctx) {
@@ -76,28 +84,28 @@ function body(c: Ctx) {
         c.y += c.measure(`☐  ${item}`, 16, w) + 8;
       });
       c.y += words(c, "tip", TIP, { size: 12 }) + 6;
-      place(c, "slot:0", x, c.y, w, 70);
-      c.y += 70;
+      place(c, "slot:0", x, c.y, w, SLOT_H.checklist!);
+      c.y += SLOT_H.checklist!;
       break;
     case "excerpt":
       s.items.forEach((item, i) => {
-        place(c, `slot:${i}`, x, c.y, w, 240, { hint: `${item} · paste the passage here, then mark it up` });
-        c.y += 240 + 12;
+        place(c, `slot:${i}`, x, c.y, w, SLOT_H.excerpt!, { hint: `${item} · paste the passage here, then mark it up` });
+        c.y += SLOT_H.excerpt! + 12;
       });
       break;
     case "slots":
       s.items.forEach((item, i) => {
-        place(c, `slot:${i}`, x, c.y, w, 84, { hint: item });
-        c.y += 84 + 10;
+        place(c, `slot:${i}`, x, c.y, w, SLOT_H.slots!, { hint: item });
+        c.y += SLOT_H.slots! + 10;
       });
       break;
     case "prediction":
-      place(c, "slot:0", x, c.y, w, 110, { hint: LOCK_HINT });
-      c.y += 110;
+      place(c, "slot:0", x, c.y, w, SLOT_H.prediction!, { hint: LOCK_HINT });
+      c.y += SLOT_H.prediction!;
       break;
     case "statement":
-      place(c, "slot:0", x, c.y, w, 220, { hint: s.words ? `${s.words} words or fewer` : "Write here" });
-      c.y += 220;
+      place(c, "slot:0", x, c.y, w, SLOT_H.statement!, { hint: s.words ? `${s.words} words or fewer` : "Write here" });
+      c.y += SLOT_H.statement!;
       break;
     case "writing": {
       const pw = 760;
@@ -117,9 +125,9 @@ function body(c: Ctx) {
       s.columns.forEach((h, j) => cell(`head:${j}`, x + first + j * cw, c.y, cw, head, h));
       c.y += head;
       s.rows.forEach((r, i) => {
-        if (named) cell(`row:${i}`, x, c.y, first, 64, r);
-        s.columns.forEach((_, j) => cell(`cell:${i}:${j}`, x + first + j * cw, c.y, cw, 64, null));
-        c.y += 64;
+        if (named) cell(`row:${i}`, x, c.y, first, CELL_H, r);
+        s.columns.forEach((_, j) => cell(`cell:${i}:${j}`, x + first + j * cw, c.y, cw, CELL_H, null));
+        c.y += CELL_H;
       });
       break;
     }
@@ -128,7 +136,7 @@ function body(c: Ctx) {
       const gap = 14;
       const cw = (w - gap * (per - 1)) / per;
       const shots = s.photos.length;
-      const ch = 44 + (s.timer ? 34 : 0) + (shots ? 118 : 0) + 96;
+      const ch = 44 + (s.timer ? 34 : 0) + (shots ? 118 : 0) + NOTE_H + 10;
       s.items.forEach((item, i) => {
         const cx = x + (i % per) * (cw + gap);
         const cy = c.y + Math.floor(i / per) * (ch + gap);
@@ -144,7 +152,7 @@ function body(c: Ctx) {
           s.photos.forEach((p, j) => place(c, `photo:${i}:${j}`, cx + 10 + j * (pw + 8), y, pw, 108, { hint: p, bg: "#f5f7f8" }));
           y += 118;
         }
-        place(c, `note:${i}`, cx + 10, y, cw - 20, 86, { hint: "What you saw" });
+        place(c, `note:${i}`, cx + 10, y, cw - 20, NOTE_H, { hint: "What you saw" });
       });
       c.y += Math.ceil(s.items.length / per) * (ch + gap) - gap;
       break;

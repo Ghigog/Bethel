@@ -4,7 +4,7 @@ import path from "node:path";
 import { clock, durationColumn, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, readBoard, toDo } from "@/lib/board/extract";
-import { makeRoom } from "@/lib/board/room";
+import { fitBoxes, makeRoom } from "@/lib/board/room";
 import { between, distanceKm, fromWorld, kmPerPx, project, toWorld, unproject, zoomFor } from "@/lib/board/geo";
 
 /* Board plans written by hand from the Lab protocols in the vault: Alchemy I.1 (a bench experiment), Hierology I.2
@@ -250,5 +250,82 @@ describe("making room for a section's controls", () => {
     const m = makeRoom(board, "s1", 100, true);
     expect([m.get("s1")?.dh, m.get("s1:area")?.dy, m.get("mark")?.dy]).toEqual([100, 100, 100]);
     expect([m.has("s1:do"), m.has("do-words")]).toEqual([false, false]);
+  });
+});
+
+describe("making room for a long answer", () => {
+  type E = { id: string; type: string; x: number; y: number; width: number; height: number; text?: string; frameId?: string | null; containerId?: string | null; customData?: { bethel?: { s: string; k?: string; h?: number } } };
+  const spec = normaliseSpec({ sections: [
+    { kind: "statement", title: "Verdict", words: 150, instructions: "Say it." },
+    { kind: "slots", title: "Facts", items: ["One", "Two"] },
+    { kind: "table", title: "Table", columns: ["a", "b"], rows: ["x", "y"] },
+    { kind: "trials", title: "Trials", items: ["1", "2", "3", "4", "5"], timer: true },
+  ] });
+  // as Excalidraw keeps it: every element knows its frame
+  const drawn = (): E[] => {
+    const sk = layout(spec) as unknown as (E & { children?: string[] })[];
+    const home = new Map(sk.flatMap((f) => (f.children || []).map((c) => [c, f.id] as const)));
+    return sk.map((e) => ({ ...e, width: e.width ?? 50, height: e.height ?? 15, frameId: home.get(e.id) ?? null }));
+  };
+  const at = (els: E[], id: string) => els.find((e) => e.id === id)!;
+  const foot = (e: E) => e.y + e.height;
+  /** Excalidraw makes the box as tall as the words typed in it, and leaves the rest alone. */
+  const write = (els: E[], box: string, tall: number) => {
+    const b = at(els, box);
+    const t = els.find((e) => e.containerId === box);
+    b.height = Math.max(b.height, tall + 10);
+    if (t) t.height = tall;
+    else els.push({ id: `${box}:t`, type: "text", x: b.x + 5, y: b.y + 5, width: b.width - 10, height: tall, text: "words", frameId: b.frameId, containerId: box });
+    return els;
+  };
+  const fit = (els: E[], typing: string | null = null) => {
+    const fits = fitBoxes(els, typing);
+    return els.map((e) => {
+      const { h, ...place } = fits.get(e.id) || {};
+      return { ...e, ...place, ...(h === undefined ? {} : { customData: { bethel: { ...e.customData!.bethel!, h } } }) };
+    });
+  };
+
+  it("leaves a board alone when every answer fits, and does nothing the second time", () => {
+    expect(fitBoxes(drawn()).size).toBe(0);
+    expect(fitBoxes(write(drawn(), "s1:slot:0", 100)).size).toBe(0);
+    expect(fitBoxes(fit(write(drawn(), "s1:slot:0", 480))).size).toBe(0);
+  });
+
+  it("stretches the section round the box, puts the hint under it and moves the next row down", () => {
+    const was = drawn();
+    const now = fit(write(drawn(), "s1:slot:0", 480));
+    const box = at(now, "s1:slot:0");
+    const hint = at(now, "s1:slot:0:hint");
+    expect(hint.y).toBeGreaterThan(foot(box));
+    expect(hint.y + 15).toBeLessThan(foot(at(now, "s1")));
+    expect(at(now, "s1").height - at(was, "s1").height).toBe(490 + 22 - 220);
+    for (const id of ["s4", "s4:card:0", "s4:note:0"]) expect(at(now, id).y, id).toBeGreaterThan(at(was, id).y);
+    // and the words themselves are never touched
+    expect(at(now, "s1:slot:0:t").text).toBe("words");
+  });
+
+  it("keeps boxes, rows and cards clear of one another however many are full", () => {
+    let els = drawn();
+    for (const [id, tall] of [["s2:slot:0", 200], ["s2:slot:1", 150], ["s3:cell:0:1", 120], ["s3:cell:1:0", 90], ["s4:note:1", 160], ["s4:note:4", 140]] as const) els = write(els, id, tall);
+    els = fit(els);
+    expect(at(els, "s2:slot:0:hint").y + 15).toBeLessThan(at(els, "s2:slot:1").y);
+    for (const r of [0, 1]) expect(new Set([`s3:row:${r}`, `s3:cell:${r}:0`, `s3:cell:${r}:1`].map((id) => at(els, id).height)).size).toBe(1);
+    expect(at(els, "s3:cell:1:0").y).toBe(foot(at(els, "s3:cell:0:0")));
+    expect(foot(at(els, "s4:note:1"))).toBeLessThan(foot(at(els, "s4:card:1")));
+    expect(at(els, "s4:card:0").height).toBe(at(els, "s4:card:1").height);
+    expect(at(els, "s4:card:4").y).toBeGreaterThan(foot(at(els, "s4:card:1")));
+    for (const e of els) if (e.frameId) expect(foot(e), e.id).toBeLessThanOrEqual(foot(at(els, e.frameId)));
+    expect(fitBoxes(els).size).toBe(0);
+  });
+
+  it("takes the room back when the answer is cut, and never resizes the cell being typed in", () => {
+    const full = fit(write(drawn(), "s1:slot:0", 480));
+    const cut = full.map((e) => (e.id === "s1:slot:0" ? { ...e, height: 220 } : e.id === "s1:slot:0:t" ? { ...e, height: 60 } : e));
+    const back = fit(cut);
+    for (const e of drawn()) expect([at(back, e.id).y, at(back, e.id).height], e.id).toEqual([e.y, e.height]);
+    const row = fit(write(drawn(), "s3:cell:0:0", 120)).map((e) => (e.id === "s3:cell:0:0" ? { ...e, height: 64 } : e.id === "s3:cell:0:0:t" ? { ...e, height: 20 } : e));
+    expect(fitBoxes(row, "s3:cell:0:0").size).toBe(0);
+    expect(at(fit(row), "s3:cell:0:0").height).toBe(130);
   });
 });
