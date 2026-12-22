@@ -52,7 +52,7 @@ function words(c: Ctx, key: string, text: string, o: { x?: number; w?: number; s
   const boxed = !!o.bg;
   const h = c.measure(text, size, w - (boxed ? 24 : 0)) + (boxed ? 20 : 0);
   if (boxed)
-    c.out.push({ type: "rectangle", id: `${c.s.id}:${key}`, x: o.x ?? c.x, y: c.y, width: w, height: h, backgroundColor: o.bg, strokeColor: o.stroke ?? "#e0a526", fillStyle: "solid", strokeWidth: 1, roughness: 0, roundness: { type: 3 }, locked: true, customData: tag(c.s, key), label: { text, fontSize: size, fontFamily: FONT_PLAIN, textAlign: "left", verticalAlign: "top", strokeColor: o.colour ?? INK } });
+    c.out.push({ type: "rectangle", id: `${c.s.id}:${key}`, x: o.x ?? c.x, y: c.y, width: w, height: h, backgroundColor: o.bg, strokeColor: o.stroke ?? "#e0a526", fillStyle: "solid", strokeWidth: 1, roughness: 0, roundness: { type: 3, value: 6 }, locked: true, customData: tag(c.s, key), label: { text, fontSize: size, fontFamily: FONT_PLAIN, textAlign: "left", verticalAlign: "top", strokeColor: o.colour ?? INK } });
   else c.out.push({ type: "text", id: `${c.s.id}:${key}`, x: o.x ?? c.x, y: c.y, width: w, text, fontSize: size, fontFamily: FONT_PLAIN, strokeColor: o.colour ?? MUTED, locked: true, customData: tag(c.s, key) });
   return h;
 }
