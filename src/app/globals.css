@@ -2,7 +2,7 @@
    White pinstripes, light-grey bevelled panels with thin crisp borders,
    Wii blue for action, gold only for rewards. M PLUS Rounded 1c throughout. */
 
-:root {
+:root, .on-board {
   color-scheme: light;
   --blue: #2fa9de;
   --blue-ink: #0f5e8c;
