@@ -58,7 +58,7 @@ export function Reader(props: {
   const EXERCISE = props.onBoard ? -1 : PAGES;
   const VIVA = props.onBoard ? PAGES : PAGES + 1;
   const [page, setPage] = useState(props.openViva && props.onBoard ? VIVA : props.stage === "exercise" ? (props.onBoard ? 0 : EXERCISE) : props.stage === "read" ? 0 : VIVA);
-  // beside a board, the Viva Voce stays shut until everything on the board is done and ticked
+  // beside a board, the Viva Voce stays shut until everything on the board is done
   const board = useBoard();
   const finished = board?.todo?.length === 0;
   // beside a board the examination is held here, as a chat; without one it has a room of its own
@@ -210,7 +210,7 @@ export function Reader(props: {
   const at = { read: 0, exercise: 1, viva: 2, done: 3 }[stage];
   const next = shown + 1 === EXERCISE ? "Exercise" : shown + 1 === VIVA ? "Viva Voce" : props.pages[shown + 1]?.title;
   const tab = (i: number, label: string, title: string, done: boolean) => (
-    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={i === VIVA && shut ? "Opens when everything on the board is done and ticked" : title} aria-disabled={i === VIVA && shut ? true : undefined} className={`${shown === i ? "on" : ""} ${done ? "past" : ""} ${i === VIVA && props.onBoard && finished && stage !== "done" ? "glow" : ""}`} onClick={() => turn(i)}>
+    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={i === VIVA && shut ? "Opens when everything on the board is done" : title} aria-disabled={i === VIVA && shut ? true : undefined} className={`${shown === i ? "on" : ""} ${done ? "past" : ""} ${i === VIVA && props.onBoard && finished && stage !== "done" ? "glow" : ""}`} onClick={() => turn(i)}>
       {done && i >= PAGES ? "✓ " : ""}{label}
     </button>
   );
@@ -289,7 +289,7 @@ export function Reader(props: {
           <summary>The Viva Voce opens when the board is complete: {board.todo.length} {board.todo.length === 1 ? "section" : "sections"} to go</summary>
           <ul>
             {board.todo.map((t) => (
-              <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}</span></li>
+              <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}{t.names ? `: ${t.names}` : ""}</span></li>
             ))}
           </ul>
           {ALLOW_UNFINISHED && (

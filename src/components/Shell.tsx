@@ -31,12 +31,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("pointerdown", h);
   }, []);
 
-  // Escape leaves a focus room
+  // Escape leaves a focus room (but not a board, where it is a drawing key: it ends a word or lets go of a shape)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest("input,textarea,select,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "Escape" && focus) router.push("/");
+      if (e.key === "Escape" && focus && !document.documentElement.hasAttribute("data-board")) router.push("/");
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);

@@ -175,7 +175,7 @@ export function labEvidence(lesson: Pick<Lesson, "path">): LabEvidence | null {
   return { text, images };
 }
 
-/** Is everything on the lesson's board done and ticked, so that the Viva Voce may begin? */
+/** Is everything on the lesson's board done, so that the Viva Voce may begin? */
 export function boardComplete(lesson: Pick<Lesson, "path">): boolean {
   try {
     return !toDo(readSpec(lesson), JSON.parse(readBoard(lesson) || "{}") as Scene).length;

@@ -3,6 +3,7 @@
    into a table, placing a photograph, moving the marks on a map when the map moves. Everything is written
    into ordinary Excalidraw elements, so the board file stays whole and opens anywhere. */
 import { CaptureUpdateAction, convertToExcalidrawElements, newElementWith } from "@excalidraw/excalidraw";
+import { flushSync } from "react-dom";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Section, SectionState, Tag } from "@/lib/board/spec";
 import { between, project, type Box, type View } from "@/lib/board/geo";
@@ -278,6 +279,64 @@ export function removeLastPin(api: Api, sid: string) {
   pins.pop();
   edit(api, (e) => (tagOf(e)?.s === sid && (tagOf(e)?.k === `pin:${i}` || tagOf(e)?.k === `pin:${i}:n`) ? null : undefined));
   setState(api, sid, { pins });
+}
+
+/** Bethel's boxes to write in are locked: a click cannot pick them up, drag them off or delete them. */
+const place = (e?: El) => e?.type === "rectangle" && !!tagOf(e)?.own && /^(slot|cell|note|photo):/.test(tagOf(e)?.k || "");
+let open: string | null = null; // the one unlocked for the moment it takes to begin writing in it
+
+const pick = (api: Api, ids: Record<string, true>) => api.updateScene({ appState: { selectedElementIds: ids } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
+
+/** Lock every box that is not (on boards from before they were, or after Excalidraw's own "Unlock"), and let go of any that is
+ *  picked: Excalidraw picks a box when Escape ends the writing in it, and the next Backspace would delete it, locked or not. */
+export function holdPlaces(api: Api) {
+  if (midGesture(api)) return;
+  const picked = Object.keys(api.getAppState().selectedElementIds);
+  if (!open && picked.some((id) => place(byId(api, id)))) pick(api, Object.fromEntries(picked.filter((id) => !place(byId(api, id))).map((id) => [id, true as const])));
+  if (!live(api).some((e) => place(e) && !e.locked && e.id !== open)) return;
+  edit(api, (e) => (place(e) && !e.locked && e.id !== open ? newElementWith(e, { locked: true }) : undefined), [], false);
+}
+
+/** Excalidraw will not write in a locked box. So as a double-click (or a click with the text tool) comes in, the box under it is
+ *  unlocked, and locked again as soon as Excalidraw has begun the writing. A locked prediction stays shut. Returns how to stop. */
+export function letWrite(api: Api, host: HTMLElement): () => void {
+  const allow = (x: number, y: number) => {
+    const a = api.getAppState();
+    const px = (x - a.offsetLeft) / a.zoom.value - a.scrollX;
+    const py = (y - a.offsetTop) / a.zoom.value - a.scrollY;
+    const box = live(api).findLast((e) => place(e) && !tagOf(e)!.k!.startsWith("photo:") && px > e.x && px < e.x + e.width && py > e.y && py < e.y + e.height);
+    if (!box?.locked || getState(api, tagOf(box)!.s).locked) return;
+    open = box.id;
+    // Excalidraw writes in the box that is picked; with none, or another, the words would lie loose on the board.
+    // At once: Excalidraw answers this same click next
+    flushSync(() => {
+      edit(api, (e) => (e.id === box.id ? newElementWith(e, { locked: false }) : undefined), [], false);
+      pick(api, { [box.id]: true });
+    });
+    setTimeout(() => {
+      open = null;
+      pick(api, {});
+      edit(api, (e) => (e.id === box.id ? newElementWith(e, { locked: true }) : undefined), [], false);
+    }, 0);
+  };
+  const onCanvas = (e: Event) => (e.target as HTMLElement).tagName === "CANVAS";
+  const dbl = (e: MouseEvent) => onCanvas(e) && allow(e.clientX, e.clientY);
+  const down = (e: PointerEvent) => onCanvas(e) && e.button === 0 && api.getAppState().activeTool.type === "text" && allow(e.clientX, e.clientY);
+  // Excalidraw reckons a double tap for itself: a second touch within 300 ms
+  let tapped = 0;
+  const touch = (e: TouchEvent) => {
+    if (!onCanvas(e) || e.touches.length !== 1) return void (tapped = 0);
+    if (e.timeStamp - tapped < 320) allow(e.touches[0].clientX, e.touches[0].clientY);
+    tapped = e.timeStamp;
+  };
+  host.addEventListener("dblclick", dbl, true);
+  host.addEventListener("pointerdown", down, true);
+  host.addEventListener("touchstart", touch, true);
+  return () => {
+    host.removeEventListener("dblclick", dbl, true);
+    host.removeEventListener("pointerdown", down, true);
+    host.removeEventListener("touchstart", touch, true);
+  };
 }
 
 /** True while the student is in the middle of a stroke, a drag or a word: not the moment to touch the scene. */

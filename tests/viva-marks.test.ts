@@ -109,7 +109,7 @@ describe("a board at the Viva Voce", () => {
     const a = asked();
     expect(a.props).toEqual(expect.arrayContaining(["marks", "tally", "opening"]));
     expect(a.input).toContain("chose to hand it in as it is");
-    expect(a.input).toContain("- Section 1 · The firing: 3 cells to fill, a “done when” to tick");
+    expect(a.input).toContain("- Section 1 · The firing: 3 cells to fill");
     expect(a.input).toContain("- Section 2 · The shelf: a statement to write");
     expect(a.input).toContain("must get its own red mark");
 

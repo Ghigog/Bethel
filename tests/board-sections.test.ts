@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
-import { boardText, readBoard, toDo } from "@/lib/board/extract";
+import { boardText, gapNames, readBoard, toDo } from "@/lib/board/extract";
 import { fitBoxes, makeRoom } from "@/lib/board/room";
+import { homes, mend } from "@/lib/board/mend";
 import { between, distanceKm, fromWorld, kmPerPx, project, toWorld, unproject, zoomFor } from "@/lib/board/geo";
 
 /* Board plans written by hand from the Lab protocols in the vault: Alchemy I.1 (a bench experiment), Hierology I.2
@@ -122,11 +123,11 @@ describe("reading a board back for the Examiner", () => {
   const box = (id: string, s: string, x: number, y: number) => ({ id, type: "rectangle", x, y, width: 200, height: 60, frameId: s, customData: { bethel: { s, k: id.split(":").slice(1).join(":"), own: true } } });
   const typed = (id: string, into: string, s: string, text: string) => ({ id, type: "text", x: 0, y: 0, width: 10, height: 10, text, originalText: text, containerId: into, frameId: s });
 
-  it("tells the Examiner which KPI items the student ticked, in the section that meets them", () => {
+  it("tells the Examiner the KPI items of a section, for him to judge", () => {
     const kpi = { ...spec, sections: spec.sections.map((s, i) => (i === 0 ? { ...s, success: ["All four jars ready", "Water and oil measured"] } : s)) };
     const first = kpi.sections[0].id;
     const text = boardText(kpi, { elements: [frame(first, { met: [true, false] })] });
-    expect(text).toContain("KPI items met here, as the student ticked them:\n[x] All four jars ready\n[ ] Water and oil measured");
+    expect(text).toContain("is yours to judge):\n- All four jars ready\n- Water and oil measured");
     expect(normaliseSpec({ sections: [{ kind: "statement", title: "s", success: ["A", "", 3] }] }).sections[0].success).toEqual(["A", "3"]);
   });
 
@@ -215,15 +216,15 @@ describe("what is still to do on a board", () => {
     const t = toDo(spec, { elements: [...spec.sections.map((s) => frame(s.id)), ...typed("s4:cell:0:0")] });
     expect(t.map((x) => [x.id, ...x.what])).toEqual([
       ["s2", "2 items to tick"], ["s3", "a prediction to write and lock"], ["s4", "3 cells to fill"], ["s5", "2 cells to fill"],
-      ["s6", "a place to pin", "2 “done when” items to tick"], ["s7", "something to draw"],
+      ["s6", "a place to pin"], ["s7", "something to draw"],
     ]);
   });
-  it("is empty once everything is done and ticked, with a word for what could not be got", () => {
+  it("is empty once everything is done, whether or not a “done when” was ever ticked, with a word for what could not be got", () => {
     const pin = { lon: 1, lat: 1, name: "" };
     const elements = [
       frame("s1"), frame("s2", { ticks: [true, false] }), ...typed("s2:slot:0"), frame("s3", { locked: "2026-12-21T10:00:00Z" }), ...typed("s3:slot:0"),
       frame("s4"), ...["0:0", "0:1", "1:0", "1:1"].flatMap((c) => typed(`s4:cell:${c}`)), frame("s5"), ...typed("s5:cell:0:0"), ...typed("s5:cell:0:1"),
-      frame("s6", { pins: [pin], met: [true, true] }), frame("s7"), { id: "d", type: "freedraw", x: 0, y: 0, width: 9, height: 9, frameId: "s7" },
+      frame("s6", { pins: [pin] }), frame("s7"), { id: "d", type: "freedraw", x: 0, y: 0, width: 9, height: 9, frameId: "s7" },
     ];
     expect(toDo(spec, { elements })).toEqual([]);
     expect(toDo(null, { elements: [] })).toHaveLength(1);
@@ -361,5 +362,99 @@ describe("making room for a long answer", () => {
     const row = fit(write(drawn(), "s3:cell:0:0", 120)).map((e) => (e.id === "s3:cell:0:0" ? { ...e, height: 64 } : e.id === "s3:cell:0:0:t" ? { ...e, height: 20 } : e));
     expect(fitBoxes(row, "s3:cell:0:0").size).toBe(0);
     expect(at(fit(row), "s3:cell:0:0").height).toBe(130);
+  });
+});
+
+describe("the places to write in", () => {
+  const spec = normaliseSpec({ sections: [
+    { kind: "table", title: "SunCalc", columns: ["Date", "Altitude", "Difference"], rows: ["December", "March", "June"] },
+    { kind: "trials", title: "Log", items: ["Mark 1", "Mark 2"], timer: true, photos: ["Shadow"] },
+    { kind: "slots", title: "Setup", items: ["Height", "Level (yes/no)"] },
+    { kind: "checklist", title: "Bring", items: ["Stick"] },
+    { kind: "photos", title: "Proof", items: ["Front", "Side", "Top"] },
+    { kind: "prediction", title: "Guess" },
+    { kind: "table", title: "Nameless", columns: ["x", "y"], rows: ["", ""] },
+  ] });
+  type E = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const board = (): E[] => layout(spec).map((e) => ({ boundElements: null, ...e, frameId: e.type === "frame" ? null : e.id.split(":")[0], height: e.height ?? 16 }));
+  const get = (els: E[], id: string) => els.find((e) => e.id === id)!;
+  const text = (id: string, t: string, x: number, y: number, containerId: string | null = null, frameId: string | null = "s1") => ({ id, type: "text", text: t, x, y, width: 40, height: 20, containerId, frameId });
+  /** Written in the middle of a box, bound to it. */
+  const write = (els: E[], into: string, t: string) => {
+    const b = get(els, into);
+    b.boundElements = [{ id: `t-${into}`, type: "text" }];
+    els.push(text(`t-${into}`, t, b.x + b.width / 2 - 20, b.y + b.height / 2 - 10, into, b.frameId));
+  };
+  const apply = (els: E[]) => {
+    const { change, add } = mend(spec, els as never);
+    return [...add.map((a) => ({ type: "rectangle", id: a.id, ...a.place, boundElements: a.boundElements, frameId: a.id.split(":")[0], customData: { bethel: { s: a.id.split(":")[0], k: a.id.split(":").slice(1).join(":"), own: true } } })), ...els.flatMap((e) => (change.get(e.id) === null ? [] : [{ ...e, ...change.get(e.id) }]))] as E[];
+  };
+  const row = (els: E[], n: number) => readBoard(spec, { elements: els as never })[0].lines[n];
+
+  it("stand where they were drawn: a whole board is left alone", () => {
+    const els = board();
+    write(els, "s1:cell:0:0", "21 Dec");
+    const { change, add } = mend(spec, els as never);
+    expect([[...change], add]).toEqual([[], []]);
+    // and each one is found again from the furniture beside it
+    const h = homes(spec, els as never);
+    const boxes = els.filter((e) => /^(slot|cell|note|photo):[\d:]+$/.test(e.customData?.bethel?.k || ""));
+    expect(h.size).toBe(boxes.length);
+    for (const b of boxes) for (const k of ["x", "y", "width", "height"] as const) expect(Math.abs(h.get(b.id)![k] - b[k]), `${b.id} ${k}`).toBeLessThan(1);
+  });
+  it("count an answer whose box is gone, and get the box back with the answer in it", () => {
+    const els = board();
+    const b = get(els, "s1:cell:1:2");
+    const broken = [...els.filter((e) => e !== b), text("loose", "+0.1", b.x + 70, b.y + 30)];
+    expect(row(broken, 2)).toBe("| March |  |  | +0.1 |");
+    const whole = apply(broken);
+    expect(get(whole, b.id)).toMatchObject({ x: b.x, y: b.y, width: b.width, height: b.height, boundElements: [{ id: "loose", type: "text" }] });
+    expect(get(whole, "loose")).toMatchObject({ containerId: b.id, x: b.x + b.width / 2 - 20 });
+    expect(row(whole, 2)).toBe("| March |  |  | +0.1 |");
+    expect(apply(whole)).toEqual(whole);
+  });
+  it("count an answer in a pasted copy of a cell, and take it out of the copy", () => {
+    const els = board();
+    write(els, "s1:cell:0:1", "68.7");
+    const c = get(els, "s1:cell:1:1");
+    els.push({ ...c, id: "copy", x: c.x + 3, y: c.y - 2 }, text("words", "89.8", c.x + 60, c.y + 20, "copy"));
+    expect(row(els, 2)).toBe("| March |  | 89.8 |  |");
+    const whole = apply(els);
+    expect(get(whole, "copy")).toBeUndefined();
+    expect(get(whole, "words").containerId).toBe("s1:cell:1:1");
+    expect([row(whole, 1), row(whole, 2)]).toEqual(["| December |  | 68.7 |  |", "| March |  | 89.8 |  |"]);
+  });
+  it("go back when they were dragged, their words with them, to the place where the words are seen", () => {
+    const els = board();
+    write(els, "s1:cell:0:0", "21 Dec");
+    for (const id of ["s1:cell:0:0", "t-s1:cell:0:0"]) get(els, id).x += 9;
+    write(els, "s1:cell:1:0", "21 Jun");
+    for (const id of ["s1:cell:1:0", "t-s1:cell:1:0"]) get(els, id).y += 64;
+    const whole = apply(els);
+    const at = (id: string) => [get(whole, id).x, get(whole, id).y];
+    const drawn = board();
+    for (const id of ["s1:cell:0:0", "s1:cell:1:0"]) expect(at(id)).toEqual([get(drawn, id).x, get(drawn, id).y]);
+    expect([row(whole, 1), row(whole, 2), row(whole, 3)]).toEqual(["| December | 21 Dec |  |  |", "| March |  |  |  |", "| June | 21 Jun |  |  |"]);
+    expect(get(whole, "s1:cell:1:0").boundElements).toEqual([]);
+  });
+  it("never drop words: a second answer in one place stays on the board and is read", () => {
+    const els = board();
+    write(els, "s1:cell:0:0", "one");
+    const b = get(els, "s1:cell:0:0");
+    els.push(text("two", "two", b.x + 5, b.y + 5));
+    expect(apply(els)).toEqual(els);
+    expect(row(els, 1)).toBe("| December | one / two |  |  |");
+  });
+  it("are named when they are empty", () => {
+    const els = board();
+    write(els, "s1:cell:0:0", "21 Dec");
+    const work = readBoard(spec, { elements: els as never });
+    expect(work[0].gaps[0]).toEqual({ key: "cell:0:1", name: "December · Altitude" });
+    expect(work[0].gaps).toHaveLength(8);
+    expect(gapNames(work[0].gaps)).toBe("");
+    expect(gapNames(work[0].gaps.slice(0, 2))).toBe("December · Altitude; December · Difference");
+    expect(work[1].gaps.map((g) => g.key)).toEqual(["photo:0:0", "time:0", "note:0", "photo:1:0", "time:1", "note:1"]);
+    // every gap points at something that is on the board
+    for (const w of work) for (const g of w.gaps) expect(get(els, `${w.section.id}:${g.key}`), g.key).toBeTruthy();
   });
 });

@@ -175,7 +175,7 @@ Five fields work on any kind of section:
 
 - `success`: the items of the lesson's KPI notes that the student meets in this section, written to the student.
   Put every KPI item in exactly one section, the one where the work that meets it is done; elsewhere `[]`. The
-  student ticks them off on the board, the only place they see them.
+  student reads them there as "Done when", the only place they see them.
 
 - `keep`: a short name ("Founding Statement", "Site map") under which this section's finished work is kept in the
   student's Dossier for later lessons. Set it where the lesson's notes or the exercise say the work will be used again; otherwise "".
