@@ -45,8 +45,10 @@ function furnish(spec: BoardSpec): El[] {
   });
 }
 
-export default function BoardCanvas({ lessonId, title, kicker, fileName, exercise, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
+export default function BoardCanvas({ lessonId, fileName, exercise, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
+  const [menu, setMenu] = useState(false);
+  const [format, setFormat] = useState<"png" | "svg" | "excalidraw">("png");
   const [initial, setInitial] = useState<Initial | null>(null);
   const [spec, setSpec] = useState<BoardSpec | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -442,17 +444,24 @@ export default function BoardCanvas({ lessonId, title, kicker, fileName, exercis
       <header className="board-bar">
         <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
         <button className={`btn small ${panel ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-pressed={panel}>Lesson</button>
-        <div className="grow board-name">
-          <div className="kicker">{kicker}</div>
-          <b>{title}</b>
-        </div>
+        <span className="grow" />
         {held && <span className="lbl">With the Examiner</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
         {saved === "failed" && <button className="btn small" onClick={() => void save()}>Try again</button>}
-        <span className="lbl board-dl">Download</span>
-        <button className="btn small alt" disabled={!api} onClick={() => void picture("png")}>PNG</button>
-        <button className="btn small alt board-dl" disabled={!api} onClick={() => void picture("svg")}>SVG</button>
-        <button className="btn small alt" disabled={!api} onClick={() => void file()} title="Opens in Excalidraw, and in Obsidian with the Excalidraw plugin">.excalidraw</button>
+        <div className="board-download">
+          <button className={`btn small ${menu ? "" : "alt"}`} disabled={!api} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="true">Download ▾</button>
+          {menu && (
+            <div className="board-download-menu" role="group" aria-label="Download the board">
+              <label className="lbl" htmlFor="board-format">Format</label>
+              <select id="board-format" className="input" value={format} onChange={(e) => setFormat(e.target.value as "png" | "svg" | "excalidraw")}>
+                <option value="png">PNG, a picture</option>
+                <option value="svg">SVG, the drawing only</option>
+                <option value="excalidraw">.excalidraw, to open in Excalidraw or Obsidian</option>
+              </select>
+              <button className="btn small" disabled={!api} onClick={() => { setMenu(false); void (format === "excalidraw" ? file() : picture(format)); }}>Download</button>
+            </div>
+          )}
+        </div>
         {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
         {spec && api && <Sections spec={spec} api={api} rev={rev} />}
       </header>

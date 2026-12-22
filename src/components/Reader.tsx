@@ -36,6 +36,10 @@ export function Reader(props: {
   intro?: React.ReactNode;
   verdict?: string;
   closing: string;
+  /** where the course is, for the way back from beside the board */
+  back?: string;
+  /** the lesson's name, at the head of the panel beside a board */
+  heading?: { kicker: string; title: string };
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
 }) {
   const router = useRouter();
@@ -79,6 +83,24 @@ export function Reader(props: {
     // only on the way in: marking a step turns the page itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey]);
+  // beside a board there is no "I've read it" button: reaching the lesson's last page is what counts as having read it
+  useEffect(() => {
+    if (!props.onBoard || stage !== "read" || shown !== PAGES - 1) return;
+    let live = true;
+    api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" })
+      .then(() => {
+        if (!live) return;
+        setStage("exercise");
+        router.refresh();
+      })
+      .catch(() => {
+        /* the hand-in records it too */
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.onBoard, stage, shown]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
   // from the foot of a page, go back up to its start; with the start already in view, the page stays still
@@ -195,7 +217,14 @@ export function Reader(props: {
 
   return (
     <div className="stack" ref={top}>
+      {props.onBoard && props.heading && (
+        <div className="lesson-head">
+          <div className="kicker">{props.heading.kicker}</div>
+          <b>{props.heading.title}</b>
+        </div>
+      )}
       <div className="seg lesson-tabs" role="tablist" aria-label="The lesson">
+        {props.onBoard && props.back && <Link className="btn small alt lesson-back" href={props.back}>‹ Course</Link>}
         {props.pages.map((p, i) => tab(i, String(i + 1), `Page ${i + 1}: ${p.title}`, at > 0))}
         {!props.onBoard && tab(EXERCISE, "Exercise", "Exercise", at > 1)}
         {tab(VIVA, "Viva Voce", "Viva Voce", at > 2)}
@@ -317,7 +346,7 @@ export function Reader(props: {
         </details>
       )}
 
-      {!chatting && <div className="pager">
+      {!chatting && !props.onBoard && <div className="pager">
         {shown > 0 ? <button className="btn alt" onClick={() => turn(shown - 1)}>‹ Back</button> : <span />}
         {shown === PAGES - 1 && stage === "read" ? (
           // the last page turns like the others: on to the exercise, and that marks the lesson read

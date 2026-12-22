@@ -831,6 +831,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .lesson-tabs button { flex: 1 1 auto; min-width: 40px; }
 .lesson-tabs button.past:not(.on) { color: var(--green); background: var(--green-soft); border-color: #bfe6cf; }
 [data-theme="dark"] .lesson-tabs button.past:not(.on) { border-color: #2e5a3f; }
+.lesson-tabs .lesson-back { flex: none; min-height: 40px; padding: 6px 12px; border-radius: 12px; font: 800 13px var(--font); display: inline-flex; align-items: center; }
 .lesson-tabs button:disabled { color: var(--mut-2); background: var(--surface-2); border-color: var(--line-2); cursor: not-allowed; opacity: 0.7; }
 .lesson-tabs button.glow { color: var(--gold-ink); border-color: var(--gold); background: var(--gold-soft); animation: glow 1.8s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.2), 0 0 18px rgba(224, 165, 38, 0.65); } }
@@ -883,17 +884,17 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .lesson-panel .prose { font-size: 15.5px; line-height: 1.62; }
 .panel-close { display: none; }
 .board-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--line); background: var(--surface); flex-wrap: wrap; }
-.board-name { min-width: 0; line-height: 1.2; }
-.board-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-name .kicker { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-head { padding: 14px 0 0; line-height: 1.25; }
+.lesson-head b { display: block; font-size: 17px; }
 .board-status { flex: none; min-width: 84px; text-align: right; white-space: nowrap; } /* the same room whatever it says, so the bar never changes height under a hand that is drawing */
 .board-status.unsaved, .board-status.saving { opacity: 0.7; }
 .board-status.failed { color: #b3261e; font-weight: 800; }
-.board-dl { margin-left: 6px; }
+.board-download { position: relative; margin-left: 6px; }
+.board-download-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; gap: 8px; min-width: 260px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
 .board-err { margin: 6px 10px 0; }
 .board-canvas { flex: 1; min-height: 0; position: relative; }
 .board-wait { display: grid; place-items: center; height: 100%; opacity: 0.6; }
-@media (max-width: 640px) { .board-dl { display: none; } .board-name .kicker { display: none; } }
+
 .board-main { flex: 1; min-height: 0; display: flex; }
 .board-main .board-canvas { flex: 1; min-width: 0; }
 .board-canvas.see-through .excalidraw { --color-surface-lowest: transparent; background: transparent; position: relative; z-index: 1; }

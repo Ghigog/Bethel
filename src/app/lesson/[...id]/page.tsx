@@ -86,6 +86,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       pages={pages.map((p) => ({ title: p.title, html: r(p.md) }))}
       exercises={exercises.map((e) => ({ title: e.title, html: r(studentExercise(e.md)) }))}
       closing={CLOSING_QUESTION}
+      back={courseHref(course.slug, `#module-${module.number}`)}
+      heading={{ kicker: `${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`, title: lesson.title }}
       reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
       nextLesson={upNext}
       vivaDone={!!lesson.vivaPath}
