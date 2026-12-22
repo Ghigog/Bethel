@@ -65,7 +65,7 @@ export function Reader(props: {
   const chat = useViva({ lessonId: props.lessonId, open: props.onBoard ? props.openViva : null });
   const { viva } = chat;
   const shut = props.onBoard && stage !== "done" && !viva && !chat.busy && !chat.error && !finished;
-  const shown = page === VIVA && shut ? 0 : page;
+  const shown = page;
   const chatting = shown === VIVA && !!viva;
   const [warned, setWarned] = useState(false);
   // the board follows the examination: it shows the marks, and stays with the Examiner until the verdict
@@ -113,7 +113,7 @@ export function Reader(props: {
 
   function turn(i: number) {
     const to = Math.max(0, Math.min(VIVA, i));
-    if (to === shown || (to === VIVA && shut)) return;
+    if (to === shown) return;
     setPage(to);
     if (to < PAGES) window.localStorage.setItem(pageKey, String(to));
     play("tap");
@@ -210,7 +210,7 @@ export function Reader(props: {
   const at = { read: 0, exercise: 1, viva: 2, done: 3 }[stage];
   const next = shown + 1 === EXERCISE ? "Exercise" : shown + 1 === VIVA ? "Viva Voce" : props.pages[shown + 1]?.title;
   const tab = (i: number, label: string, title: string, done: boolean) => (
-    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={i === VIVA && shut ? "Opens when everything on the board is done and ticked" : title} disabled={i === VIVA && shut} className={`${shown === i ? "on" : ""} ${done ? "past" : ""} ${i === VIVA && props.onBoard && finished && stage !== "done" ? "glow" : ""}`} onClick={() => turn(i)}>
+    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={i === VIVA && shut ? "Opens when everything on the board is done and ticked" : title} aria-disabled={i === VIVA && shut ? true : undefined} className={`${shown === i ? "on" : ""} ${done ? "past" : ""} ${i === VIVA && props.onBoard && finished && stage !== "done" ? "glow" : ""}`} onClick={() => turn(i)}>
       {done && i >= PAGES ? "✓ " : ""}{label}
     </button>
   );
@@ -284,6 +284,31 @@ export function Reader(props: {
         />
       )}
 
+      {shown === VIVA && shut && !!board?.todo && (
+        <details className="todo" open>
+          <summary>The Viva Voce opens when the board is complete: {board.todo.length} {board.todo.length === 1 ? "section" : "sections"} to go</summary>
+          <ul>
+            {board.todo.map((t) => (
+              <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}</span></li>
+            ))}
+          </ul>
+          {ALLOW_UNFINISHED && (
+            <div className="stack" style={{ marginTop: 10 }}>
+              {!props.hasKey ? (
+                <NeedsAgent className="btn small alt" />
+              ) : warned ? (
+                <>
+                  <div>The Examiner will see every empty section and unticked box, and will mark them.</div>
+                  <button className="btn small alt" disabled={busy} onClick={handIn}>Hand it in as it is</button>
+                </>
+              ) : (
+                <button className="btn small alt grey" onClick={() => setWarned(true)}>Hand it in unfinished</button>
+              )}
+            </div>
+          )}
+        </details>
+      )}
+
       {shown === VIVA && !viva && (
         <div className="stack enter">
           {stage === "done" && !chat.busy && (
@@ -321,31 +346,6 @@ export function Reader(props: {
             stage !== "done" && <div className="note">The Viva Voce comes after the exercise. The Examiner reads your work and asks you about it.</div>
           )}
         </div>
-      )}
-
-      {shut && !!board?.todo && (
-        <details className="todo">
-          <summary>The Viva Voce opens when the board is complete: {board.todo.length} {board.todo.length === 1 ? "section" : "sections"} to go</summary>
-          <ul>
-            {board.todo.map((t) => (
-              <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}</span></li>
-            ))}
-          </ul>
-          {ALLOW_UNFINISHED && (
-            <div className="stack" style={{ marginTop: 10 }}>
-              {!props.hasKey ? (
-                <NeedsAgent className="btn small alt" />
-              ) : warned ? (
-                <>
-                  <div>The Examiner will see every empty section and unticked box, and will mark them.</div>
-                  <button className="btn small alt" disabled={busy} onClick={handIn}>Hand it in as it is</button>
-                </>
-              ) : (
-                <button className="btn small alt grey" onClick={() => setWarned(true)}>Hand it in unfinished</button>
-              )}
-            </div>
-          )}
-        </details>
       )}
 
       {!chatting && !props.onBoard && <div className="pager">
