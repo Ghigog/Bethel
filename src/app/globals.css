@@ -879,7 +879,8 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 @media (max-width: 959px) { .board > .hinge { display: none; } .lesson-panel { border-right: 2px solid var(--line); } }
 .lesson-panel[hidden] { display: none; }
 .lesson-panel > .stack { min-height: 100%; }
-.lesson-panel .lesson-tabs { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 0 8px; }
+.lesson-panel .lesson-bar { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 0 8px; display: flex; gap: 6px; align-items: stretch; }
+.lesson-bar .lesson-tabs { flex: 1 1 auto; min-width: 0; }
 .lesson-panel .pager { position: sticky; bottom: 0; z-index: 2; margin-top: auto; background: var(--surface); padding: 10px 0 14px; }
 .lesson-panel .prose { font-size: 15.5px; line-height: 1.62; }
 .panel-close { display: none; }

@@ -223,11 +223,13 @@ export function Reader(props: {
           <b>{props.heading.title}</b>
         </div>
       )}
-      <div className="seg lesson-tabs" role="tablist" aria-label="The lesson">
+      <div className="lesson-bar">
         {props.onBoard && props.back && <Link className="btn small alt lesson-back" href={props.back}>‹ Course</Link>}
+        <div className="seg lesson-tabs" role="tablist" aria-label="The lesson">
         {props.pages.map((p, i) => tab(i, String(i + 1), `Page ${i + 1}: ${p.title}`, at > 0))}
         {!props.onBoard && tab(EXERCISE, "Exercise", "Exercise", at > 1)}
         {tab(VIVA, "Viva Voce", "Viva Voce", at > 2)}
+        </div>
       </div>
 
       {ask && !chatting && (
