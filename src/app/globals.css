@@ -206,6 +206,7 @@ p { margin: 0; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 0 var(--alt-edge);
 }
 .btn.alt.grey { color: var(--ink-3); }
+.btn.even { height: 48px; font-size: 14px; }
 .btn.gold { border-color: #c48a14; background: linear-gradient(180deg, #ffe9a8 0%, #f2c94c 49%, #e0a526 51%, #d0951a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 3px 0 #b07d12, 0 6px 12px rgba(208, 149, 26, 0.25); }
 .btn.small { height: 38px; font-size: 13px; border-radius: 19px; padding: 0 14px; width: auto; }
 .btn:focus-visible, .chip:focus-visible, .spine:focus-visible, .seg button:focus-visible { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px #9bddf8; }

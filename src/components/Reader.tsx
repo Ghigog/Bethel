@@ -280,7 +280,7 @@ export function Reader(props: {
           lesson={{ id: props.lessonId, numeral: props.numeral, number: props.number }}
           onAbandon={startOver}
           board={{ sections: props.sections, show: board!.show }}
-          after={<button className="btn alt" onClick={() => { chat.close(); backToTop(); }}>{viva?.verdict === "Re-examine" ? "Take the board back" : "Close the examination"}</button>}
+          after={<button className="btn alt even" onClick={() => { chat.close(); backToTop(); }}>{viva?.verdict === "Re-examine" ? "Take the board back" : "Close the examination"}</button>}
         />
       )}
 
