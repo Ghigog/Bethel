@@ -953,6 +953,11 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .pin .input { width: 100%; }
 .pin-n { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; margin-top: 8px; }
 .check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+/* one size for every checkbox on the board, however long the words beside it */
+.on-board .check input, .on-board .yes-no input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--blue); cursor: pointer; }
+.on-board .yes-no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; cursor: pointer; }
+.on-board .yes-no input { width: 18px; height: 18px; margin: 0; }
+.on-board .yes-no:hover { background: rgba(90, 170, 220, 0.14); }
 .kpi { width: 100%; padding: 8px 10px; border-radius: 10px; background: #fbf3dc; border: 1px solid #e6cf8a; display: flex; flex-direction: column; gap: 4px; }
 .kpi > .lbl { color: #8a6a12; font-weight: 600; }
 .tick { background: none; border: 0; border-radius: 8px; padding: 0; cursor: pointer; }

@@ -93,6 +93,28 @@ export function setBoxText(api: Api, boxId: string, text: string) {
   edit(api, (e) => (e.id === boxId ? newElementWith(e, { boundElements: [...(e.boundElements || []), { type: "text", id }] }) : undefined), [placed]);
 }
 
+/** What is typed in one of the dashed boxes. */
+export const boxText = (api: Api, boxId: string): string => {
+  const t = live(api).find((e) => e.type === "text" && e.containerId === boxId);
+  return t ? (t.originalText ?? t.text ?? "") : "";
+};
+
+/** Tick or untick a yes/no box: "yes" is written in the middle of it, so the saved board, its picture and the Examiner all have it. */
+export function setCheck(api: Api, boxId: string, on: boolean) {
+  const box = byId(api, boxId);
+  if (!box) return;
+  const old = new Set(live(api).filter((e) => e.type === "text" && e.containerId === boxId).map((e) => e.id));
+  const kept = (box.boundElements || []).filter((b: { id: string }) => !old.has(b.id));
+  const id = `${boxId}:t${Date.now().toString(36)}`;
+  const add: El[] = [];
+  if (on) {
+    const [t] = make([{ type: "text", id, x: box.x, y: box.y, text: "yes", fontSize: 16, fontFamily: FONT_HAND }]);
+    const word = retext(t, "yes");
+    add.push(newElementWith(word, { x: box.x + (box.width - word.width) / 2, y: box.y + (box.height - word.height) / 2, containerId: boxId, frameId: box.frameId, textAlign: "center", verticalAlign: "middle" }));
+  }
+  edit(api, (e) => (old.has(e.id) ? null : e.id === boxId ? newElementWith(e, { boundElements: on ? [...kept, { type: "text", id }] : kept }) : undefined), add);
+}
+
 /** A section grew (a page of writing got longer): stretch it, and push what stands beneath it down. */
 export function growSection(api: Api, sid: string, dy: number, above = false, state: Partial<SectionState> = {}, undoable = true) {
   const shifts = makeRoom(live(api), sid, dy, above);
