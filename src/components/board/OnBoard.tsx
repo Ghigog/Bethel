@@ -6,10 +6,11 @@ import type { BoardSpec, Section } from "@/lib/board/spec";
 import { checkAnswer, clock, durationColumn, isCheck, words } from "@/lib/board/spec";
 import { readBoard } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
-import { FONT_HAND, PAGE_HINT } from "@/lib/board/layout";
+import { FONT_HAND } from "@/lib/board/layout";
 import type { BoardNotes } from "../Board";
 import { Notes } from "./Notes";
-import { addPhoto, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, removeLastPin, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, showSection, tagOf } from "./scene";
+import { WritingPage } from "./WritingPage";
+import { addPhoto, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, refitPages, removeLastPin, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, showSection, tagOf } from "./scene";
 
 export type MapMode = { sid: string; mode: "move" | "pin" } | null;
 export type MapActions = { zoom: (sid: string, dz: number) => void; goTo: (sid: string, lon: number, lat: number, z?: number) => void; layerPictures: (s: Section) => void };
@@ -33,7 +34,7 @@ function hintFor(s: Section): string {
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
  *  work they belong to, and scroll and zoom with it. They are real buttons laid over the drawing, not part of it. */
-export function OnBoard({ exercise, notes, marked, spec, api, rev, mapMode, setMapMode, map }: { exercise: string | null; notes: BoardNotes | null; marked: boolean; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
+export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, mapMode, setMapMode, map }: { paper: string; held: boolean; exercise: string | null; notes: BoardNotes | null; marked: boolean; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions }) {
   const [page, setPage] = useState<Section | null>(null);
   const [now, setNow] = useState(0);
   const [root, setRoot] = useState<Element | null>(null);
@@ -55,6 +56,23 @@ export function OnBoard({ exercise, notes, marked, spec, api, rev, mapMode, setM
   useEffect(() => {
     if (laid) rewordFurniture(api);
   }, [api, laid]);
+  // pages of writing put down when they were narrower than their section, once the letters they are written in have arrived
+  // (never while the Examiner has the board: nothing on it may move then)
+  useEffect(() => {
+    if (!laid || held) return;
+    let gone = false;
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const fit = () => {
+      if (gone) return;
+      if (midGesture(api)) return void (wait = setTimeout(fit, 300));
+      refitPages(api);
+    };
+    void Promise.all([document.fonts.load("16px Excalifont", "Lab"), document.fonts.load("16px Nunito", "Lab")]).catch(() => {}).then(fit);
+    return () => {
+      gone = true;
+      clearTimeout(wait);
+    };
+  }, [api, laid, held]);
 
   // moved every frame to match where the board has been scrolled and zoomed
   useEffect(() => {
@@ -143,7 +161,7 @@ export function OnBoard({ exercise, notes, marked, spec, api, rev, mapMode, setM
         </div>,
         root,
       )}
-      {page && <Page s={page} api={api} onClose={() => setPage(null)} />}
+      {page && <WritingPage s={page} api={api} paper={paper} onClose={() => setPage(null)} />}
     </>
   );
 }
@@ -402,40 +420,6 @@ function Wait({ s, api }: { s: Section; api: Api }) {
     );
   if (left > 0) return <p className="lbl"><b>{clock(left)}</b> of the wait left. Keep this page open and Bethel will tell you.</p>;
   return <p className="note warm">The {s.waitMinutes}-minute wait is over.</p>;
-}
-
-function Page({ s, api, onClose }: { s: Section; api: Api; onClose: () => void }) {
-  const [text, setTextValue] = useState(getState(api, s.id).text || "");
-  function keep() {
-    const t = byId(api, `${s.id}:text`);
-    const pageEl = byId(api, `${s.id}:page`);
-    if (t && pageEl) {
-      const before = pageEl.height;
-      edit(api, (e) => (e.id === t.id ? newElementWith(e, { fontFamily: FONT_HAND, strokeColor: "#3a4047" }) : undefined), [], false);
-      setText(api, t.id, text.trim() || PAGE_HINT, pageEl.width - 48);
-      const need = Math.max(300, (byId(api, t.id)?.height || 0) + 44);
-      edit(api, (e) => (e.id === pageEl.id ? newElementWith(e, { height: need }) : undefined));
-      growSection(api, s.id, need - before);
-    }
-    setState(api, s.id, { text });
-    onClose();
-  }
-  return (
-    <div className="page-veil" role="dialog" aria-label={s.title}>
-      <div className="page-sheet">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <b>{s.title}</b>
-          <Count text={text} limit={s.words} />
-        </div>
-        {s.instructions && <p className="page-do">{s.instructions}</p>}
-        <textarea autoFocus value={text} onChange={(e) => setTextValue(e.target.value)} placeholder="Write here." spellCheck />
-        <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
-          <button className="btn small alt grey" onClick={onClose}>Discard changes</button>
-          <button className="btn small" onClick={keep}>Put it on the board</button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /** The map's tools, in a band along its top edge. */

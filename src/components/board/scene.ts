@@ -6,7 +6,7 @@ import { CaptureUpdateAction, convertToExcalidrawElements, newElementWith } from
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Section, SectionState, Tag } from "@/lib/board/spec";
 import { between, project, type Box, type View } from "@/lib/board/geo";
-import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, TIP } from "@/lib/board/layout";
+import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, PAGE_INK, PAGE_MIN, PAGE_PAD, PAGE_PAPER, PAGE_SIZE, TIP } from "@/lib/board/layout";
 import { fitBoxes, makeRoom } from "@/lib/board/room";
 
 export type Api = ExcalidrawImperativeAPI;
@@ -146,6 +146,31 @@ export function rewordFurniture(api: Api) {
     const t = now(e);
     return t ? retext(e, t, e.autoResize === false ? e.width : undefined) : undefined;
   }, [], false);
+}
+
+/** How tall a page is that holds this much writing. */
+export const pageHeight = (writing: number) => Math.max(PAGE_MIN, writing + 2 * PAGE_PAD);
+
+/** Pages of writing put on the board when a page was narrower than its section: widened to fill it, the same words wrapped afresh.
+ *  A page the student has drawn or written over is left as it is, since the words would move out from under the marks. */
+export function refitPages(api: Api) {
+  for (const { id, sid } of live(api).filter((e) => tagOf(e)?.own && tagOf(e)?.k === "page").map((e) => ({ id: e.id, sid: tagOf(e)!.s }))) {
+    // read afresh each time: a page refitted above this one has moved it
+    const page = byId(api, id);
+    const frame = byId(api, sid);
+    const t = byId(api, `${sid}:text`);
+    if (!page || !frame || !t) continue;
+    const width = frame.x + frame.width - (page.x - frame.x) - page.x;
+    if (width <= page.width + 1) continue;
+    const over = (e: El) => !tagOf(e)?.own && e.type !== "frame" && e.x < page.x + width && e.x + e.width > page.x && e.y < page.y + page.height && e.y + e.height > page.y;
+    if (live(api).some(over)) continue;
+    const said = t.originalText ?? t.text;
+    const written = said !== PAGE_HINT;
+    const words = newElementWith(retext(written ? newElementWith(t, { fontSize: PAGE_SIZE, strokeColor: PAGE_INK }) : t, said, width - 2 * PAGE_PAD), { x: page.x + PAGE_PAD, y: page.y + PAGE_PAD });
+    const height = pageHeight(words.height);
+    edit(api, (e) => (e.id === t.id ? words : e.id === page.id ? newElementWith(e, { width, height, ...PAGE_PAPER }) : undefined), [], false);
+    growSection(api, sid, height - page.height, false, {}, false);
+  }
 }
 
 /** Bring a section to the top of the window at a size that can be read, clear of the drawing tools.
