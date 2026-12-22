@@ -526,7 +526,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {initial && api && <OnBoard exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
+        {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
       </div>
     </>

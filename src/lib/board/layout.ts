@@ -34,6 +34,12 @@ export const FONT_HAND = 5; // Excalifont: the student's
 
 export const TIP = "Tick these off as you gather them. If you cannot get something, say so here:";
 export const LOCK_HINT = "Write it, then lock it below before you begin";
+/* the page a long answer lies on: white paper with a dark edge, as wide as its section */
+export const PAGE_PAD = 32;
+export const PAGE_SIZE = 20;
+export const PAGE_MIN = 300;
+export const PAGE_INK = "#1f2327";
+export const PAGE_PAPER = { strokeColor: "#5d656c", backgroundColor: "#ffffff" };
 export const PAGE_HINT = "Nothing written yet. Open the page below to write.";
 
 /** Good enough where no canvas is at hand (tests, the server). */
@@ -108,10 +114,9 @@ function body(c: Ctx) {
       c.y += SLOT_H.statement!;
       break;
     case "writing": {
-      const pw = 760;
-      c.out.push({ type: "rectangle", id: `${s.id}:page`, x, y: c.y, width: pw, height: 300, strokeColor: "#d9cfae", backgroundColor: "#fffdf6", fillStyle: "solid", strokeWidth: 1, roughness: 0, locked: true, customData: tag(s, "page") });
-      c.out.push({ type: "text", id: `${s.id}:text`, x: x + 24, y: c.y + 20, width: pw - 48, text: PAGE_HINT, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(s, "text") });
-      c.y += 300;
+      c.out.push({ type: "rectangle", id: `${s.id}:page`, x, y: c.y, width: w, height: PAGE_MIN, ...PAGE_PAPER, fillStyle: "solid", strokeWidth: 1, roughness: 0, locked: true, customData: tag(s, "page") });
+      c.out.push({ type: "text", id: `${s.id}:text`, x: x + PAGE_PAD, y: c.y + PAGE_PAD, width: w - 2 * PAGE_PAD, text: PAGE_HINT, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(s, "text") });
+      c.y += PAGE_MIN;
       break;
     }
     case "table": {
