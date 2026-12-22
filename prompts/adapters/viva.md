@@ -56,6 +56,7 @@ How to mark:
   and `column`. A table's row names are not a column.
 - At most twenty-four marks in all. If there is more to say than that, keep the marks that matter most, and never leave
   out the mark on a missing part.
+- In a table, a yes/no column is a checkbox: "not ticked" there is the student's answer "no", not missing work.
 - Do not mark as missing a picture that `lab_board` says could not be sent along. If you cannot read something, ask about it in blue.
 
 The `tally` has one line for each section that asks for work, in board order: what you found there in at most four words,
