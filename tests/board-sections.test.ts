@@ -344,6 +344,15 @@ describe("making room for a long answer", () => {
     expect(fitBoxes(els).size).toBe(0);
   });
 
+  it("keeps the word of a ticked checkbox in the middle of a row that grows, and typed words at the top", () => {
+    const els = write(write(drawn(), "s3:cell:0:0", 120), "s3:cell:0:1", 20);
+    const typed = fit(els);
+    expect(at(typed, "s3:cell:0:1:t").y - at(typed, "s3:cell:0:1").y).toBe(5);
+    at(els, "s3:cell:0:1:t").y = at(els, "s3:cell:0:1").y + 22;
+    const ticked = fit(els);
+    expect(at(ticked, "s3:cell:0:1:t").y - at(ticked, "s3:cell:0:1").y).toBe((130 - 20) / 2);
+  });
+
   it("takes the room back when the answer is cut, and never resizes the cell being typed in", () => {
     const full = fit(write(drawn(), "s1:slot:0", 480));
     const cut = full.map((e) => (e.id === "s1:slot:0" ? { ...e, height: 220 } : e.id === "s1:slot:0:t" ? { ...e, height: 60 } : e));

@@ -92,9 +92,11 @@ export function fitBoxes(elements: readonly Item[], typing: string | null = null
       need = Math.max(need, had);
       for (const b of boxes) {
         if (b.id === typing || Math.abs(b.height - need) < 0.5) continue;
-        const label = b.customData!.bethel!.k!.startsWith("row:") && words.get(b.id);
+        // a row's name, and the "yes" of a ticked checkbox, stand in the middle and stay there; what was typed starts at the top
+        const t = words.get(b.id);
+        const middle = t && (b.customData!.bethel!.k!.startsWith("row:") || (t.y - b.y > BOX_PAD && Math.abs(t.y + t.height / 2 - b.y - b.height / 2) < 1.5));
         put(b, { height: need });
-        if (label) put(label, { y: b.y + (need - label.height) / 2 });
+        if (middle) put(t, { y: b.y + (need - t.height) / 2 });
       }
     }
     const dy = need - had;
