@@ -76,10 +76,12 @@ export default function BoardCanvas({ lessonId, fileName, exercise, back, panel,
     const wheel = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); };
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "_", "0"].includes(e.key)) e.preventDefault(); };
     const gesture = (e: Event) => e.preventDefault();
+    document.documentElement.setAttribute("data-board", "");
     window.addEventListener("wheel", wheel, { passive: false, capture: true });
     window.addEventListener("keydown", key);
     for (const n of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(n, gesture);
     return () => {
+      document.documentElement.removeAttribute("data-board");
       window.removeEventListener("wheel", wheel, true);
       window.removeEventListener("keydown", key);
       for (const n of ["gesturestart", "gesturechange", "gestureend"]) document.removeEventListener(n, gesture);
