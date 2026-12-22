@@ -70,6 +70,22 @@ export default function BoardCanvas({ lessonId, fileName, exercise, back, panel,
   const seenRef = useRef("");
   const maps = useMemo(() => (spec?.sections || []).filter((s) => s.kind === "map"), [spec]);
 
+  // On the board the browser must never zoom the page: pinch, Ctrl/Cmd-scroll and Cmd/Ctrl +, - and 0 reach the canvas
+  // (Excalidraw) or a map, which zoom themselves. Nothing is stopped from travelling, only the browser's own default.
+  useEffect(() => {
+    const wheel = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); };
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "_", "0"].includes(e.key)) e.preventDefault(); };
+    const gesture = (e: Event) => e.preventDefault();
+    window.addEventListener("wheel", wheel, { passive: false, capture: true });
+    window.addEventListener("keydown", key);
+    for (const n of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(n, gesture);
+    return () => {
+      window.removeEventListener("wheel", wheel, true);
+      window.removeEventListener("keydown", key);
+      for (const n of ["gesturestart", "gesturechange", "gestureend"]) document.removeEventListener(n, gesture);
+    };
+  }, []);
+
   useEffect(() => {
     // Excalidraw fetches its fonts from here: Bethel's own copy (see scripts/copy-excalidraw-fonts.mjs)
     (window as unknown as { EXCALIDRAW_ASSET_PATH: string }).EXCALIDRAW_ASSET_PATH = "/excalidraw/";
