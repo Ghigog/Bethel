@@ -40,6 +40,24 @@ function createWindow() {
     try { fs.writeFileSync(STATE(), JSON.stringify(win.getBounds())); } catch {}
   });
 
+  // Pinch never zooms the page; the board (Excalidraw) and the maps zoom themselves.
+  win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
+  // Cmd/Ctrl +, - and 0 zoom the page everywhere except on a board, where they are left to the canvas.
+  const onBoard = () => { try { return new URL(win.webContents.getURL()).pathname.startsWith("/board/"); } catch { return false; } };
+  const zoomPage = (dir) => {
+    const wc = win.webContents;
+    wc.setZoomLevel(dir === 0 ? 0 : Math.max(-3, Math.min(5, wc.getZoomLevel() + dir)));
+  };
+  win.webContents.on("before-input-event", (e, input) => {
+    if (input.type !== "keyDown" || !(input.meta || input.control) || input.alt) return;
+    const dir = input.key === "=" || input.key === "+" ? 0.5 : input.key === "-" || input.key === "_" ? -0.5 : input.key === "0" ? 0 : null;
+    if (dir === null || onBoard()) return;
+    e.preventDefault();
+    zoomPage(dir);
+  });
+  win.zoomPage = zoomPage;
+  win.onBoard = onBoard;
+
   // Links to other sites open in your browser, not in this window.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (!url.startsWith(ORIGIN)) shell.openExternal(url);
@@ -63,7 +81,10 @@ app.whenReady().then(() => {
   if (process.platform === "darwin") {
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { role: "appMenu" }, { role: "editMenu" },
-      { label: "View", submenu: [{ role: "reload" }, { role: "togglefullscreen" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }] },
+      { label: "View", submenu: [{ role: "reload" }, { role: "togglefullscreen" }, { type: "separator" }, 
+        { label: "Actual Size", click: (_m, w) => { if (w && !w.onBoard()) w.zoomPage(0); } },
+        { label: "Zoom In", click: (_m, w) => { if (w && !w.onBoard()) w.zoomPage(0.5); } },
+        { label: "Zoom Out", click: (_m, w) => { if (w && !w.onBoard()) w.zoomPage(-0.5); } }] },
       { label: "Go", submenu: [
         { label: "Back", accelerator: "Cmd+[", click: (_m, w) => w?.webContents.navigationHistory.goBack() },
         { label: "Forward", accelerator: "Cmd+]", click: (_m, w) => w?.webContents.navigationHistory.goForward() },
