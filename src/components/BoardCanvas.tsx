@@ -11,7 +11,7 @@ import type { MarksFile, Placed } from "@/lib/board/marks";
 import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { MarkLayer, marksBounds, marksForPicture, paintMarks } from "./board/MarkLayer";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
-import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
+import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
 
 type Initial = NonNullable<React.ComponentProps<typeof Excalidraw>["initialData"]>;
 /** What is on the board, as last seen while it was open. */
@@ -342,8 +342,12 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     if (kept.current === null) {
       // the first call is Excalidraw settling the scene it was given (a new board is still empty then, and is saved once furnished)
       kept.current = print();
+      // (after that, so that a board whose long answers ran out of their sections is saved again once mended)
+      if (spec) fitWritten(api);
       return;
     }
+    // the controls follow the section they stand in at once, not when the hand pauses
+    if (spec && fitWritten(api)) setRev((n) => n + 1);
     if (print() === kept.current) return;
     setSaved((s) => (s === "saving" ? s : "unsaved"));
     queue();

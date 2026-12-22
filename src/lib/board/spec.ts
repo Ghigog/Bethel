@@ -241,4 +241,4 @@ export type SectionState = {
   head?: number; // room kept for the controls between the directions and the work (map)
   foot?: number; // room kept for the controls under the work
 };
-export type Tag = { s: string; k?: string; kind?: Kind; state?: SectionState; layer?: number; own?: boolean };
+export type Tag = { s: string; k?: string; kind?: Kind; state?: SectionState; layer?: number; own?: boolean; /** a writing place: the height its section has made room for */ h?: number };

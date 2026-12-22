@@ -1,3 +1,4 @@
+import { CELL_H, HINT_UP, NOTE_H, SLOT_H } from "./layout";
 import type { Tag } from "./spec";
 
 /* Making room inside a section that is already on the board. Its controls (buttons, KPI ticks, the map's tools) are
@@ -33,6 +34,88 @@ export function makeRoom(elements: readonly Item[], sid: string, dy: number, abo
     const f = sec ? byId.get(sec) : undefined;
     // the student's loose notes keep their place beside the sections they were written next to
     if (push && (f ? f.y > frame.y + 5 : h.y >= before)) out.set(e.id, { dy: push, dh: 0 });
+  }
+  return out;
+}
+
+/** Space Excalidraw leaves between a box and the words in it, top and bottom together. */
+const BOX_PAD = 10;
+/** Room under a full box for its hint, which otherwise stands inside at the foot. */
+const HINT_BELOW = 22;
+export type Fit = { x?: number; y?: number; height?: number; h?: number };
+
+/** A long answer makes its box taller. This makes the section hold the taller box: what is under it moves down, the frame
+ *  stretches, the rest of a table's row (or a trial's card) keeps up, and a hint the words have reached moves below the box.
+ *  It goes by the box's height and the height last made room for (the tag's `h`), so it does nothing the second time, takes the
+ *  room back when a box shrinks, and mends boards saved before it existed. `typing`: the box being typed in, whose own height
+ *  is Excalidraw's to set until the student has finished. */
+export function fitBoxes(elements: readonly Item[], typing: string | null = null): Map<string, Fit> {
+  const out = new Map<string, Fit>();
+  const now = new Map(elements.map((e) => [e.id, { ...e }]));
+  const put = (e: Item, to: Fit) => {
+    const { h, ...place } = to;
+    Object.assign(e, place);
+    out.set(e.id, { ...out.get(e.id), ...to });
+  };
+  const words = new Map<string, Item>();
+  // places that stand side by side and so share one height: a table's row, the notes of a row of trial cards
+  const rows = new Map<string, Item[]>();
+  for (const e of now.values()) {
+    if (e.type === "text" && e.containerId) words.set(e.containerId, e);
+    const t = e.customData?.bethel;
+    const m = e.type === "rectangle" && t?.own && e.frameId === t.s && /^(slot|cell|row|note):(\d+)/.exec(t.k || "");
+    if (!m) continue;
+    const key = `${t.s}:${m[1] === "slot" ? t.k : m[1] === "note" ? `note:${Math.round(e.y)}` : `row:${m[2]}`}`;
+    rows.set(key, [...(rows.get(key) || []), e]);
+  }
+  for (const boxes of rows.values()) {
+    const sid = boxes[0].customData!.bethel!.s;
+    const frame = now.get(sid);
+    if (frame?.type !== "frame") continue;
+    const kind = (k = "") => k.split(":")[0];
+    const drawn = (t: Tag) => (kind(t.k) === "note" ? NOTE_H : kind(t.k) === "slot" ? SLOT_H[frame.customData?.bethel?.kind as keyof typeof SLOT_H] : CELL_H);
+    const had = Math.max(...boxes.map((b) => b.customData!.bethel!.h ?? drawn(b.customData!.bethel!) ?? b.height));
+    let need = 0;
+    for (const b of boxes) {
+      const tall = words.get(b.id)?.height ?? 0;
+      if (b.id !== typing && tall + BOX_PAD > b.height + 1) put(b, { height: tall + BOX_PAD });
+      const hint = now.get(`${b.id}:hint`);
+      const below = !!hint && tall + BOX_PAD > b.height - HINT_UP;
+      if (hint) {
+        const y = b.y + b.height + (below ? 4 : -HINT_UP);
+        if (Math.abs(hint.y - y) > 0.5) put(hint, { y });
+      }
+      need = Math.max(need, b.height + (below ? HINT_BELOW : 0));
+    }
+    // cells of one row are one height; a row once made taller stays so
+    if (/^(cell|row)$/.test(kind(boxes[0].customData!.bethel!.k))) {
+      need = Math.max(need, had);
+      for (const b of boxes) {
+        if (b.id === typing || Math.abs(b.height - need) < 0.5) continue;
+        // a row's name, and the "yes" of a ticked checkbox, stand in the middle and stay there; what was typed starts at the top
+        const t = words.get(b.id);
+        const middle = t && (b.customData!.bethel!.k!.startsWith("row:") || (t.y - b.y > BOX_PAD && Math.abs(t.y + t.height / 2 - b.y - b.height / 2) < 1.5));
+        put(b, { height: need });
+        if (middle) put(t, { y: b.y + (need - t.height) / 2 });
+      }
+    }
+    const dy = need - had;
+    if (Math.abs(dy) < 0.5) continue;
+    const top = Math.min(...boxes.map((b) => b.y));
+    const inRow = new Set(boxes.flatMap((b) => [b.id, `${b.id}:hint`, words.get(b.id)?.id || ""]));
+    for (const b of boxes) {
+      put(b, { h: need });
+      const card = now.get(`${sid}:card:${b.customData!.bethel!.k!.split(":")[1]}`);
+      if (kind(b.customData!.bethel!.k) === "note" && card) put(card, { height: card.height + dy });
+    }
+    for (const [id, s] of makeRoom([...now.values()], sid, dy)) {
+      const e = now.get(id)!;
+      put(e, s.dh ? { height: e.height + s.dh } : { y: e.y + s.dy });
+    }
+    for (const e of now.values()) {
+      const home = (e.containerId && now.get(e.containerId)) || e;
+      if (home.frameId === sid && e.type !== "frame" && !inRow.has(e.id) && !inRow.has(home.id) && home.y >= top + had - 1) put(e, { y: e.y + dy });
+    }
   }
   return out;
 }
