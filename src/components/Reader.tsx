@@ -114,6 +114,8 @@ export function Reader(props: {
   function turn(i: number) {
     const to = Math.max(0, Math.min(VIVA, i));
     if (to === shown) return;
+    // leaving a finished examination puts it away, so coming back to the board is never blocked by it
+    if (viva?.status === "done" && props.onBoard) chat.close();
     setPage(to);
     if (to < PAGES) window.localStorage.setItem(pageKey, String(to));
     play("tap");
@@ -280,7 +282,6 @@ export function Reader(props: {
           lesson={{ id: props.lessonId, numeral: props.numeral, number: props.number }}
           onAbandon={startOver}
           board={{ sections: props.sections, show: board!.show }}
-          after={<button className="btn alt" onClick={() => { chat.close(); backToTop(); }}>{viva?.verdict === "Re-examine" ? "Take the board back" : "Close the examination"}</button>}
         />
       )}
 

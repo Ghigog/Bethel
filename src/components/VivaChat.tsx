@@ -354,10 +354,14 @@ function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after }: { viva
       )}
       {capstone && !again && <div className="note warm"><b>The course is complete.</b> The work is finished and defended.</div>}
       {after}
-      <div className="row2">
-        <Link className="btn" href="/">Back to Study</Link>
-        {onBoard ? <Link className="btn alt" href={`/viva/${lesson.id}`}>The notes</Link> : <Link className="btn alt" href={capstone ? capstone.back : `/lesson/${lesson.id}`}>{capstone ? "Course" : "Lesson"}</Link>}
-      </div>
+      {onBoard ? (
+        <Link className="btn even" href="/">Back to Study</Link>
+      ) : (
+        <div className="row2">
+          <Link className="btn even" href="/">Back to Study</Link>
+          <Link className="btn alt even" href={capstone ? capstone.back : `/lesson/${lesson.id}`}>{capstone ? "Course" : "Lesson"}</Link>
+        </div>
+      )}
     </div>
   );
 }
