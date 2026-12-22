@@ -127,7 +127,7 @@ export function Reader(props: {
       await api(`/api/lessons/${props.lessonId}`, "POST", { step });
       play("stamp");
       setStage(step === "read" ? "exercise" : "viva");
-      setAsk(step);
+      if (!props.onBoard) setAsk(step);
       setSaid("");
       if (!props.onBoard) turn(step === "read" ? EXERCISE : VIVA);
       else if (finished) turn(VIVA);
@@ -232,7 +232,7 @@ export function Reader(props: {
         </div>
       </div>
 
-      {ask && !chatting && (
+      {ask && !props.onBoard && !chatting && (
         <div className="ora-close enter">
           <label className="field">
             <span className="ora">{props.closing}</span>
