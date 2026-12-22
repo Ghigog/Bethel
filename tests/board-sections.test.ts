@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { clock, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
+import { clock, durationColumn, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, readBoard, toDo } from "@/lib/board/extract";
 import { makeRoom } from "@/lib/board/room";
@@ -34,6 +34,22 @@ describe("a board plan", () => {
     const a = plan("alchemy-1");
     expect(a.sections.find((s) => s.kind === "table")!.feed).toBe(a.sections.find((s) => s.kind === "trials")!.id);
     expect(normaliseSpec({ sections: [{ kind: "table", title: "t", columns: ["a", "b"], feed: "No such section" }] }).sections[0].feed).toBe("");
+  });
+
+  it("lets a stopwatch fill only a column that holds a duration, never a time of day", () => {
+    // the Stick Record of Gardening I.1, which was given 0:09 as a planned time
+    const record = ["Planned time", "Actual time", "Shadow length (mm)", "Sky (clear, thin cloud, hidden)"];
+    expect(durationColumn(record)).toBe(-1);
+    expect(durationColumn(["Start time", "Clock time", "Time of day", "Second reading"])).toBe(-1);
+    expect(durationColumn(["Colour", "Rank"])).toBe(-1); // no falling back to the first column
+    expect(durationColumn(["Predicted time", "Time"])).toBe(1);
+    expect(durationColumn(["Start time", "Time taken"])).toBe(1);
+    expect(durationColumn(["Jar", "Actual duration"])).toBe(1);
+    expect(durationColumn(["Rank", "Time to finish (min)"])).toBe(1);
+    const fed = (columns: string[], timer = true) => normaliseSpec({ sections: [{ kind: "trials", title: "Log", items: ["Mark 1"], timer }, { kind: "table", title: "Record", columns, feed: "Log" }] }).sections[1].feed;
+    expect(fed(record)).toBe("");
+    expect(fed(["Time taken", "Sky"])).toBe("s1");
+    expect(fed(["Time taken", "Sky"], false)).toBe("");
   });
 });
 

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CaptureUpdateAction, newElementWith } from "@excalidraw/excalidraw";
 import type { BoardSpec, Section } from "@/lib/board/spec";
-import { clock, words } from "@/lib/board/spec";
+import { clock, durationColumn, words } from "@/lib/board/spec";
 import { readBoard } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
 import { FONT_HAND, PAGE_HINT } from "@/lib/board/layout";
@@ -325,11 +325,11 @@ function Watches({ s, api, spec }: { s: Section; api: Api; spec: BoardSpec }) {
   function put(i: number, t: { start?: number; ms?: number } | null) {
     setState(api, s.id, { timers: timers.map((x, j) => (j === i ? t : x)) });
     setText(api, `${s.id}:time:${i}`, t?.ms != null ? `⏱ ${clock(t.ms)}` : t?.start ? `⏱ started ${new Date(t.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "⏱ not started");
-    // a stopped watch writes its time into any table that asked for it
+    // a stopped watch writes its time into any table that asked for it, in the column that holds a duration
     if (t?.ms == null) return;
     for (const table of spec.sections.filter((x) => x.kind === "table" && x.feed === s.id)) {
-      const col = Math.max(0, table.columns.findIndex((c) => /time|durat|separat|minute|second|how long/i.test(c)));
-      setBoxText(api, `${table.id}:cell:${i}:${col}`, clock(t.ms));
+      const col = durationColumn(table.columns);
+      if (col >= 0) setBoxText(api, `${table.id}:cell:${i}:${col}`, clock(t.ms));
     }
   }
   return s.items.map((item, i) => {
