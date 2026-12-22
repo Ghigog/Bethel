@@ -14,6 +14,11 @@ const plan = (name: string) => normaliseSpec(JSON.parse(fs.readFileSync(path.res
 const NAMES = ["alchemy-1", "hierology-2", "civilization-i-2", "civilization-ii-1"];
 
 describe("a board plan", () => {
+  it("lays a page of writing across the whole width of its section", () => {
+    const els = layout(normaliseSpec({ sections: [{ kind: "writing", title: "Essay" }] }));
+    const [frame, page] = ["s1", "s1:page"].map((id) => els.find((e) => e.id === id) as unknown as { x: number; width: number });
+    expect(page.x - frame.x).toBe(frame.x + frame.width - (page.x + page.width));
+  });
   it("keeps what the generator wrote for each kind of Lab, and uses every kind of section between them", () => {
     const seen = new Set(NAMES.flatMap((n) => plan(n).sections.map((s) => s.kind)));
     expect([...seen].sort()).toEqual([...KINDS].sort());

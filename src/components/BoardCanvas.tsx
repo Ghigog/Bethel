@@ -368,7 +368,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     if (maps.length) tagNewMarks(api, maps);
     if (spec) {
       settleTyped(api);
-      if (kept.current !== null) holdPlaces(api);
+      if (kept.current !== null && !held) holdPlaces(api);
     }
     snap.current = { elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() };
     // the controls on the board read it; let it catch up once the hand pauses
@@ -383,8 +383,9 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
       kept.current = print();
       // (after that, so that a board whose long answers ran out of their sections is saved again once mended)
       if (spec) {
-        mendBoard(api, spec);
-        holdPlaces(api);
+        // (never while the Examiner has the board: nothing on it may move then)
+        if (!held) mendBoard(api, spec);
+        if (!held) holdPlaces(api);
         fitWritten(api);
       }
       return;
@@ -394,7 +395,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     if (print() === kept.current) return;
     setSaved((s) => (s === "saving" ? s : "unsaved"));
     queue();
-  }, [api, maps, spec, print, queue]);
+  }, [api, maps, spec, held, print, queue]);
 
   useEffect(() => {
     const flush = () => {
@@ -569,7 +570,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {initial && api && <OnBoard exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
+        {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
       </div>
     </>
