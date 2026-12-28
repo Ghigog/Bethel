@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "fonts": "node scripts/copy-excalidraw-fonts.mjs",
+    "fonts": "node scripts/copy-excalidraw-fonts.mjs && node scripts/copy-voice.mjs",
     "dev": "npm run fonts && next dev -p 3000",
     "build": "npm run fonts && next build",
     "start": "next start -p ${PORT:-3000}",
@@ -21,6 +21,8 @@
     "maplibre-contour": "^0.2.0",
     "maplibre-gl": "^5.24.2",
     "next": "^15.5.29",
+    "onnxruntime-web": "1.31.1",
+    "phonemizer": "1.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rehype-katex": "^7.0.1",

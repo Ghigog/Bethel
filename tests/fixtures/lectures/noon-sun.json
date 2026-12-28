@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "say": [{ "word": "Lima", "as": "leema" }],
+  "slides": ["Where the sun is overhead", "Your own noon sun", "The shadow of a wall", "One measurement"],
+  "values": ["lat=-12", "dec=12", "up=dec-lat", "wall=3", "long=wall*tan(up)"],
+  "lines": [
+    { "text": "The sun is overhead somewhere at every moment.", "slide": 1, "draw": [{ "on": "overhead", "do": "circle 300,380 180" }, { "on": "", "do": "line 120,380 480,380 grey thin" }] },
+    { "text": "At noon on any day there is one latitude where it stands straight up, and that latitude is called the solar declination.", "slide": 1, "draw": [
+      { "on": "one latitude", "do": "sun 300+330*cos(dec),380-330*sin(dec)" },
+      { "on": "straight up", "do": "line 300+285*cos(dec),380-285*sin(dec) 300+180*cos(dec),380-180*sin(dec) gold" },
+      { "on": "solar declination", "do": "write 50,650 \"solar declination = where the sun is overhead\" 34 blue" }] },
+    { "text": "It climbs to 23.44° N at the June solstice and sinks to 23.44° S at the December solstice.", "slide": 1, "draw": [
+      { "on": "climbs", "do": "set dec 23.44 over=1" }, { "on": "23.44° N", "do": "write 670,230 \"June, 23.44° N\" 30" },
+      { "on": "sinks", "do": "set dec -23.44 over=1" }, { "on": "23.44° S", "do": "write 670,550 \"Dec, 23.44° S\" 30" }] },
+    { "text": "Your own noon sun stands as far from straight up as you stand from that latitude.", "slide": 2, "draw": [
+      { "on": "Your", "do": "line 90,600 810,600" }, { "on": "", "do": "line 450,600 450,450 thick" },
+      { "on": "sun", "do": "sun 450-270*sin(up),450-270*cos(up)" },
+      { "on": "straight up", "do": "line 450,440 450,150 grey dash thin" },
+      { "on": "as you stand", "do": "look 1 2" }, { "on": "latitude", "do": "arc 450,450 150 90 90+up green" }] },
+    { "text": "In Lima, at 12° S, the June sun is about 35° from straight up, and it leans to the north.", "slide": 2, "draw": [
+      { "on": "June", "do": "set dec 23.44 over=1.2" }, { "on": "35°", "do": "write 480,320 \"{abs(up)}° from straight up\" 34 green" }, { "on": "north", "do": "write 90,645 \"north\" 30 grey" }] },
+    { "text": "By December the overhead latitude has passed to the south of the city, and the noon sun leans only about 11° the other way.", "slide": 2, "draw": [
+      { "on": "passed", "do": "set dec -23.44 over=2" }, { "on": "south", "do": "write 730,645 \"south\" 30 grey" }] },
+    { "text": "What decides a planting is where the shadow of a wall falls at noon, and how long it is.", "slide": 3, "draw": [
+      { "on": "What", "do": "line 80,560 820,560" }, { "on": "wall", "do": "box 440,290 20,270" },
+      { "on": "falls", "do": "line 450,564 450+90*long,564 grey wide" }] },
+    { "text": "A wall three metres high throws a noon shadow of about two metres to the south in June.", "slide": 3, "draw": [
+      { "on": "three metres", "do": "write 300,420 \"3 m high\" 32" }, { "on": "throws", "do": "set dec 23.44 over=1" },
+      { "on": "two metres", "do": "write 560,520 \"June: about 2 m\" 32" }, { "on": "south", "do": "write 740,630 \"south\" 30 grey" }] },
+    { "text": "In December the same wall throws little more than half a metre, and to the north.", "slide": 3, "draw": [
+      { "on": "December", "do": "set dec -23.44 over=1.4" }, { "on": "half", "do": "write 110,520 \"Dec: about 0.6 m\" 32" }, { "on": "north", "do": "write 90,630 \"north\" 30 grey" }] },
+    { "text": "So a professional measures one shadow and works out the rest.", "slide": 4, "draw": [
+      { "on": "measures", "do": "graph 150+x*3,560-(3*tan(x*0.4))*40 x=0..180 blue" }, { "on": "rest", "do": "arrow 700,250 620,300 560,380 green" }] },
+    { "text": "The measurement takes a minute, and it is right for every bed on the plot.", "slide": 4, "draw": [{ "on": "minute", "do": "write 450,180 \"one minute, every bed\" 38 center" }] }
+  ]
+}

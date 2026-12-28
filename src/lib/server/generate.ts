@@ -12,6 +12,7 @@ import { allEvents, record } from "./events";
 import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
 import { normaliseSpec, SPEC_SCHEMA } from "../board/spec";
 import { writeSpec } from "./board";
+import { lectureSections, planLecture, writeLecture } from "./lecture";
 
 const SYSTEM = (phase: Phase) => systemPrompt(phase);
 
@@ -150,10 +151,10 @@ export async function unlockModule(slug: string, moduleNumber: number, onEvent: 
   if (mod.lessons.length) throw new Error("This module already has lessons.");
   const r = reporter(onEvent);
   if (!mod.planned.length) {
-    r.stage("lessonMap", "Laying out the lessons", 0, 4);
+    r.stage("lessonMap", "Laying out the lessons", 0, 5);
     await outlineModule(course, mod, r);
   }
-  return (await nextLesson(slug, moduleNumber, r, 1, 4))!;
+  return (await nextLesson(slug, moduleNumber, r, 1, 5))!;
 }
 
 /** What PROTOCOLUS is shown for every lesson of a module: the syllabus, the Examiner's record and the house example. */
@@ -244,10 +245,10 @@ async function outlineModule(course: Course, mod: Module, r: Reporter) {
 
 /** Pass 2 for the first lesson of the outline not yet written, then its exercise, then the Lab board. Each is made from
  *  the one before: the lesson leaves its Lab and KPI as notes, the exercise is written from them, and the board is laid
- *  out from the exercise. The lesson appears in the course only when all three are there; until then what is finished
+ *  out from the exercise. Last, the lecture that opens the lesson is planned from its text. The lesson appears in the course only when all three are there; until then what is finished
  *  is kept as a draft, so a try that fails part way does not write it again. Returns its path, or null if the outline has nothing left to write. */
 export async function writeNextLesson(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void = () => {}): Promise<string | null> {
-  return nextLesson(slug, moduleNumber, reporter(onEvent), 0, 3);
+  return nextLesson(slug, moduleNumber, reporter(onEvent), 0, 4);
 }
 
 type Draft = { body?: string; exercise?: string };
@@ -309,6 +310,16 @@ async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step:
   if (!spec) throw new Error(`Claude couldn't lay out the whiteboard for Lesson ${l.number}. Try again.`);
   const path = `${mod.dir}/Lesson ${l.number} - ${l.title}.md`;
   writeSpec(path, spec);
+  // the lecture is a help, not a condition: without one the lesson opens all the same, and the student can ask for it there
+  const sections = lectureSections(body);
+  if (sections.length) {
+    r.stage("lecture", `Preparing the lecture for Lesson ${l.number}`, step + 3, steps);
+    try {
+      writeLecture(path, await planLecture(sections, { onProgress: () => r.tick(1), onModel: r.onModel }));
+    } catch (e) {
+      console.error(`The lecture for ${path} was not made:`, (e as Error).message);
+    }
+  }
   writeFile(path, `${fm}${body}\n\n---\n\n${draft.exercise}\n`);
   removePath(draftPath);
   return path;

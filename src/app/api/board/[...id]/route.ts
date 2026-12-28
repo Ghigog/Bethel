@@ -4,8 +4,10 @@ import { getLesson } from "@/lib/server/vault";
 import { boardPath, emptyBoard, readBoard, readMarks, writeBoard, writePicture } from "@/lib/server/board";
 import { openingSpec } from "@/lib/server/dossier";
 import { fail } from "@/lib/server/http";
+import { getJob } from "@/lib/server/jobs";
+import { readLecture } from "@/lib/server/lecture";
 
-/* GET /api/board/<course>/<module>/<n>             { spec, scene, marks }: the Lab's sections, the saved board and the Examiner's marks on it (each null if none yet)
+/* GET /api/board/<course>/<module>/<n>             { spec, scene, marks, lecture, lecturing }: the Lab's sections, the saved board, the Examiner's marks on it and the teacher's lecture (each null if none yet)
    GET /api/board/<course>/<module>/<n>?marks=1     { marks }: the Examiner's marks alone
    GET /api/board/<course>/<module>/<n>?download=1  the same, as a .excalidraw file to keep
    PUT /api/board/<course>/<module>/<n>             save the whole scene
@@ -26,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const scene = readBoard(lesson);
   if (headers["Content-Disposition"]) return new Response(scene ?? emptyBoard(), { headers });
   // the plan as it opens today: with what the Dossier and the Examiner's record now hold
-  return new Response(`{"spec":${JSON.stringify(openingSpec(lesson.id))},"scene":${scene ?? "null"},"marks":${JSON.stringify(readMarks(lesson))}}`, { headers });
+  return new Response(`{"spec":${JSON.stringify(openingSpec(lesson.id))},"scene":${scene ?? "null"},"marks":${JSON.stringify(readMarks(lesson))},"lecture":${JSON.stringify(readLecture(lesson))},"lecturing":${getJob(`lecture:${lesson.id}`)?.status === "running"}}`, { headers });
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string[] }> }) {

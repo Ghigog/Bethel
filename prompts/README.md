@@ -8,7 +8,8 @@ Each Claude call gets: the original prompt, a short note that the app does the f
 (Process for Experiential Pedagogy), the matching template, the Obsidian Structure Reference Guide, and the small
 output adapter in `adapters/` (how to hand the result back to the app). `adapters/place.md` goes with every call, with the place
 the student gave in Settings: courses must fit their hemisphere, seasons and climate, and assume none when no place is given. `adapters/viva.md` also
-sets how strict the Examiner is, how he marks the student's whiteboard (green, red and blue pen) and how missing work weighs on the verdict. `examples/` holds a finished Civilization
+sets how strict the Examiner is, how he marks the student's whiteboard (green, red and blue pen) and how missing work weighs on the verdict. `adapters/lecture.md` is Bethel's own and stands alone: it plans the lecture a teacher
+gives on the whiteboard, in the lesson's own sentences (what is said is checked against the lesson, word for word). `examples/` holds a finished Civilization
 lesson (with its Exercise I) and Viva Voce: the fixed house standard every new lesson is matched against.
 
 | Original | Runs when |

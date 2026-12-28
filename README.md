@@ -82,6 +82,7 @@ Each step has its own model, set in `src/lib/server/models.ts` and used whicheve
 | Writing a lesson, and then its exercise | Sonnet |
 | Writing a module's last lesson, its Grand Challenge, and its exercise | Opus |
 | Laying out each whiteboard, from the exercise | Sonnet |
+| Planning each lesson's lecture: what the teacher says and draws | Opus |
 | The Viva Voce and the Capstone Defence | Opus |
 
 ## Data
