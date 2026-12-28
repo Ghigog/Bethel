@@ -17,7 +17,7 @@ const SIDE = 330; // a Troubleshooting note's width
 
 type Box = { x: number; y: number; right: number; bottom: number };
 
-export function Notes({ notes, spec, api, rev, marked }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean }) {
+export function Notes({ notes, spec, api, rev, marked, remarked }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean; /** and some of them are about the whole board, beside the Briefing's title */ remarked: boolean }) {
   const [phone] = useState(() => window.innerWidth <= 760);
   void rev; // the frames are read again whenever the board changes
   const frames = spec.sections
@@ -30,7 +30,7 @@ export function Notes({ notes, spec, api, rev, marked }: { notes: BoardNotes; sp
   const top = frames.length ? Math.min(...frames.map((f) => f.y)) : TOP;
   const boardRight = frames.length ? Math.max(...frames.map((f) => f.right)) : LEFT;
   const bottom = frames.length ? Math.max(...frames.map((f) => f.bottom)) : TOP;
-  // as wide as the first row of sections, which is what the board opens on
+  // no wider than the first row of sections
   const firstRow = frames.filter((f) => Math.abs(f.y - top) < 5);
   const wide = phone ? NARROW : firstRow.length ? Math.max(NARROW + 200, Math.max(...firstRow.map((f) => f.right)) - left) : ROW;
 
@@ -47,7 +47,7 @@ export function Notes({ notes, spec, api, rev, marked }: { notes: BoardNotes; sp
   return (
     <>
       {notes.briefing && (
-        <Note kind="briefing" title="Briefing" kicker={notes.title} x={left} y={top - NAME} width={Math.min(wide, BRIEF)} up folded={false} html={notes.briefing} />
+        <Note kind="briefing" title="Briefing" kicker={notes.title} x={left} y={top - NAME} width={Math.min(wide, BRIEF)} up folded={remarked} html={notes.briefing} />
       )}
       {!marked &&
         frames.map((f) => {

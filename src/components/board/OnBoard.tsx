@@ -7,10 +7,11 @@ import { checkAnswer, clock, durationColumn, isCheck, words } from "@/lib/board/
 import { gapNames, readBoard, type SectionWork } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
 import { FONT_HAND } from "@/lib/board/layout";
+import type { Mark } from "@/lib/board/marks";
 import type { BoardNotes } from "../Board";
 import { Notes } from "./Notes";
 import { WritingPage } from "./WritingPage";
-import { addPhoto, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, refitPages, removeLastPin, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, showSection, tagOf } from "./scene";
+import { addPhoto, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, refitPages, removeLastPin, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, tagOf } from "./scene";
 
 export type MapMode = { sid: string; mode: "move" | "pin" } | null;
 export type MapActions = { zoom: (sid: string, dz: number) => void; goTo: (sid: string, lon: number, lat: number, z?: number) => void; layerPictures: (s: Section) => void };
@@ -34,7 +35,7 @@ function hintFor(s: Section): string {
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
  *  work they belong to, and scroll and zoom with it. They are real buttons laid over the drawing, not part of it. */
-export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, mapMode, setMapMode, map, pointed, setPointed }: { paper: string; held: boolean; exercise: string | null; notes: BoardNotes | null; marked: boolean; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions; /** the section whose empty places are outlined */ pointed: string | null; setPointed: (sid: string | null) => void }) {
+export function OnBoard({ paper, held, exercise, notes, marks, spec, api, rev, mapMode, setMapMode, map, pointed, setPointed }: { paper: string; held: boolean; exercise: string | null; notes: BoardNotes | null; /** the Examiner's marks, when they are shown */ marks: Mark[] | null; spec: BoardSpec; api: Api; rev: number; mapMode: MapMode; setMapMode: (m: MapMode) => void; map: MapActions; /** the section whose empty places are outlined */ pointed: string | null; setPointed: (sid: string | null) => void }) {
   const [page, setPage] = useState<Section | null>(null);
   const [now, setNow] = useState(0);
   const [root, setRoot] = useState<Element | null>(null);
@@ -104,14 +105,16 @@ export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, 
   }, [root]);
 
   if (!root) return null;
+  // his remarks on the whole board stand beside the folded title of the note at its top
+  const remarked = !!marks?.some((m) => !m.section);
   const first = byId(api, spec.sections[0]?.id);
   return (
     <>
       {createPortal(
         // anything pressed here changes the board at once: show it at once, not when the board next reports in
         <div ref={sheet} className="on-board" onClickCapture={() => setTimeout(again, 0)} onChangeCapture={() => setTimeout(again, 0)}>
-          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} marked={marked} />}
-          {exercise && (first || !spec.sections.length) && <Exercise html={exercise} x={first?.x ?? 40} y={first?.y ?? 200} phone={phone} api={api} />}
+          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} marked={!!marks} remarked={remarked} />}
+          {exercise && (first || !spec.sections.length) && <Exercise html={exercise} x={first?.x ?? 40} y={first?.y ?? 200} phone={phone} folded={remarked || !spec.sections.length} free={spec.sections.length ? null : api} />}
           {spec.sections.map((s, n) => {
             const f = byId(api, s.id);
             if (!f) return null;
@@ -204,17 +207,14 @@ function Strip({ api, sid, where, x, width, edge, k, children }: { api: Api; sid
 }
 
 /** The exercise as it was written, folded above the first section, which carries it out step by step. It opens upwards, off the work. */
-function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: number; phone: boolean; api: Api }) {
-  const [open, setOpen] = useState(false);
+function Exercise({ html, x, y, phone, folded, free }: { html: string; x: number; y: number; phone: boolean; folded: boolean; /** the board, when it has no slides to bring this into view */ free: Api | null }) {
+  const [open, setOpen] = useState(!folded);
   const el = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(!folded), [folded]);
   function toggle() {
     setOpen(!open);
-    // bring its first line, or once folded the first section again, under the drawing tools
-    requestAnimationFrame(() => {
-      const a = api.getAppState();
-      const top = y - 34 - (el.current?.offsetHeight || 0);
-      api.updateScene({ appState: { scrollY: 112 / a.zoom.value - top } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
-    });
+    // bring its first line under the drawing tools
+    if (free) requestAnimationFrame(() => free.updateScene({ appState: { scrollY: 112 / free.getAppState().zoom.value - (y - 34 - (el.current?.offsetHeight || 0)) } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER }));
   }
   return (
     <div ref={el} className="exercise" style={{ left: x, top: y - 34, width: phone ? 460 : open ? 760 : 460 }}>
@@ -228,7 +228,7 @@ function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: numb
 }
 
 /** The way around a large board, in the bar above it: every section by name, and what each still lacks. */
-export function Sections({ spec, api, rev, point, show }: { show: (sid: string) => void; spec: BoardSpec; api: Api; rev: number; point: (sid: string) => void }) {
+export function Sections({ spec, api, rev, point, show }: { spec: BoardSpec; api: Api; rev: number; point: (sid: string) => void; show: (sid: string) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -974,7 +974,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 @keyframes mark-write { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mark-layer .fresh path, .mark-layer .fresh .mark-words { animation: none; } }
 /* the board one section at a time: everything round the slide is paled, and the way on stands under the board */
-.on-board > .slide-hole { position: absolute; z-index: 2; pointer-events: none; border-radius: 18px; opacity: 0; box-shadow: 0 0 0 30000px rgba(244, 247, 249, 0.93); transition: left 0.52s cubic-bezier(0.65, 0, 0.35, 1), top 0.52s cubic-bezier(0.65, 0, 0.35, 1), width 0.52s cubic-bezier(0.65, 0, 0.35, 1), height 0.52s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.35s; }
+.on-board > .slide-hole { position: absolute; z-index: 2; pointer-events: none; border-radius: 18px; opacity: 0; box-shadow: 0 0 0 30000px rgba(244, 247, 249, 0.93); transition: opacity 0.35s; }
 .on-board > .slide-hole.on { opacity: 1; }
 .slides { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 2px solid var(--line); background: var(--surface); }
 .slides-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }

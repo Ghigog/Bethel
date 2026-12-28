@@ -10,7 +10,7 @@ export type BoardNotes = { title: string; briefing: string; troubles: { title: s
 export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; /** the exercise pinned beside the work, in place of `exercise` */ notes?: BoardNotes | null; back: string; /** a Viva Voce is open: the board is with the Examiner */ held?: boolean };
 export type CanvasProps = Omit<BoardProps, "held"> & { panel: boolean; setPanel: (open: boolean) => void; setTodo: (t: ToDo) => void; hand: React.RefObject<Hand | null>; /** the Examiner's marks, drawn over the board; null for none */ marks: Mark[] | null; setMarks: (m: Mark[] | null) => void; /** with the Examiner: nothing on it can be changed */ held: boolean };
 /** What the canvas can be asked to do from outside it. */
-export type Hand = { leave: () => void; show: (section: string) => void; handIn: () => Promise<void> };
+export type Hand = { leave: () => void; /** bring a slide of the board into view: a section by its id, "briefing", "exercise" or "friction"; null for the whole board */ show: (slide: string | null) => void; handIn: () => Promise<void> };
 
 /** The board as the panel beside it sees it: what is still to do (null until it has opened), and how to hand it in.
  *  Null where a lesson has no board. */
@@ -40,7 +40,7 @@ export function Board({ children, held: heldAtFirst = false, ...props }: BoardPr
   const board = useMemo(
     () => ({
       todo,
-      show: (id: string) => hand.current?.show(id),
+      show: (id: string | null) => hand.current?.show(id),
       handIn: async () => {
         if (!hand.current) throw new Error("The board is still opening. Try again in a moment.");
         await hand.current.handIn();
