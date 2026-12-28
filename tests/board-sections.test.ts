@@ -502,6 +502,26 @@ describe("notes pinned in a section", () => {
     const after = apply(els, fitNotes(els as never, "s1", room.height + 120));
     expect(after.find((e) => e.id === "s1:given:0")!.y).toBeGreaterThanOrEqual(room.y + room.height + 120);
   });
+  it("settle after one growth in a section with nothing under the notes", () => {
+    const spec = normaliseSpec({ sections: [{ kind: "instruction", title: "Read", instructions: "Do it." }] });
+    const els = layout(spec, undefined, undefined, { s1: ["A warning."] }).map((e) => ({ boundElements: null, ...e, frameId: e.type === "frame" ? null : e.id.split(":")[0], height: e.height ?? 16 })) as E[];
+    const room = els.find((e) => e.id === "s1:notes")!;
+    expect(fitNotes(els as never, "s1", room.height).size).toBe(0);
+    const after = apply(els, fitNotes(els as never, "s1", room.height + 50));
+    expect(after.find((e) => e.id === "s1")!.height).toBe(els.find((e) => e.id === "s1")!.height + 50);
+    expect(fitNotes(after as never, "s1", room.height + 50).size).toBe(0);
+  });
+  it("are not moved by what the student drew, and leave it where it was", () => {
+    const els = make();
+    const room = els.find((e) => e.id === "s1:notes")!;
+    const mark = { id: "pencil", type: "freedraw", x: room.x - 100, y: room.y + room.height - 20, width: 30, height: 10, frameId: "s1" };
+    expect(fitNotes([...els, mark] as never, "s1", room.height).size).toBe(0);
+    const after = apply([...els, mark], fitNotes([...els, mark] as never, "s1", room.height + 100));
+    expect(after.find((e) => e.id === "pencil")!.y).toBe(mark.y); // it lies above the work, beside the notes: it stays
+    const area = els.find((e) => e.id === "s1:area")!;
+    const low = { ...mark, id: "low", y: area.y + 30 };
+    expect(apply([...els, low], fitNotes([...els, low] as never, "s1", room.height + 100)).find((e) => e.id === "low")!.y).toBeGreaterThan(low.y); // on the map: goes with it
+  });
   it("leave a section alone when they fit", () => {
     expect(fitNotes(make() as never, "s1", 10).size).toBe(0);
   });

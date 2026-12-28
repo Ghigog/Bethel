@@ -17,16 +17,29 @@ const SIDE = 330; // a Troubleshooting note's width
 
 type Box = { x: number; y: number; right: number; bottom: number };
 
-export function Notes({ notes, spec, api, rev, marked, remarked }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean; /** and some of them are about the whole board, beside the Briefing's title */ remarked: boolean }) {
+export function Notes({ notes, spec, api, rev, marked, remarked, held }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean; /** and some of them are about the whole board, beside the Briefing's title */ remarked: boolean; /** the Examiner has the board: nothing on it may move */ held: boolean }) {
   const [phone] = useState(() => window.innerWidth <= 760);
   const [again, setAgain] = useState(0);
   const columns = useRef(new Map<string, HTMLDivElement>());
   // the notes stand as tall as their words need, which only the page can tell: the section makes room for exactly that, so
   // the notes never cover the Dossier box or the work under them (also on boards laid out before)
-  useLayoutEffect(() => {
+  const settle = () => {
+    if (held) return;
     let moved = false;
     for (const [sid, el] of columns.current) if (el.isConnected && fitNoteRoom(api, sid, el.offsetHeight)) moved = true;
     if (moved) setAgain((n) => n + 1);
+  };
+  useLayoutEffect(settle);
+  // the words may take other room once the fonts are in, or when a note is opened or folded
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready.then(() => live && settle());
+    const watch = new ResizeObserver(() => settle());
+    for (const el of columns.current.values()) watch.observe(el);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
   });
   void again;
   void rev; // the frames are read again whenever the board changes

@@ -399,7 +399,11 @@ export function fitNoteRoom(api: Api, sid: string, height: number): boolean {
   if (!fits.size) return false;
   const elements = all(api).map((e) => {
     const f = fits.get(e.id);
-    return f ? newElementWith(e, f) : e;
+    if (!f) return e;
+    // a piece of a figure remembers where it was laid; it moves with its section, so it must not read as moved by the student
+    const t = tagOf(e) as (Tag & { home?: number[] }) | undefined;
+    const home = f.y !== undefined && t?.home && e.y !== undefined ? { customData: { ...e.customData, bethel: { ...t, home: [t.home[0], Math.round(t.home[1] + (f.y - e.y))] } } } : {};
+    return newElementWith(e, { ...f, ...home });
   });
   api.updateScene({ elements, captureUpdate: CaptureUpdateAction.NEVER });
   return true;

@@ -129,28 +129,29 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
   if (!room || height <= 0) return out;
   const byId = new Map(elements.map((e) => [e.id, e]));
   const home = (e: Item) => (e.containerId && byId.get(e.containerId)) || e;
-  // the first thing under the directions and the notes: the Dossier boxes, then the work
   const tagOf = (e: Item) => home(e).customData?.bethel;
+  const frame = byId.get(sid);
   // a Dossier box that ends where the notes begin stands beside them, and stays
   const beside = (e: Item) => /^given:/.test(tagOf(e)?.k || "") && home(e).x + home(e).width <= room.x + 1;
-  const under = elements
-    .filter((e) => e.type !== "frame" && e.id !== room.id && !beside(e) && home(e).frameId === sid && !(home(e).customData?.bethel?.own && /^do$/.test(home(e).customData?.bethel?.k || "")))
-    .filter((e) => home(e).y + 1 >= room.y + room.height * 0.5)
-    .map((e) => home(e).y);
-  const dy = under.length ? room.y + height + 12 - Math.min(...under) : room.y + height - room.height;
+  const inside = (e: Item) => e.type !== "frame" && e.id !== room.id && home(e).frameId === sid;
+  // only what Bethel laid out counts as "the work underneath": the student's own marks and cards never set the room
+  const furniture = (e: Item) => !!tagOf(e)?.own && !/^(do|notes)$/.test(tagOf(e)?.k || "") && !beside(e);
+  // the map's tools stand in a strip above the work, which is also kept clear of the notes
+  const strip = (e: Item) => (/^given:/.test(tagOf(e)?.k || "") ? 0 : (frame?.customData?.bethel as { state?: { head?: number } } | undefined)?.state?.head !== undefined ? ((frame!.customData!.bethel as { state: { head: number } }).state.head + 12) : 0);
+  const marks = elements.filter((e) => inside(e) && furniture(e) && home(e).y + 1 >= room.y + room.height * 0.5);
+  const first = marks.length ? Math.min(...marks.map((e) => home(e).y)) : null;
+  const need = marks.length ? Math.max(...marks.map((e) => room.y + height + 12 + strip(e) - home(e).y)) : 0;
+  const dy = first === null ? Math.max(0, height - room.height) : need; // nothing under the notes: the section just holds them
   const grew = height > room.height + 0.5;
   if (dy <= 0.5 && !grew) return out;
   if (grew) out.set(room.id, { height });
-  if (dy > 0.5) for (const [id, s] of makeRoom(elements, sid, dy, true)) {
-    if (id === room.id) continue; // the room stays where it is: it only grows
-    const e = byId.get(id)!;
-    out.set(id, s.dh ? { height: e.height + s.dh } : { y: e.y + s.dy });
-  }
-  // the Dossier boxes stand under the notes too, and move with the rest
-  if (dy > 0.5)
-    for (const e of elements) {
-      const t = home(e).customData?.bethel;
-      if (e.type !== "frame" && home(e).frameId === sid && t?.own && /^given:/.test(t.k || "") && !out.has(e.id) && !beside(e)) out.set(e.id, { y: e.y + dy });
+  if (dy > 0.5) {
+    // the section stretches and the rows below move down; inside it, what stands at or below the first piece of furniture moves
+    for (const [id, sh] of makeRoom(elements, sid, dy, false)) {
+      const e = byId.get(id)!;
+      out.set(id, sh.dh ? { height: e.height + sh.dh } : { y: e.y + sh.dy });
     }
+    for (const e of elements) if (first !== null && inside(e) && !beside(e) && home(e).y + 1 >= first - 1 && !out.has(e.id)) out.set(e.id, { y: e.y + dy });
+  }
   return out;
 }
