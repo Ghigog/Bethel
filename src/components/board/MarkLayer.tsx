@@ -151,7 +151,7 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
       {placed.map((p) => {
         const t = p.text;
         return (
-          <g key={keyOf(p)} className={turns.current.has(keyOf(p)) ? "fresh" : undefined} color={PEN_COLOURS[p.mark.pen]} style={{ "--turn": turns.current.get(keyOf(p)) ?? 0 } as React.CSSProperties} data-mark={p.index} data-how={p.how}>
+          <g key={keyOf(p)} className={turns.current.has(keyOf(p)) ? "fresh" : undefined} color={PEN_COLOURS[p.mark.pen]} style={{ "--turn": turns.current.get(keyOf(p)) ?? 0 } as React.CSSProperties} data-mark={p.index} data-section={p.mark.section} data-how={p.how}>
             {/* every halo before any ink, so one stroke's halo does not cut the stroke it crosses */}
             {strokesOf(p).map((s, i) => !s.bare && <path key={`h${i}`} className="mark-halo" d={s.d} strokeWidth={s.width + 4} pathLength={1} />)}
             {strokesOf(p).map((s, i) => <path key={i} d={s.d} strokeWidth={s.width} pathLength={1} />)}

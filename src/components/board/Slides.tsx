@@ -1,0 +1,217 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CaptureUpdateAction } from "@excalidraw/excalidraw";
+import type { BoardSpec } from "@/lib/board/spec";
+import type { Mark } from "@/lib/board/marks";
+import { readBoard } from "@/lib/board/extract";
+import { between, type Box, boxBetween, union, type View, viewOf } from "@/lib/board/slides";
+import { type Api, byId, live } from "./scene";
+
+/** What is being looked at: a slide by its id (a section's, or one of the notes below), or null for the whole board.
+ *  A new object each time it is asked for, so asking for the slide already open brings it back into view. */
+export type Slide = { id: string | null };
+/** The notes that have a slide of their own: the exercise's Briefing (or, on older boards, its full text) and its last questions. */
+export type NoteSlide = "briefing" | "exercise" | "friction";
+type Dot = { id: string; name: string; state: "note" | "empty" | "half" | "done" | "wrong" };
+
+const GLIDE_MS = 520;
+const NAME = 28; // room for a section's name above its frame
+const EDGE = 12;
+const NOTES: Record<NoteSlide, { name: string; at: string; /** it hangs upwards from its top line */ up: boolean }> = {
+  briefing: { name: "Briefing", at: ".board-note.briefing", up: true },
+  exercise: { name: "The exercise", at: ".exercise", up: true },
+  friction: { name: "Socratic Friction", at: ".board-note.friction", up: false },
+};
+const noteOf = (id: string) => (id in NOTES ? NOTES[id as NoteSlide] : null);
+const find = (at: string) => document.querySelector<HTMLElement>(`.board-canvas .on-board ${at}`);
+
+/** The part of the board a slide shows: a section with its name, or a note, and the Examiner's marks there.
+ *  `first`: this slide also has his remarks on the board as a whole, which stand at the top of it. */
+function boxOf(api: Api, id: string, first: boolean): Box | null {
+  let box: Box;
+  const note = noteOf(id);
+  if (note) {
+    const el = find(note.at);
+    if (!el) return null;
+    box = { x: el.offsetLeft, y: el.offsetTop - (note.up ? el.offsetHeight : 0), width: el.offsetWidth, height: el.offsetHeight };
+  } else {
+    const f = byId(api, id);
+    if (!f) return null;
+    box = { x: f.x, y: f.y - NAME, width: f.width, height: f.height + NAME };
+  }
+  document.querySelectorAll<SVGGElement>(".mark-layer [data-section]").forEach((g) => {
+    if (g.dataset.section === id || (first && !g.dataset.section)) box = union(box, g.getBBox());
+  });
+  return box;
+}
+
+/** The bar under the board that goes from one section to the next, and the paling of everything round the one shown. */
+export function Slides({ api, spec, rev, held, marks, before, after, slide, go }: { api: Api; spec: BoardSpec; rev: number; held: boolean; /** the Examiner's marks, when they are shown: the dots then say what he found */ marks: Mark[] | null; before: NoteSlide | null; after: NoteSlide | null; slide: Slide; go: (id: string | null) => void }) {
+  const dots: Dot[] = useMemo(() => {
+    const work = readBoard(spec, { elements: live(api) });
+    const found = (id: string) => {
+      const pens = (marks || []).filter((m) => m.section === id).map((m) => m.pen);
+      return pens.includes("red") ? ("wrong" as const) : pens.includes("green") ? ("done" as const) : null;
+    };
+    const done = (n: number) => (spec.sections[n].kind === "instruction" ? ("note" as const) : !work[n].missing.length ? ("done" as const) : work[n].empty ? ("empty" as const) : ("half" as const));
+    return [
+      ...(before ? [{ id: before, name: NOTES[before].name, state: "note" as const }] : []),
+      ...spec.sections.map((s, n) => ({ id: s.id, name: `${n + 1} · ${s.title}`, state: found(s.id) ?? done(n) })),
+      ...(after ? [{ id: after, name: NOTES[after].name, state: "note" as const }] : []),
+    ];
+    // read again whenever the board changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, spec, before, after, marks, rev]);
+  const ids = dots.map((d) => d.id).join();
+  // (a slide remembered from before may be gone from the board)
+  const at = slide.id === null ? null : dots.some((d) => d.id === slide.id) ? slide.id : dots[0].id;
+  const [sheet, setSheet] = useState<Element | null>(null);
+  const [more, setMore] = useState(false); // the slide goes on below the window
+  const hole = useRef<HTMLDivElement>(null);
+  const shown = useRef<Box | null>(null); // where the clear part is now
+  const raf = useRef(0);
+  const gliding = useRef(false);
+  const last = useRef(at ?? dots[0].id); // where "Back to slides" returns to
+  if (at) last.current = at;
+
+  const box = useCallback(() => {
+    const all = ids.split(",");
+    if (at) return boxOf(api, at, at === all[0]);
+    return all.map((id, n) => boxOf(api, id, n === 0)).reduce((a, b) => (a && b ? union(a, b) : a || b), null);
+  }, [api, at, ids]);
+
+  const clear = useCallback((b: Box) => {
+    shown.current = b;
+    if (hole.current) Object.assign(hole.current.style, { left: `${b.x - EDGE}px`, top: `${b.y - EDGE}px`, width: `${b.width + 2 * EDGE}px`, height: `${b.height + 2 * EDGE}px` });
+  }, []);
+
+  /** After the board has moved or changed under a slide: the whole of it stays clear, and says if there is more of it below. */
+  const settle = useCallback(() => {
+    if (gliding.current) return;
+    const b = box();
+    if (!b) return;
+    clear(b);
+    const a = api.getAppState();
+    setMore(!!at && (b.y + b.height + a.scrollY) * a.zoom.value > a.height - 8);
+  }, [api, at, box, clear]);
+
+  const look = useCallback(
+    (glide: boolean) => {
+      const b = box();
+      if (!b) return;
+      const a = api.getAppState();
+      const phone = a.width < 700;
+      // the drawing tools lie along the top, except with the Examiner
+      const pane = { width: a.width, height: a.height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: phone ? 90 : 62 };
+      const to = viewOf(b, pane, !at);
+      const put = (v: View, more = {}) => api.updateScene({ appState: { ...more, zoom: { value: v.zoom }, scrollX: v.scrollX, scrollY: v.scrollY } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
+      cancelAnimationFrame(raf.current);
+      if (!glide || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gliding.current = false;
+        put(to);
+        return settle();
+      }
+      const from = { zoom: a.zoom.value, scrollX: a.scrollX, scrollY: a.scrollY };
+      const was = shown.current || b;
+      const start = performance.now();
+      gliding.current = true;
+      setMore(false);
+      // nothing stays picked: the panel of colours that comes with it would lie over the slide
+      put(from, { selectedElementIds: {}, selectedGroupIds: {} });
+      const step = (now: number) => {
+        const t = Math.min(1, Math.max(0, now - start) / GLIDE_MS);
+        put(between(from, to, t, pane));
+        clear(boxBetween(was, b, t));
+        if (t < 1) return void (raf.current = requestAnimationFrame(step));
+        gliding.current = false;
+        settle();
+      };
+      raf.current = requestAnimationFrame(step);
+    },
+    [api, at, held, box, clear, settle],
+  );
+  const now = useRef({ look, settle });
+  now.current = { look, settle };
+
+  // the first look waits for the board to be laid out and its notes to be on it; after that every move glides
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return now.current.look(true);
+    let gone = false;
+    void (async () => {
+      const ready = () => find("") !== null && byId(api, spec.sections[0].id) && (!before || find(NOTES[before].at));
+      for (let i = 0; i < 200 && !gone && !ready(); i++) await new Promise((r) => setTimeout(r, 50));
+      await document.fonts.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (gone) return;
+      opened.current = true;
+      setSheet(document.querySelector(".board-canvas .on-board"));
+      now.current.look(false);
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [api, slide, held, spec, before]);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => now.current.settle(), [sheet, rev]);
+
+  // the window changed size (the lesson was folded away), or the note being read did (its letters came in, it was folded):
+  // look again. Not while something is being written: a phone's keyboard must not move the board from under it.
+  useEffect(() => {
+    if (!sheet) return;
+    const sizes = new Map<Element, string>();
+    const watch = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect: r } of entries) {
+        const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
+        // (it reports once on being set to watch, when nothing has changed)
+        if (sizes.has(target) && sizes.get(target) !== size) changed = true;
+        sizes.set(target, size);
+      }
+      if (changed) requestAnimationFrame(() => !api.getAppState().editingTextElement && now.current.look(false));
+    });
+    const canvas = document.querySelector(".board-canvas");
+    if (canvas) watch.observe(canvas);
+    const note = at && noteOf(at);
+    const el = note && find(note.at);
+    if (el) watch.observe(el);
+    return () => watch.disconnect();
+  }, [api, sheet, at]);
+
+  // the Examiner's marks are put on the board one by one, some of them outside the section they are about
+  useEffect(() => {
+    if (!sheet) return;
+    const watch = new MutationObserver(() => now.current.settle());
+    watch.observe(sheet, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [sheet]);
+  useEffect(() => api.onScrollChange(() => now.current.settle()), [api]);
+
+  const n = dots.findIndex((d) => d.id === last.current);
+  const down = () => {
+    const a = api.getAppState();
+    api.updateScene({ appState: { scrollY: a.scrollY - (a.height * 0.6) / a.zoom.value } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
+  };
+  return (
+    <>
+      {sheet && createPortal(<div ref={hole} className={`slide-hole${at ? " on" : ""}`} />, sheet)}
+      <nav className="slides" aria-label="Sections of the board">
+        {at && more && <button className="slides-more" onClick={down}>More below ↓</button>}
+        <button className="btn small alt" onClick={() => go(at ? null : last.current)}>{at ? "Whole board" : "Back to slides"}</button>
+        <div className="slides-mid">
+          <span className="slides-name" aria-live="polite">{at ? dots[n].name : "The whole board"}</span>
+          <span className="slides-dots">
+            {dots.map((d) => (
+              <button key={d.id} className={`slides-dot ${d.state}`} onClick={() => go(d.id)} aria-current={d.id === at ? "step" : undefined} aria-label={`${d.name}${SAID[d.state]}`} title={d.name} />
+            ))}
+          </span>
+        </div>
+        <button className="btn small alt" disabled={!at || n <= 0} onClick={() => go(dots[n - 1].id)}>‹ Back</button>
+        <button className="btn small" disabled={!at || n >= dots.length - 1} onClick={() => go(dots[n + 1].id)}>Next ›</button>
+      </nav>
+    </>
+  );
+}
+
+const SAID: Record<Dot["state"], string> = { note: "", empty: ", not started", half: ", started", done: ", complete", wrong: ", marked in red" };

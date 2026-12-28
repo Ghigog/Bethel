@@ -12,11 +12,12 @@ import { type Api, byId } from "./scene";
 const LEFT = 40; // where layout() starts the first section, for the moment before the board is drawn
 const TOP = 60;
 const NAME = 44; // room for a section's name above its frame
+const BRIEF = 980; // the Briefing fills a slide of its own at a size that can be read
 const SIDE = 330; // a Troubleshooting note's width
 
 type Box = { x: number; y: number; right: number; bottom: number };
 
-export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; folded: boolean }) {
+export function Notes({ notes, spec, api, rev, marked, remarked }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean; /** and some of them are about the whole board, beside the Briefing's title */ remarked: boolean }) {
   const [phone] = useState(() => window.innerWidth <= 760);
   void rev; // the frames are read again whenever the board changes
   const frames = spec.sections
@@ -29,7 +30,7 @@ export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; sp
   const top = frames.length ? Math.min(...frames.map((f) => f.y)) : TOP;
   const boardRight = frames.length ? Math.max(...frames.map((f) => f.right)) : LEFT;
   const bottom = frames.length ? Math.max(...frames.map((f) => f.bottom)) : TOP;
-  // as wide as the first row of sections, which is what the board opens on
+  // no wider than the first row of sections
   const firstRow = frames.filter((f) => Math.abs(f.y - top) < 5);
   const wide = phone ? NARROW : firstRow.length ? Math.max(NARROW + 200, Math.max(...firstRow.map((f) => f.right)) - left) : ROW;
 
@@ -46,9 +47,9 @@ export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; sp
   return (
     <>
       {notes.briefing && (
-        <Note kind="briefing" title="Briefing" kicker={notes.title} x={left} y={top - NAME} width={wide} up folded={folded} html={notes.briefing} />
+        <Note kind="briefing" title="Briefing" kicker={notes.title} x={left} y={top - NAME} width={Math.min(wide, BRIEF)} up folded={remarked} html={notes.briefing} />
       )}
-      {!folded &&
+      {!marked &&
         frames.map((f) => {
           const mine = notes.troubles.filter((t) => t.section === f.id);
           // in the room the board kept for them in the section; a board laid out before had none: then to the right of its row
@@ -59,7 +60,7 @@ export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; sp
             </div>
           ) : null;
         })}
-      {!folded &&
+      {!marked &&
         rows.map((r) => {
           const mine = notes.troubles.filter((t) => r.ids.includes(t.section) && !byId(api, `${t.section}:notes`)).sort((a, b) => r.ids.indexOf(a.section) - r.ids.indexOf(b.section));
           if (!mine.length) return null;
@@ -73,7 +74,7 @@ export function Notes({ notes, spec, api, rev, folded }: { notes: BoardNotes; sp
             </div>
           );
         })}
-      {!folded && notes.friction && frames.length > 0 && (
+      {notes.friction && frames.length > 0 && (
         <Note kind="friction" title="Socratic Friction" kicker="Turn these over as you work, and after" x={left} y={bottom + 56} width={Math.min(wide, 1040)} html={notes.friction} folded={false} />
       )}
     </>

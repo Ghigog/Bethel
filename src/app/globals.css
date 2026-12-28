@@ -973,6 +973,22 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 @keyframes mark-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
 @keyframes mark-write { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mark-layer .fresh path, .mark-layer .fresh .mark-words { animation: none; } }
+/* the board one section at a time: everything round the slide is paled, and the way on stands under the board */
+.on-board > .slide-hole { position: absolute; z-index: 2; pointer-events: none; border-radius: 18px; opacity: 0; box-shadow: 0 0 0 30000px rgba(244, 247, 249, 0.93); transition: opacity 0.35s; }
+.on-board > .slide-hole.on { opacity: 1; }
+.slides { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 2px solid var(--line); background: var(--surface); }
+.slides-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.slides-name { max-width: 100%; font-weight: 800; font-size: 14.5px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slides-dots { display: flex; }
+.slides-dot { width: 22px; height: 16px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.slides-dot::before { content: ""; width: 9px; height: 9px; border-radius: 9px; border: 2px solid #b4bec5; box-sizing: border-box; transition: width 0.25s; }
+.slides-dot.note::before { background: #ccd4d9; border-color: #ccd4d9; }
+.slides-dot.half::before { border-color: #e0a526; background: linear-gradient(90deg, #e0a526 50%, transparent 50%); }
+.slides-dot.done::before { border-color: #3c9a63; background: #3c9a63; }
+.slides-dot.wrong::before { border-color: #cf2a2a; background: #cf2a2a; }
+.slides-dot[aria-current]::before { width: 20px; outline: 2px solid var(--blue); outline-offset: 2px; }
+.slides-more { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--blue); font: inherit; font-size: 13.5px; font-weight: 800; padding: 6px 14px; box-shadow: var(--shadow); cursor: pointer; }
+@media (max-width: 760px) { .slides { flex-wrap: wrap; justify-content: space-between; } .slides-mid { flex: 1 0 100%; order: -1; } .slides .btn { margin: 0; } }
 .strip { pointer-events: none; transform-origin: 0 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tools .find { display: flex; gap: 6px; align-items: center; }

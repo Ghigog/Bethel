@@ -11,8 +11,9 @@ import { mend } from "@/lib/board/mend";
 import type { MarksFile, Placed } from "@/lib/board/marks";
 import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { MarkLayer, marksBounds, marksForPicture, paintMarks } from "./board/MarkLayer";
+import { type Slide, Slides } from "./board/Slides";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
-import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, holdPlaces, letWrite, measure, retext, settleTyped, showSection, showView, tagNewMarks, tagOf } from "./board/scene";
+import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, holdPlaces, letWrite, measure, retext, settleTyped, showView, tagNewMarks, tagOf } from "./board/scene";
 
 type Initial = NonNullable<React.ComponentProps<typeof Excalidraw>["initialData"]>;
 /** What is on the board, as last seen while it was open. */
@@ -101,6 +102,17 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
   const [rev, setRev] = useState(0);
   const [mapMode, setMapMode] = useState<MapMode>(null);
   const [pointed, setPointed] = useState<string | null>(null);
+  // the board is looked at a section at a time: from the Briefing the first time, and after that from where the student left off
+  const before = notes?.briefing ? "briefing" : !notes && exercise ? "exercise" : null;
+  const slideKey = `bethel:slide:${lessonId}`;
+  const [slide, setSlide] = useState<Slide>(() => ({ id: window.localStorage.getItem(slideKey) || before || "s1" }));
+  const go = useCallback(
+    (id: string | null) => {
+      setSlide({ id });
+      if (id) window.localStorage.setItem(slideKey, id);
+    },
+    [slideKey],
+  );
   const host = useRef<HTMLDivElement>(null);
   // what the server holds, as a fingerprint of the scene; a change that leaves it alone is not saved again
   const kept = useRef<string | null>(null);
@@ -165,10 +177,14 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
 
   // the Examiner's marks can be put aside to see the work alone; the choice is kept
   const [marksOn, setMarksOn] = useState(true);
+  const wasHeld = useRef(held);
   // marks hidden earlier are shown again while the board is with the Examiner: he is writing on it now
   useEffect(() => {
+    // the whole board comes into view as it is handed over, so the marks are seen arriving on it
+    if (held && !wasHeld.current) go(null);
+    wasHeld.current = held;
     if (held) setMarksOn(true);
-  }, [held]);
+  }, [held, go]);
   useEffect(() => setMarksOn(window.localStorage.getItem(MARKS_KEY) !== "hidden"), []);
   function showMarks(on: boolean) {
     setMarksOn(on);
@@ -215,14 +231,6 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
       api.updateScene({ elements: furnish(spec, notes ?? null), captureUpdate: CaptureUpdateAction.NEVER });
       // what the student carries in from earlier Labs is already on the map
       for (const s of spec.sections) for (const p of s.startPins) addPin(api, s, p.lon, p.lat, p.name);
-      // open on the first section, at a size that can be read
-      if (spec.sections[0]) {
-        showSection(api, spec.sections[0].id, true);
-        // again once the Briefing pinned above it is on the page and has taken the measure of the sections
-        for (let i = 0; i < 40 && !gone && !document.querySelector(".on-board .board-note.briefing"); i++) await new Promise((r) => setTimeout(r, 50));
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        if (!gone) showSection(api, spec.sections[0].id, true);
-      }
     })();
     return () => {
       gone = true;
@@ -450,11 +458,11 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
   }, [api, save, print, spec, keepPicture, sendable, url]);
 
   useEffect(() => {
-    hand.current = { leave: () => void keepPicture(true), show: (id) => { if (api && id) { showSection(api, id); setPointed(id); } }, handIn };
+    hand.current = { leave: () => void keepPicture(true), show: (id) => { go(id); if (id) setPointed(id); }, handIn };
     return () => {
       hand.current = null;
     };
-  }, [hand, api, keepPicture, handIn]);
+  }, [hand, go, keepPicture, handIn]);
 
   function download(b: Blob, name: string) {
     const a = document.createElement("a");
@@ -547,7 +555,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
           )}
         </div>
         {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
-        {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} />}
+        {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={go} />}
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
@@ -570,9 +578,10 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
             <div className="board-wait">Laying out the board…</div>
           )}
         </div>
-        {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marked={marksOn && !!marks?.length} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
+        {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marks={marksOn && marks?.length ? marks : null} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
       </div>
+      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={go} />}
     </>
   );
 }
