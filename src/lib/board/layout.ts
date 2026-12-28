@@ -255,6 +255,7 @@ export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = R
     const mine: Sk[] = [];
     const c: Ctx = { s, x: fx + PAD, y: fy + PAD, w: width - 2 * PAD, out: mine, measure };
     const notes = pinned[s.id] || [];
+    let besideGiven = false;
     const beside = notes.length > 0 && width >= WIDE;
     // each block of a note (a paragraph, a list item) has a little space around it, besides its words
     const room = (w: number) => notes.reduce((h, t) => h + measure(t, 14, w - 32) * 1.1 + NOTE_EXTRA + t.split("\n").length * 8, 0) + NOTE_GAP * (notes.length - 1);
@@ -263,7 +264,13 @@ export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = R
       const nh = room(nw);
       const dh = s.instructions ? words({ ...c, w: c.w - nw - 16 }, "do", s.instructions, { bg: "#fff6dc", w: c.w - nw - 16 }) : 0;
       mine.push(noteRoom(s, c.x + c.w - nw, c.y, nw, nh));
-      c.y += Math.max(dh, nh) + 12;
+      // the Dossier boxes stand under the directions and end where the notes begin, so the notes never lie over them
+      let left = dh ? dh + 12 : 0;
+      s.given.forEach((g, i) => {
+        left += words({ ...c, y: c.y + left, w: c.w - nw - 16 }, `given:${i}`, `${g.from}\n${g.text}`, { bg: "#e7f1f8", stroke: "#7fb0d0" }) + 12;
+      });
+      c.y += Math.max(left, nh + 12);
+      besideGiven = true;
     } else {
       if (s.instructions) c.y += words(c, "do", s.instructions, { bg: "#fff6dc" }) + 12;
       if (notes.length) {
@@ -272,7 +279,7 @@ export function layout(spec: BoardSpec, measure: Measure = roughMeasure, row = R
         c.y += nh + 12;
       }
     }
-    s.given.forEach((g, i) => {
+    if (!besideGiven) s.given.forEach((g, i) => {
       c.y += words(c, `given:${i}`, `${g.from}\n${g.text}`, { bg: "#e7f1f8", stroke: "#7fb0d0" }) + 12;
     });
     body(c);

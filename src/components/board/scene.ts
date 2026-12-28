@@ -8,7 +8,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Section, SectionState, Tag } from "@/lib/board/spec";
 import { between, project, type Box, type View } from "@/lib/board/geo";
 import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, PAGE_INK, PAGE_MIN, PAGE_PAD, PAGE_PAPER, PAGE_SIZE, TIP } from "@/lib/board/layout";
-import { fitBoxes, makeRoom } from "@/lib/board/room";
+import { fitBoxes, fitNotes, makeRoom } from "@/lib/board/room";
 
 export type Api = ExcalidrawImperativeAPI;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -390,4 +390,21 @@ export function setLayerHidden(api: Api, sid: string, layer: number, hide: boole
   else hidden.delete(layer);
   edit(api, (e) => (e.frameId === sid && tagOf(e)?.layer === layer && !tagOf(e)?.own ? newElementWith(e, { opacity: hide ? 0 : 100, locked: hide }) : undefined), [], false);
   setState(api, sid, { hidden: [...hidden] }, false);
+}
+
+/** A section's pinned notes stand taller than the room kept for them: make the room, and the section, hold them. True if anything moved. */
+export function fitNoteRoom(api: Api, sid: string, height: number): boolean {
+  if (midGesture(api)) return false;
+  const fits = fitNotes(live(api), sid, height);
+  if (!fits.size) return false;
+  const elements = all(api).map((e) => {
+    const f = fits.get(e.id);
+    if (!f) return e;
+    // a piece of a figure remembers where it was laid; it moves with its section, so it must not read as moved by the student
+    const t = tagOf(e) as (Tag & { home?: number[] }) | undefined;
+    const home = f.y !== undefined && t?.home && e.y !== undefined ? { customData: { ...e.customData, bethel: { ...t, home: [t.home[0], Math.round(t.home[1] + (f.y - e.y))] } } } : {};
+    return newElementWith(e, { ...f, ...home });
+  });
+  api.updateScene({ elements, captureUpdate: CaptureUpdateAction.NEVER });
+  return true;
 }

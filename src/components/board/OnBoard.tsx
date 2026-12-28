@@ -113,7 +113,7 @@ export function OnBoard({ paper, held, exercise, notes, marks, spec, api, rev, m
       {createPortal(
         // anything pressed here changes the board at once: show it at once, not when the board next reports in
         <div ref={sheet} className="on-board" onClickCapture={() => setTimeout(again, 0)} onChangeCapture={() => setTimeout(again, 0)}>
-          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} marked={!!marks} remarked={remarked} />}
+          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} marked={!!marks} remarked={remarked} held={held} />}
           {exercise && (first || !spec.sections.length) && <Exercise html={exercise} x={first?.x ?? 40} y={first?.y ?? 200} phone={phone} folded={remarked || !spec.sections.length} free={spec.sections.length ? null : api} />}
           {spec.sections.map((s, n) => {
             const f = byId(api, s.id);

@@ -27,7 +27,7 @@ export function makeRoom(elements: readonly Item[], sid: string, dy: number, abo
     const h = home(e);
     const sec = e.type === "frame" ? e.id : h.frameId;
     if (sec === sid) {
-      const directions = h.customData?.bethel?.own && /^(do$|given:)/.test(h.customData.bethel.k || "");
+      const directions = h.customData?.bethel?.own && /^(do$|notes$|given:)/.test(h.customData.bethel.k || "");
       if (above && !directions) out.set(e.id, { dy, dh: 0 });
       continue;
     }
@@ -116,6 +116,52 @@ export function fitBoxes(elements: readonly Item[], typing: string | null = null
       const home = (e.containerId && now.get(e.containerId)) || e;
       if (home.frameId === sid && e.type !== "frame" && !inRow.has(e.id) && !inRow.has(home.id) && home.y >= top + had - 1) put(e, { y: e.y + dy });
     }
+  }
+  return out;
+}
+
+/** The notes pinned in a section are real boxes laid over the board, so they can come out taller than the room kept for
+ *  them. This makes the room (and the section) as tall as the notes really are: what lies beneath moves down, so a note
+ *  never covers the Dossier box or the work under it. `height`: how tall the notes really stand. Does nothing when they fit. */
+export function fitNotes(elements: readonly Item[], sid: string, height: number): Map<string, Fit> {
+  const out = new Map<string, Fit>();
+  const room = elements.find((e) => e.id === `${sid}:notes`);
+  if (!room || height <= 0) return out;
+  const byId = new Map(elements.map((e) => [e.id, e]));
+  const home = (e: Item) => (e.containerId && byId.get(e.containerId)) || e;
+  const tagOf = (e: Item) => home(e).customData?.bethel;
+  const frame = byId.get(sid);
+  const key = (e: Item) => tagOf(e)?.k || "";
+  // a Dossier box that ends where the notes begin stands beside them, and stays
+  const beside = (e: Item) => /^given:/.test(key(e)) && home(e).x + home(e).width <= room.x + 1;
+  const inside = (e: Item) => e.type !== "frame" && e.id !== room.id && home(e).frameId === sid;
+  const fixed = (e: Item) => !!tagOf(e)?.own && /^(do|notes)$/.test(key(e));
+  // what is fixed to the ground of a map or a figure goes wherever its area goes
+  const ground = (e: Item) => /^(pin:|piece:)/.test(key(e)) || (tagOf(e) as { layer?: number } | undefined)?.layer !== undefined;
+  // only what Bethel laid out counts as "the work underneath": the student's own marks and cards never set the room
+  const furniture = (e: Item) => inside(e) && !!tagOf(e)?.own && !fixed(e) && !beside(e) && !ground(e) && (/^given:/.test(key(e)) ? home(e).y + home(e).height > room.y : home(e).y + 1 >= room.y);
+  const head = (frame?.customData?.bethel as { state?: { head?: number } } | undefined)?.state?.head;
+  // the map's tools stand in a strip above the work, which is also kept clear of the notes
+  const strip = (e: Item) => (/^given:/.test(key(e)) || head === undefined ? 0 : head + 12);
+  // a mark goes with the work it lies on by its middle, not its start: a stroke or a card may begin a little above it
+  const mid = (e: Item) => {
+    const pts = (e as Item & { points?: number[][] }).points;
+    return pts?.length ? e.y + (Math.min(...pts.map((p) => p[1])) + Math.max(...pts.map((p) => p[1]))) / 2 : e.y + e.height / 2;
+  };
+  const marks = elements.filter(furniture);
+  const bottom = room.y + room.height;
+  const first = marks.length ? Math.min(...marks.map((e) => home(e).y)) : bottom; // with none, whatever lies under the room
+  const dy = marks.length ? Math.max(...marks.map((e) => room.y + height + 12 + strip(e) - home(e).y)) : Math.max(0, height - room.height);
+  const grew = height > room.height + 0.5;
+  if (dy <= 0.5 && !grew) return out;
+  if (grew) out.set(room.id, { height });
+  if (dy > 0.5) {
+    // the section stretches and the rows below move down; inside it, what stands at or below the first piece of furniture moves
+    for (const [id, sh] of makeRoom(elements, sid, dy, false)) {
+      const e = byId.get(id)!;
+      out.set(id, sh.dh ? { height: e.height + sh.dh } : { y: e.y + sh.dy });
+    }
+    for (const e of elements) if (inside(e) && !fixed(e) && !beside(e) && !out.has(e.id) && (ground(e) || mid(home(e)) >= first - 1)) out.set(e.id, { y: e.y + dy });
   }
   return out;
 }

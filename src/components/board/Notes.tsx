@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { BoardSpec } from "@/lib/board/spec";
 import { NARROW, ROW } from "@/lib/board/layout";
 import type { BoardNotes } from "../Board";
-import { type Api, byId } from "./scene";
+import { type Api, byId, fitNoteRoom } from "./scene";
 
 /* The exercise, pinned on the board beside the work it is about, for the student to refer to while working. The Praxis
    is not here: the sections carry it out step by step. The notes are laid over the board like its controls (scene
@@ -17,8 +17,31 @@ const SIDE = 330; // a Troubleshooting note's width
 
 type Box = { x: number; y: number; right: number; bottom: number };
 
-export function Notes({ notes, spec, api, rev, marked, remarked }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean; /** and some of them are about the whole board, beside the Briefing's title */ remarked: boolean }) {
+export function Notes({ notes, spec, api, rev, marked, remarked, held }: { notes: BoardNotes; spec: BoardSpec; api: Api; rev: number; /** the Examiner's marks are on the board: the warnings make way for them */ marked: boolean; /** and some of them are about the whole board, beside the Briefing's title */ remarked: boolean; /** the Examiner has the board: nothing on it may move */ held: boolean }) {
   const [phone] = useState(() => window.innerWidth <= 760);
+  const [again, setAgain] = useState(0);
+  const columns = useRef(new Map<string, HTMLDivElement>());
+  // the notes stand as tall as their words need, which only the page can tell: the section makes room for exactly that, so
+  // the notes never cover the Dossier box or the work under them (also on boards laid out before)
+  const settle = () => {
+    if (held) return;
+    let moved = false;
+    for (const [sid, el] of columns.current) if (el.isConnected && fitNoteRoom(api, sid, el.offsetHeight)) moved = true;
+    if (moved) setAgain((n) => n + 1);
+  };
+  useLayoutEffect(settle);
+  // the words may take other room once the fonts are in, or when a note is opened or folded
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready.then(() => live && settle());
+    const watch = new ResizeObserver(() => settle());
+    for (const el of columns.current.values()) watch.observe(el);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  });
+  void again;
   void rev; // the frames are read again whenever the board changes
   const frames = spec.sections
     .map((s) => {
@@ -55,7 +78,7 @@ export function Notes({ notes, spec, api, rev, marked, remarked }: { notes: Boar
           // in the room the board kept for them in the section; a board laid out before had none: then to the right of its row
           const room = byId(api, `${f.id}:notes`);
           return mine.length && room ? (
-            <div key={f.id} className="board-notes-side" style={{ left: room.x, top: room.y, width: room.width }}>
+            <div key={f.id} ref={(el) => { if (el) columns.current.set(f.id, el); else columns.current.delete(f.id); }} className="board-notes-side" style={{ left: room.x, top: room.y, width: room.width }}>
               {mine.map((t, i) => <Note key={i} kind="trouble" title={t.title} kicker="If it goes wrong" html={t.html} folded={false} />)}
             </div>
           ) : null;
