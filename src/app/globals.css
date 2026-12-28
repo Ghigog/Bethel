@@ -507,7 +507,7 @@ summary.attach-title::after { content: "▸"; margin-left: auto; color: var(--mu
 .weekcards { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 6px 18px 10px; margin: 0 -18px; scroll-padding-inline: 18px; scrollbar-width: none; }
 @media (hover: none) { .weekcards::-webkit-scrollbar { display: none; } }
 /* a mouse needs something to hold */
-@media (hover: hover) { .weekcards { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
+@media (hover: hover) { .weekcards { scrollbar-width: auto; scrollbar-color: var(--mut-2) transparent; scroll-snap-type: none; } }
 .wcard { flex: none; width: 200px; scroll-snap-align: start; display: flex; align-items: center; gap: 9px; padding: 8px 16px 8px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-2); color: inherit; font: inherit; text-align: left; box-shadow: var(--shadow); }
 button.wcard { cursor: pointer; }
 button.wcard:hover { border-color: var(--blue); }
