@@ -9,7 +9,7 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 
 /** The teacher at the board: their pen, the bar they are started and stopped by, and what they say. The drawing is a
  *  sheet of glass over the board: it takes no pointer, so the student can write on the board around it. */
-export function Teacher({ t, api, host, here, held, script, setScript }: { t: T; api: Api; host: React.RefObject<HTMLDivElement | null>; /** a slide of the lecture is being looked at */ here: boolean; held: boolean; script: boolean; setScript: (open: boolean) => void }) {
+export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: React.RefObject<HTMLDivElement | null>; /** a slide of the lecture is being looked at */ here: boolean; held: boolean; }) {
   const { player: p } = t;
   const [root, setRoot] = useState<Element | null>(null);
   const [pane, setPane] = useState<Element | null>(null);
@@ -111,12 +111,42 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
           </div>,
           pane,
         )}
-      {script && <Transcript t={t} close={() => setScript(false)} />}
     </>
   );
 }
 
-function Transcript({ t, close }: { t: T; close: () => void }) {
+/** The lesson in words, beside the board: what the teacher says, line by line, and the whole lesson as it is written. */
+export function Transcript({ t, reading, atEnd, close }: { t: T | null; reading: React.ReactNode; /** the lesson has been read to its end */ atEnd: () => void; close: () => void }) {
+  const [whole, setWhole] = useState(false);
+  return (
+    <aside className={`transcript ${whole || !t ? "whole" : ""}`} aria-label={t ? "Transcript" : "The lesson"}>
+      <header>
+        {t ? (
+          <div className="seg" role="tablist" aria-label="Transcript">
+            <button role="tab" aria-selected={!whole} className={whole ? "" : "on"} onClick={() => setWhole(false)}>Transcript</button>
+            <button role="tab" aria-selected={whole} className={whole ? "on" : ""} onClick={() => setWhole(true)}>Whole lesson</button>
+          </div>
+        ) : <b>The lesson</b>}
+        <button className="btn small alt" onClick={close}>Close</button>
+      </header>
+      {t && !whole ? <Lines t={t} /> : <Whole atEnd={atEnd}>{reading}</Whole>}
+    </aside>
+  );
+}
+
+function Whole({ children, atEnd }: { children: React.ReactNode; atEnd: () => void }) {
+  const end = useRef<HTMLDivElement>(null);
+  const done = useRef(atEnd);
+  done.current = atEnd;
+  useEffect(() => {
+    const watch = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && done.current());
+    if (end.current) watch.observe(end.current);
+    return () => watch.disconnect();
+  }, []);
+  return <div className="stack whole-lesson">{children}<div ref={end} style={{ height: 1 }} /></div>;
+}
+
+function Lines({ t }: { t: T }) {
   const { player: p } = t;
   const list = useRef<HTMLOListElement>(null);
   const at = p.begun ? p.saying : -1;
@@ -125,19 +155,13 @@ function Transcript({ t, close }: { t: T; close: () => void }) {
     list.current?.children[at]?.scrollIntoView({ block: "nearest" });
   }, [at]);
   return (
-    <aside className="transcript" aria-label="Transcript">
-      <header>
-        <b>Transcript</b>
-        <button className="btn small alt" onClick={close}>Close</button>
-      </header>
-      <ol ref={list}>
-        {p.lecture.lines.map((l, i) => (
-          <li key={i}>
-            <button aria-current={i === at ? "true" : undefined} onClick={() => t.line(i)}>{l.text}</button>
-          </li>
-        ))}
-      </ol>
-    </aside>
+    <ol ref={list}>
+      {p.lecture.lines.map((l, i) => (
+        <li key={i}>
+          <button aria-current={i === at ? "true" : undefined} onClick={() => t.line(i)}>{l.text}</button>
+        </li>
+      ))}
+    </ol>
   );
 }
 

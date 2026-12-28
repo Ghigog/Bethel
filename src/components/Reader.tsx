@@ -18,7 +18,7 @@ type Stage = "read" | "exercise" | "viva" | "done";
 export function Reader(props: {
   lessonId: string;
   stage: Stage;
-  /** the exercise is on the board beside this, so it has no tab here */
+  /** the lesson is a board: it is taught and read there, and this is only its Viva Voce, beside it */
   onBoard: boolean;
   numeral: string;
   number: number;
@@ -32,12 +32,8 @@ export function Reader(props: {
   exercises: { title: string; html: string }[];
   nextLesson: { href: string; title: string; written: boolean } | null;
   vivaDone: boolean;
-  /** what stands above the first page beside the board (a lesson without a board has it in the room's header) */
-  intro?: React.ReactNode;
   verdict?: string;
   closing: string;
-  /** where the course is, for the way back from beside the board */
-  back?: string;
   /** the lesson's name, at the head of the panel beside a board */
   heading?: { kicker: string; title: string };
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
@@ -53,11 +49,11 @@ export function Reader(props: {
   const top = useRef<HTMLDivElement>(null);
   // the lesson is read a page at a time; the page you were on is kept for when you come back
   const pageKey = `bethel:lesson-page:${props.lessonId}`;
-  // one run of tabs: the lesson's pages, then the Exercise (unless it is on the board), then the Viva Voce
+  // one run of tabs: the lesson's pages, then the Exercise, then the Viva Voce (which beside a board is all there is)
   const PAGES = props.pages.length;
   const EXERCISE = props.onBoard ? -1 : PAGES;
   const VIVA = props.onBoard ? PAGES : PAGES + 1;
-  const [page, setPage] = useState(props.openViva && props.onBoard ? VIVA : props.stage === "exercise" ? (props.onBoard ? 0 : EXERCISE) : props.stage === "read" ? 0 : VIVA);
+  const [page, setPage] = useState(props.onBoard ? VIVA : props.stage === "exercise" ? EXERCISE : props.stage === "read" ? 0 : VIVA);
   // beside a board, the Viva Voce stays shut until everything on the board is done
   const board = useBoard();
   const finished = board?.todo?.length === 0;
@@ -76,31 +72,23 @@ export function Reader(props: {
     if (viva.status === "done") setStage(viva.verdict === "Re-examine" ? "exercise" : "done");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viva]);
+  // the button that opens this stands on the board's bar, and says how things are
+  const door = stage === "done" ? "past" : shut ? "shut" : finished && !viva ? "ready" : "open";
+  const setDoor = board?.setDoor;
+  useEffect(() => setDoor?.(door), [setDoor, door]);
+  // putting away a finished examination, so that the next look is at where things stand
+  const put = props.onBoard && !board?.panel && viva?.status === "done";
   useEffect(() => {
+    if (put) chat.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [put]);
+  useEffect(() => {
+    if (props.onBoard) return;
     const kept = Number(window.localStorage.getItem(pageKey));
-    if (props.onBoard && props.openViva) return;
-    if ((props.stage === "read" || (props.onBoard && props.stage === "exercise")) && kept > 0 && kept < PAGES) setPage(kept);
+    if (props.stage === "read" && kept > 0 && kept < PAGES) setPage(kept);
     // only on the way in: marking a step turns the page itself
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey]);
-  // beside a board there is no "I've read it" button: reaching the lesson's last page is what counts as having read it
-  useEffect(() => {
-    if (!props.onBoard || stage !== "read" || shown !== PAGES - 1) return;
-    let live = true;
-    api(`/api/lessons/${props.lessonId}`, "POST", { step: "read" })
-      .then(() => {
-        if (!live) return;
-        setStage("exercise");
-        router.refresh();
-      })
-      .catch(() => {
-        /* the hand-in records it too */
-      });
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.onBoard, stage, shown]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
   // from the foot of a page, go back up to its start; with the start already in view, the page stays still
@@ -114,8 +102,6 @@ export function Reader(props: {
   function turn(i: number) {
     const to = Math.max(0, Math.min(VIVA, i));
     if (to === shown) return;
-    // leaving a finished examination puts it away, so coming back to the board is never blocked by it
-    if (viva?.status === "done" && props.onBoard) chat.close();
     setPage(to);
     if (to < PAGES) window.localStorage.setItem(pageKey, String(to));
     play("tap");
@@ -129,10 +115,9 @@ export function Reader(props: {
       await api(`/api/lessons/${props.lessonId}`, "POST", { step });
       play("stamp");
       setStage(step === "read" ? "exercise" : "viva");
-      if (!props.onBoard) setAsk(step);
+      setAsk(step);
       setSaid("");
-      if (!props.onBoard) turn(step === "read" ? EXERCISE : VIVA);
-      else if (finished) turn(VIVA);
+      turn(step === "read" ? EXERCISE : VIVA);
       router.refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -212,7 +197,7 @@ export function Reader(props: {
   const at = { read: 0, exercise: 1, viva: 2, done: 3 }[stage];
   const next = shown + 1 === EXERCISE ? "Exercise" : shown + 1 === VIVA ? "Viva Voce" : props.pages[shown + 1]?.title;
   const tab = (i: number, label: string, title: string, done: boolean) => (
-    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={i === VIVA && shut ? "Opens when everything on the board is done" : title} aria-disabled={i === VIVA && shut ? true : undefined} className={`${shown === i ? "on" : ""} ${done ? "past" : ""} ${i === VIVA && props.onBoard && finished && stage !== "done" ? "glow" : ""}`} onClick={() => turn(i)}>
+    <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={title} className={`${shown === i ? "on" : ""} ${done ? "past" : ""}`} onClick={() => turn(i)}>
       {done && i >= PAGES ? "✓ " : ""}{label}
     </button>
   );
@@ -222,19 +207,18 @@ export function Reader(props: {
       {props.onBoard && props.heading && (
         <div className="lesson-head">
           <div className="kicker">{props.heading.kicker}</div>
-          <b>{props.heading.title}</b>
+          <b>Viva Voce</b>
         </div>
       )}
-      <div className="lesson-bar">
-        {props.onBoard && props.back && <Link className="btn small alt lesson-back" href={props.back}>‹ Course</Link>}
+      {!props.onBoard && <div className="lesson-bar">
         <div className="seg lesson-tabs" role="tablist" aria-label="The lesson">
         {props.pages.map((p, i) => tab(i, String(i + 1), `Page ${i + 1}: ${p.title}`, at > 0))}
-        {!props.onBoard && tab(EXERCISE, "Exercise", "Exercise", at > 1)}
+        {tab(EXERCISE, "Exercise", "Exercise", at > 1)}
         {tab(VIVA, "Viva Voce", "Viva Voce", at > 2)}
         </div>
-      </div>
+      </div>}
 
-      {ask && !props.onBoard && !chatting && (
+      {ask && !chatting && (
         <div className="ora-close enter">
           <label className="field">
             <span className="ora">{props.closing}</span>
@@ -246,7 +230,6 @@ export function Reader(props: {
 
       {shown < PAGES && (
         <>
-          {shown === 0 && props.intro}
           <article
             key={shown}
             className="prose enter"
@@ -284,6 +267,8 @@ export function Reader(props: {
           board={{ sections: props.sections, show: board!.show }}
         />
       )}
+
+      {shut && !board?.todo && <div className="lbl">The board is still opening…</div>}
 
       {shown === VIVA && shut && !!board?.todo && (
         <details className="todo" open>
@@ -353,10 +338,10 @@ export function Reader(props: {
         {shown > 0 ? <button className="btn alt" onClick={() => turn(shown - 1)}>‹ Back</button> : <span />}
         {shown === PAGES - 1 && stage === "read" ? (
           // the last page turns like the others: on to the exercise, and that marks the lesson read
-          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>{props.onBoard ? "I've read it" : "Next: Exercise"}</span> {!props.onBoard && "›"}</button>
+          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>Next: Exercise</span> ›</button>
         ) : shown === EXERCISE && at < 2 ? (
           <button className="btn" disabled={busy} onClick={() => mark("exercise")}><span>I've done the exercise</span></button>
-        ) : shown < VIVA && !(shown + 1 === VIVA && shut) ? (
+        ) : shown < VIVA ? (
           <button className="btn" onClick={() => turn(shown + 1)}><span>Next: {next}</span> ›</button>
         ) : <span />}
       </div>}
