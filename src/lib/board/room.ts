@@ -27,7 +27,7 @@ export function makeRoom(elements: readonly Item[], sid: string, dy: number, abo
     const h = home(e);
     const sec = e.type === "frame" ? e.id : h.frameId;
     if (sec === sid) {
-      const directions = h.customData?.bethel?.own && /^(do$|given:)/.test(h.customData.bethel.k || "");
+      const directions = h.customData?.bethel?.own && /^(do$|notes$|given:)/.test(h.customData.bethel.k || "");
       if (above && !directions) out.set(e.id, { dy, dh: 0 });
       continue;
     }
@@ -131,17 +131,22 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
   const home = (e: Item) => (e.containerId && byId.get(e.containerId)) || e;
   const tagOf = (e: Item) => home(e).customData?.bethel;
   const frame = byId.get(sid);
+  const key = (e: Item) => tagOf(e)?.k || "";
   // a Dossier box that ends where the notes begin stands beside them, and stays
-  const beside = (e: Item) => /^given:/.test(tagOf(e)?.k || "") && home(e).x + home(e).width <= room.x + 1;
+  const beside = (e: Item) => /^given:/.test(key(e)) && home(e).x + home(e).width <= room.x + 1;
   const inside = (e: Item) => e.type !== "frame" && e.id !== room.id && home(e).frameId === sid;
+  const fixed = (e: Item) => !!tagOf(e)?.own && /^(do|notes)$/.test(key(e));
+  // what is fixed to the ground of a map or a figure goes wherever its area goes
+  const ground = (e: Item) => /^(pin:|piece:)/.test(key(e)) || (tagOf(e) as { layer?: number } | undefined)?.layer !== undefined;
   // only what Bethel laid out counts as "the work underneath": the student's own marks and cards never set the room
-  const furniture = (e: Item) => !!tagOf(e)?.own && !/^(do|notes)$/.test(tagOf(e)?.k || "") && !beside(e);
+  const furniture = (e: Item) => inside(e) && !!tagOf(e)?.own && !fixed(e) && !beside(e) && !ground(e) && home(e).y + 1 >= room.y;
+  const head = (frame?.customData?.bethel as { state?: { head?: number } } | undefined)?.state?.head;
   // the map's tools stand in a strip above the work, which is also kept clear of the notes
-  const strip = (e: Item) => (/^given:/.test(tagOf(e)?.k || "") ? 0 : (frame?.customData?.bethel as { state?: { head?: number } } | undefined)?.state?.head !== undefined ? ((frame!.customData!.bethel as { state: { head: number } }).state.head + 12) : 0);
-  const marks = elements.filter((e) => inside(e) && furniture(e) && home(e).y + 1 >= room.y + room.height * 0.5);
-  const first = marks.length ? Math.min(...marks.map((e) => home(e).y)) : null;
-  const need = marks.length ? Math.max(...marks.map((e) => room.y + height + 12 + strip(e) - home(e).y)) : 0;
-  const dy = first === null ? Math.max(0, height - room.height) : need; // nothing under the notes: the section just holds them
+  const strip = (e: Item) => (/^given:/.test(key(e)) || head === undefined ? 0 : head + 12);
+  const marks = elements.filter(furniture);
+  const bottom = room.y + room.height;
+  const first = marks.length ? Math.min(...marks.map((e) => home(e).y)) : bottom; // with none, whatever lies under the room
+  const dy = marks.length ? Math.max(...marks.map((e) => room.y + height + 12 + strip(e) - home(e).y)) : Math.max(0, height - room.height);
   const grew = height > room.height + 0.5;
   if (dy <= 0.5 && !grew) return out;
   if (grew) out.set(room.id, { height });
@@ -151,7 +156,7 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
       const e = byId.get(id)!;
       out.set(id, sh.dh ? { height: e.height + sh.dh } : { y: e.y + sh.dy });
     }
-    for (const e of elements) if (first !== null && inside(e) && !beside(e) && home(e).y + 1 >= first - 1 && !out.has(e.id)) out.set(e.id, { y: e.y + dy });
+    for (const e of elements) if (inside(e) && !fixed(e) && !beside(e) && !out.has(e.id) && (ground(e) || home(e).y + 1 >= first - 1)) out.set(e.id, { y: e.y + dy });
   }
   return out;
 }

@@ -522,6 +522,23 @@ describe("notes pinned in a section", () => {
     const low = { ...mark, id: "low", y: area.y + 30 };
     expect(apply([...els, low], fitNotes([...els, low] as never, "s1", room.height + 100)).find((e) => e.id === "low")!.y).toBeGreaterThan(low.y); // on the map: goes with it
   });
+  it("are not set off by a map pin panned above the window, and the pin goes with the map", () => {
+    const els = make();
+    const room = els.find((e) => e.id === "s1:notes")!;
+    const pin = { id: "pin", type: "ellipse", x: 100, y: room.y - 5, width: 10, height: 10, frameId: "s1", customData: { bethel: { s: "s1", own: true, k: "pin:0" } } };
+    expect(fitNotes([...els, pin] as never, "s1", room.height).size).toBe(0);
+    const after = apply([...els, pin], fitNotes([...els, pin] as never, "s1", room.height + 100));
+    expect(after.find((e) => e.id === "pin")!.y).toBe(pin.y + 100);
+  });
+  it("keep the cards of a section clear when there is no Dossier box", () => {
+    const spec = normaliseSpec({ sections: [{ kind: "cards", title: "Cards", items: ["a", "b", "c", "d"] }] });
+    const els = layout(spec, undefined, undefined, { s1: ["A long warning."] }).map((e) => ({ boundElements: null, ...e, frameId: e.type === "frame" ? null : e.id.split(":")[0], height: e.height ?? 16 })) as E[];
+    const room = els.find((e) => e.id === "s1:notes");
+    if (!room) return;
+    const cards = els.filter((e) => /^s1:card:/.test(e.id) && e.y >= room.y + room.height - 1);
+    const after = apply(els, fitNotes(els as never, "s1", room.height + 100));
+    for (const c of cards) expect(after.find((e) => e.id === c.id)!.y).toBe(c.y + 100);
+  });
   it("leave a section alone when they fit", () => {
     expect(fitNotes(make() as never, "s1", 10).size).toBe(0);
   });
