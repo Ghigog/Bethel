@@ -1,0 +1,189 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { streamPost } from "@/lib/client/api";
+import type { Box } from "@/lib/board/slides";
+import { PAGE_H, PAGE_W, type Lecture } from "@/lib/lecture/lecture";
+import { sheetSize, slideAt } from "@/lib/lecture/draw";
+import { Player } from "@/lib/lecture/player";
+import { type Api, live } from "./scene";
+
+/* The lecture on the board: its slides lie above everything else on it, as places to look at. Nothing of them is in the
+   board's file. While the teacher talks the view goes where they go, until the student moves the board themselves. */
+
+/** On a board narrower than this the teacher's bar stands above the board's own buttons, not between them. */
+export const NARROW_BAR = 920;
+
+const ID = /^lecture-(\d+(?:\+\d+)*)$/;
+export const lectureId = (slides: number[]) => `lecture-${slides.join("+")}`;
+export const lectureSlides = (id: string | null) => ID.exec(id || "")?.[1].split("+").map(Number) ?? null;
+
+export type Preparing = { chars: number; model: string } | null;
+export type Teacher = {
+  lecture: Lecture;
+  player: Player;
+  following: boolean;
+  /** heard to the end before */
+  heard: boolean;
+  play: () => void;
+  follow: () => void;
+  /** the student moved the board themselves */
+  wander: () => void;
+  /** jump to a line of the transcript */
+  line: (i: number) => void;
+  seek: (t: number) => void;
+  /** where slides lie on the board; null before the board is laid out */
+  box: (slides: number[]) => Box | null;
+  corner: () => { x: number; y: number } | null;
+};
+
+export function useLecture({ lessonId, api, ready, held, go }: { lessonId: string; api: Api | null; /** the board is laid out */ ready: boolean; held: boolean; go: (id: string | null, slow?: boolean) => void }) {
+  const [lecture, setLecture] = useState<Lecture | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [following, setFollowing] = useState(true);
+  const [heard, setHeard] = useState(false);
+  const [preparing, setPreparing] = useState<Preparing>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [, again] = useState(0);
+  const HEARD = `bethel:lecture-heard:${lessonId}`;
+  const TOP = `bethel:lecture-top:${lessonId}`;
+  const goRef = useRef(go);
+  goRef.current = go;
+  const now = useRef({ following: true, at: "" });
+  now.current.following = following;
+
+  useEffect(() => setHeard(window.localStorage.getItem(HEARD) === "yes"), [HEARD]);
+
+  useEffect(() => {
+    if (!lecture) return;
+    const p: Player = new Player(lecture, (more) => {
+      // the view goes to the next slide when the teacher does
+      const at = lectureId(p.slides);
+      const moved = at !== now.current.at;
+      now.current.at = at;
+      if (moved && now.current.following && p.phase === "playing") goRef.current(at, true);
+      if (p.phase === "over") {
+        window.localStorage.setItem(HEARD, "yes");
+        setHeard(true);
+      }
+      if (more || moved) again((n) => n + 1);
+    });
+    now.current.at = lectureId(p.slides);
+    setPlayer(p);
+    // the voice takes a while to make: start as the lesson opens, so it is ready when the student is. Not on a phone,
+    // or where data is dear, until Start is pressed
+    const dear = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData || window.innerWidth <= 760;
+    const early = setTimeout(() => void (dear ? p.voice.look() : p.voice.make()), 1500);
+    return () => {
+      clearTimeout(early);
+      p.close();
+      setPlayer(null);
+    };
+  }, [lecture, HEARD]);
+
+  useEffect(() => {
+    if (held) player?.pause();
+  }, [held, player]);
+
+  const spot = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => void (spot.current = null), [lecture]);
+  const corner = useCallback(() => {
+    if (spot.current || !api || !lecture || !ready) return spot.current;
+    const frames = live(api).filter((e) => e.type === "frame");
+    if (!frames.length) return null;
+    const x = Math.min(...frames.map((f) => f.x as number));
+    const note = document.querySelector<HTMLElement>(".board-canvas .on-board .board-note.briefing, .board-canvas .on-board .exercise");
+    const top = Math.min(...frames.map((f) => (f.y as number) - 44), ...(note ? [note.offsetTop - note.offsetHeight] : []));
+    const { height } = sheetSize(lecture.slides.length);
+    // where it lay before, so that what the student wrote beside a drawing stays beside it when the Briefing is folded
+    const before = Number(window.localStorage.getItem(TOP) || NaN);
+    const y = before + height + 60 <= top && before + height + 1500 > top ? before : Math.round(top - 170 - height);
+    window.localStorage.setItem(TOP, String(y));
+    return (spot.current = { x, y });
+  }, [api, lecture, ready, TOP]);
+
+  const teacher: Teacher | null = useMemo(() => {
+    if (!lecture || !player) return null;
+    const follow = () => {
+      setFollowing(true);
+      goRef.current(lectureId(player.slides), true);
+    };
+    return {
+      lecture,
+      player,
+      following,
+      heard,
+      play: () => {
+        if (player.phase === "playing" || player.phase === "waiting") return player.pause();
+        player.play();
+        follow();
+      },
+      follow,
+      wander: () => {
+        if (player.phase === "playing" || player.phase === "waiting") setFollowing(false);
+      },
+      line: (i) => {
+        player.toLine(i);
+        follow();
+      },
+      seek: (t) => {
+        player.seek(t);
+        follow();
+      },
+      corner,
+      box: (slides) => {
+        const c = corner();
+        if (!c) return null;
+        const at = slides.map((n) => slideAt(n, lecture.slides.length));
+        const [l, t] = [Math.min(...at.map((p) => p[0])), Math.min(...at.map((p) => p[1]))];
+        return { x: c.x + l, y: c.y + t, width: Math.max(...at.map((p) => p[0])) + PAGE_W - l, height: Math.max(...at.map((p) => p[1])) + PAGE_H - t };
+      },
+    };
+  }, [lecture, player, following, heard, corner]);
+
+  /** The student goes somewhere by hand: to another part of the lecture, or away from it to work. */
+  const pick = useCallback(
+    (id: string | null) => {
+      const to = lectureSlides(id);
+      if (to && player?.begun) {
+        player.seekSlide(to[0]);
+        setFollowing(true);
+      } else if (!to && id) player?.pause();
+      else setFollowing(false);
+      goRef.current(id);
+    },
+    [player],
+  );
+
+  const url = `/api/lecture/${lessonId}`;
+  const watching = useRef<AbortController | null>(null);
+  useEffect(() => () => watching.current?.abort(), []);
+  /** Have the lecture planned (or follow the planning under way), and open it. */
+  const prepare = useCallback(
+    async (join = false) => {
+      watching.current?.abort();
+      const ctl = (watching.current = new AbortController());
+      setError(null);
+      setPreparing({ chars: 0, model: "" });
+      try {
+        await streamPost(
+          join ? `${url}?follow=1` : url,
+          null,
+          (e) => setPreparing((p) => ({ chars: e.type === "snapshot" || e.type === "progress" ? Number(e.chars) || 0 : p?.chars || 0, model: e.model ? String(e.model) : p?.model || "" })),
+          { method: join ? "GET" : "POST", signal: ctl.signal },
+        );
+        const r = await fetch(url, { cache: "no-store" });
+        const got = ((await r.json()) as { lecture: Lecture | null }).lecture;
+        if (!got) throw new Error("The lecture could not be opened. Reload the page to try again.");
+        if (ctl.signal.aborted) return;
+        setLecture(got);
+        goRef.current(lectureId([1]));
+      } catch (e) {
+        if (!ctl.signal.aborted) setError((e as Error).message);
+      }
+      if (!ctl.signal.aborted) setPreparing(null);
+    },
+    [url],
+  );
+
+  return { teacher, setLecture, pick, prepare, preparing, error };
+}

@@ -21,8 +21,10 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   if (process.env.FAKE_FAIL && input.includes(process.env.FAKE_FAIL)) { out({ type: "result", subtype: "error", is_error: true, result: "Overloaded" }); return; }
   let text, structured;
   if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "slots", title: "Three facts", instructions: "Record three facts.", items: ["Fact 1", "Fact 2", "Fact 3"], columns: [], rows: [], photos: [], words: 0, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0 }, { kind: "nonsense", title: "x" } ] }; text = JSON.stringify(structured); }
+  else if (/Plan the lecture|plan for this lesson's lecture/.test(input)) structured = JSON.parse(process.env.FAKE_LECTURE);
   else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f", brief: "Two strings, one fifth." }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g", brief: "Twelve fifths, one circle." }, { title: "Tune by Ear", hours: 2, tags: ["ear"], focus: "h", brief: "Beats slow to nothing." }, { title: "Tune a Lyre (Grand Challenge)", hours: 4, tags: ["lyre"], focus: "i", brief: "All of it at once." } ] }; text = JSON.stringify(structured); }
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\n> [!question] Why?\\n> Think.";
+  else if (process.env.FAKE_LESSON) text = process.env.FAKE_LESSON;
   else text = "## Scholar's Library\\n\\n- **Book** by Someone\\n\\n---\\n\\n# Lesson\\n\\n### 1. The Theoretical Anchor\\n$3:2$";
   out({ type: "result", subtype: "success", is_error: false, result: text, ...(structured ? { structured_output: structured } : {}) });
 });
@@ -151,6 +153,21 @@ describe("unlocking a module", () => {
     await writeNextLesson("weaving", 1, (e) => e.type === "stage" && stages.push(e.label));
     expect(stages).toEqual(rest);
     expect(getCourse("weaving")!.modules[0].lessons).toHaveLength(2);
+    for (const f of fs.readdirSync(dir)) if (f.startsWith("Lesson 2")) fs.rmSync(path.join(dir, f));
+  });
+
+  it.each([["there when Claude plans it", ""], ["missing when Claude fails, and the lesson opens all the same", "Plan the lecture"]])("a new lesson's lecture is %s", async (_what, fail) => {
+    const { writeNextLesson } = await import("@/lib/server/generate");
+    const { getCourse } = await import("@/lib/server/vault");
+    const dir = path.join(tmp, "vault/03_Courses/Weaving/Module I");
+    const fixture = (f: string) => fs.readFileSync(path.resolve(__dirname, "fixtures/lectures", f), "utf8");
+    Object.assign(process.env, { FAKE_LESSON: fixture("noon-sun.md"), FAKE_LECTURE: fixture("noon-sun.json"), FAKE_FAIL: fail });
+    const stages: string[] = [];
+    await writeNextLesson("weaving", 1, (e) => e.type === "stage" && stages.push(e.label));
+    for (const k of ["FAKE_LESSON", "FAKE_LECTURE", "FAKE_FAIL"]) delete process.env[k];
+    expect(stages.pop()).toBe("Preparing the lecture for Lesson 2");
+    expect(getCourse("weaving")!.modules[0].lessons).toHaveLength(2);
+    expect(fs.readdirSync(dir).filter((f) => f.endsWith(".lecture.json"))).toHaveLength(fail ? 0 : 1);
     for (const f of fs.readdirSync(dir)) if (f.startsWith("Lesson 2")) fs.rmSync(path.join(dir, f));
   });
 

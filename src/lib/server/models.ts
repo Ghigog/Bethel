@@ -11,6 +11,7 @@ export const STEP_MODEL = {
   grandChallenge: "opus", // PROTOCOLUS pass 2, the module's last lesson
   board: "sonnet", // PROTOCOLUS pass 3
   exercise: "sonnet", // EXERCITIUM
+  lecture: "opus", // the teacher at the whiteboard: every diagram has to be worked out, and a wrong one teaches something false
   viva: "opus", // VIVA VOCE, the Capstone Defence included: one model for the whole conversation
 } as const satisfies Record<string, Tier>;
 

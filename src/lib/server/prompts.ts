@@ -61,3 +61,8 @@ export function exampleLessonFile(): string {
 export function exampleVivaFile(): string {
   return read("examples", "viva.md");
 }
+
+/** The teacher at the whiteboard. Bethel's own, with no original in the vault: it writes no teaching, it speaks the lesson's. */
+export function lecturePrompt(): string {
+  return `# The lecture\n\n${read("adapters", "lecture.md")}`;
+}
