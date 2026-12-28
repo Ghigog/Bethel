@@ -77,3 +77,22 @@ describe("planning a lecture", () => {
     expect(readLecture(lesson)).toBeNull();
   });
 });
+
+describe("the lectures whose voice is made beforehand", () => {
+  it("are those of lessons on a board that have one and are not yet passed", async () => {
+    const dir = path.join(tmp, "vault/03_Courses/Ahead/Module I");
+    fs.mkdirSync(dir, { recursive: true });
+    const lesson = (n: number, passed: boolean) => {
+      fs.writeFileSync(path.join(dir, `Lesson ${n} - L${n}.md`), `---\nboard: true\nstatus: ${passed ? "completed" : "open"}\ncompleted: ${passed}\n---\n# Lesson ${n}: L${n}\n`);
+    };
+    lesson(1, true);
+    lesson(2, false);
+    lesson(3, false);
+    for (const n of [1, 2]) fs.writeFileSync(path.join(dir, `Lesson ${n} - L${n}.lecture.json`), JSON.stringify({ ...good(), slides: good().slides.map((s) => `${n} ${s}`) }));
+    const { allLessons } = await import("@/lib/server/vault");
+    expect(allLessons().filter((l) => l.id.startsWith("ahead/")).map((l) => l.completed)).toEqual([true, false, false]);
+    const { GET } = await import("@/app/api/lecture-ahead/route");
+    const { lectures } = (await (await GET()).json()) as { lectures: Lecture[] };
+    expect(lectures.map((l) => l.slides[0][0])).toEqual(["2"]);
+  });
+});

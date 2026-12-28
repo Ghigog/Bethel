@@ -112,7 +112,7 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
       const a = api.getAppState();
       const phone = a.width < 700;
       // the drawing tools lie along the top, except with the Examiner
-      const pane = { width: a.width, height: a.height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: (phone ? 90 : 62) + (lectureSlides(at) ? (a.width < NARROW_BAR ? 46 : 16) : 0) };
+      const pane = { width: a.width, height: a.height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: (phone ? 90 : 62) + (lectureSlides(at) ? (a.width < NARROW_BAR ? 46 : 0) : 0) };
       const to = viewOf(b, pane, !at);
       const put = (v: View, more = {}) => (placed.current = v) && api.updateScene({ appState: { ...more, zoom: { value: v.zoom }, scrollX: v.scrollX, scrollY: v.scrollY } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
       cancelAnimationFrame(raf.current);

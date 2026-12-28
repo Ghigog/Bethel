@@ -991,17 +991,21 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .slides-more { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--blue); font: inherit; font-size: 13.5px; font-weight: 800; padding: 6px 14px; box-shadow: var(--shadow); cursor: pointer; }
 /* the teacher at the board: their ink lies over the board like glass, under Bethel's own controls */
 .lecture-ink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
-.teacher { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; width: min(560px, calc(100% - 480px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+/* in the row of the board's own buttons, between undo and help */
+.teacher { position: absolute; left: 242px; right: 64px; bottom: 16px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 /* (Excalidraw sees no work of the student's here and offers to go back to it) */
 .board-canvas:has(.teacher) .scroll-back-to-content { display: none; }
 .teacher > * { pointer-events: auto; }
 .teacher p { margin: 0; }
-.teacher-bar { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 28px; background: var(--surface); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
+.teacher-bar { width: 100%; max-width: 640px; height: 36px; display: flex; align-items: center; gap: 10px; }
+.teacher [hidden] { display: none; }
+.teacher-wait { flex: 1; text-align: center; }
+.teacher-first { display: flex; align-items: center; gap: 12px; }
 .teacher-bar input { flex: 1; min-width: 60px; accent-color: var(--blue); }
 .teacher-bar .lbl { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.teacher-bar .input { width: auto; height: 36px; padding: 0 6px; }
-.teacher-bar .btn { min-width: 78px; }
-.teacher-start { width: auto; padding: 0 30px; margin-bottom: 8px; }
+.teacher-bar .input { width: auto; height: 32px; padding: 0 4px; font-size: 13px; }
+.teacher .teacher-bar .btn, .teacher .teacher-start { height: 34px; margin: 0; }
+.teacher-bar .btn { min-width: 72px; }
 .teacher-say, .teacher-caption { padding: 7px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); font-size: 14px; text-align: center; }
 .teacher-caption { font-size: 15.5px; line-height: 1.4; }
 .transcript { flex: none; width: min(340px, 45%); overflow-y: auto; border-left: 2px solid var(--line); background: var(--surface); }
@@ -1010,7 +1014,9 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .transcript li button { width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2, inherit); font: inherit; font-size: 15px; line-height: 1.5; text-align: left; cursor: pointer; }
 .transcript li button:hover { background: rgba(90, 170, 220, 0.1); }
 .transcript li button[aria-current] { background: rgba(90, 170, 220, 0.2); color: var(--ink); }
-.teacher.narrow { bottom: 62px; width: min(560px, calc(100% - 24px)); }
+.teacher.narrow { left: 12px; right: 12px; bottom: 62px; }
+.teacher.narrow .teacher-bar, .teacher.narrow .teacher-first { width: auto; max-width: 100%; height: 44px; padding: 0 10px; border-radius: 22px; background: var(--surface); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
+.teacher.narrow .teacher-bar { width: 100%; }
 @media (max-width: 760px) { .slides { flex-wrap: wrap; justify-content: space-between; } .slides-mid { flex: 1 0 100%; order: -1; } .slides .btn { margin: 0; } }
 .strip { pointer-events: none; transform-origin: 0 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
