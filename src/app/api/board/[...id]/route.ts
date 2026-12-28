@@ -28,7 +28,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const scene = readBoard(lesson);
   if (headers["Content-Disposition"]) return new Response(scene ?? emptyBoard(), { headers });
   // the plan as it opens today: with what the Dossier and the Examiner's record now hold
-  return new Response(`{"spec":${JSON.stringify(openingSpec(lesson.id))},"scene":${scene ?? "null"},"marks":${JSON.stringify(readMarks(lesson))},"lecture":${JSON.stringify(readLecture(lesson))},"lecturing":${getJob(`lecture:${lesson.id}`)?.status === "running"}}`, { headers });
+  const job = getJob(`lecture:${lesson.id}`);
+  return new Response(`{"spec":${JSON.stringify(openingSpec(lesson.id))},"scene":${scene ?? "null"},"marks":${JSON.stringify(readMarks(lesson))},"lecture":${JSON.stringify(readLecture(lesson))},"lecturing":${job?.status === "running"},"lectureFailed":${JSON.stringify(job?.error ?? null)}}`, { headers });
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string[] }> }) {

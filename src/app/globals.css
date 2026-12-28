@@ -832,11 +832,10 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .lesson-tabs button { flex: 1 1 auto; min-width: 40px; }
 .lesson-tabs button.past:not(.on) { color: var(--green); background: var(--green-soft); border-color: #bfe6cf; }
 [data-theme="dark"] .lesson-tabs button.past:not(.on) { border-color: #2e5a3f; }
-.lesson-tabs .lesson-back { flex: none; min-height: 40px; padding: 6px 12px; border-radius: 12px; font: 800 13px var(--font); display: inline-flex; align-items: center; }
 .lesson-tabs button:disabled, .lesson-tabs button[aria-disabled="true"] { color: var(--mut-2); background: var(--surface-2); border-color: var(--line-2); cursor: not-allowed; opacity: 0.7; }
-.lesson-tabs button.glow { color: var(--gold-ink); border-color: var(--gold); background: var(--gold-soft); animation: glow 1.8s ease-in-out infinite; }
+
 @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.2), 0 0 18px rgba(224, 165, 38, 0.65); } }
-@media (prefers-reduced-motion: reduce) { .lesson-tabs button.glow { animation: none; box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.25); } }
+
 .todo { font-size: 13px; border: 1px solid var(--line-2); border-radius: 12px; padding: 8px 12px; }
 .todo summary { cursor: pointer; font-weight: 700; color: var(--ink-3); }
 .todo ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -888,6 +887,12 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .board-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .lesson-head { padding: 14px 0 0; line-height: 1.25; }
 .lesson-head b { display: block; font-size: 17px; }
+.board-title { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 6px; }
+@media (max-width: 1100px) { .board-title { display: none; } }
+.viva-door.shut.alt { color: var(--mut); }
+.viva-door.past.alt { color: var(--green); }
+.viva-door.ready { animation: glow 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .viva-door.ready { animation: none; box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.25); } }
 .board-status { flex: none; min-width: 84px; text-align: right; white-space: nowrap; } /* the same room whatever it says, so the bar never changes height under a hand that is drawing */
 .board-status.unsaved, .board-status.saving { opacity: 0.7; }
 .board-status.failed { color: #b3261e; font-weight: 800; }
@@ -1010,6 +1015,12 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .teacher-caption { font-size: 15.5px; line-height: 1.4; }
 .transcript { flex: none; width: min(340px, 45%); overflow-y: auto; border-left: 2px solid var(--line); background: var(--surface); }
 .transcript header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px 18px; background: var(--surface); }
+.transcript.whole { width: min(440px, 50%); }
+@media (max-width: 760px) { .transcript, .transcript.whole { position: absolute; inset: 0; width: auto; border: 0; z-index: 20; } }
+.transcript .seg { flex: 1; margin-right: 8px; }
+.transcript .seg button { white-space: nowrap; }
+.whole-lesson { padding: 6px 18px 24px; }
+.whole-lesson .prose { font-size: 15.5px; line-height: 1.62; }
 .transcript ol { list-style: none; margin: 0; padding: 0 8px 20px; }
 .transcript li button { width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2, inherit); font: inherit; font-size: 15px; line-height: 1.5; text-align: left; cursor: pointer; }
 .transcript li button:hover { background: rgba(90, 170, 220, 0.1); }

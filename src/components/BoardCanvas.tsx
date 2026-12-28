@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaptureUpdateAction, Excalidraw, exportToBlob, exportToCanvas, exportToSvg, getCommonBounds, getSceneVersion, newElementWith, serializeAsJSON } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
@@ -12,7 +13,7 @@ import type { MarksFile, Placed } from "@/lib/board/marks";
 import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { MarkLayer, marksBounds, marksForPicture, paintMarks } from "./board/MarkLayer";
 import { type Slide, Slides } from "./board/Slides";
-import { Teacher } from "./board/Teacher";
+import { Teacher, Transcript } from "./board/Teacher";
 import { lectureId, lectureSlides, useLecture } from "./board/useLecture";
 import type { Lecture } from "@/lib/lecture/lecture";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
@@ -92,7 +93,7 @@ function mendBoard(api: Api, spec: BoardSpec) {
   api.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.NEVER });
 }
 
-export default function BoardCanvas({ lessonId, fileName, exercise, notes, back, panel, setPanel, setTodo, hand, marks, setMarks, held }: CanvasProps) {
+export default function BoardCanvas({ lessonId, fileName, title, kicker, exercise, notes, back, reading, unread, teach, panel, setPanel, door, setTodo, hand, marks, setMarks, held }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [menu, setMenu] = useState(false);
   const [format, setFormat] = useState<"png" | "svg" | "excalidraw">("png");
@@ -117,8 +118,30 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     },
     [slideKey],
   );
-  const { teacher, setLecture, pick, prepare, preparing, error: lectureErr } = useLecture({ lessonId, api, ready: !!initial && !!spec, held: !!held, go });
+  const [arrived, setArrived] = useState(false);
+  // a lecture that comes while the student is at work does not take the board from under their hand
+  const came = () => {
+    if (atFirst.current.unread && slide.id === (before || "s1")) go(lectureId([1]));
+    else setArrived(true);
+  };
+  const { teacher, setLecture, pick, prepare, preparing, error: lectureErr, setError } = useLecture({ lessonId, api, ready: !!initial && !!spec, held: !!held, go, came });
   const [script, setScript] = useState(false);
+  const router = useRouter();
+  // the lesson counts as read once it has been heard, or read, to its end (the hand-in records it too)
+  const counted = useRef(!unread);
+  const read = useCallback(() => {
+    if (counted.current) return;
+    counted.current = true;
+    fetch(`/api/lessons/${lessonId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"step":"read"}' })
+      .then((r) => (r.ok ? router.refresh() : Promise.reject()))
+      .catch(() => (counted.current = false));
+  }, [lessonId, router]);
+  const over = teacher?.player.phase === "over";
+  useEffect(() => {
+    if (over) read();
+  }, [over, read]);
+  // how the lesson stood when it was opened decides what happens as it opens
+  const atFirst = useRef({ unread, teach: teach && !held });
   const teacherRef = useRef(teacher);
   teacherRef.current = teacher;
   const host = useRef<HTMLDivElement>(null);
@@ -159,15 +182,24 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     fetch(url, { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error(`The board could not be opened (${r.status}).`);
-        return r.json() as Promise<{ spec: BoardSpec | null; scene: { elements?: El[]; appState?: Record<string, unknown>; files?: Record<string, unknown> } | null; marks?: MarksFile | null; lecture?: Lecture | null; lecturing?: boolean }>;
+        return r.json() as Promise<{ spec: BoardSpec | null; scene: { elements?: El[]; appState?: Record<string, unknown>; files?: Record<string, unknown> } | null; marks?: MarksFile | null; lecture?: Lecture | null; lecturing?: boolean; lectureFailed?: string | null }>;
       })
-      .then(({ spec, scene, marks: file, lecture, lecturing }) => {
+      .then(({ spec, scene, marks: file, lecture, lecturing, lectureFailed }) => {
         if (gone) return;
         if (lecture) {
           setLecture(lecture);
           // the lesson begins with its lecture
           if (!window.localStorage.getItem(slideKey)) go(lectureId([1]));
-        } else if (lecturing) void prepare(true);
+        } else {
+          // until its lecture is there, a new lesson opens with its text
+          if (atFirst.current.unread) setScript(true);
+          if (lecturing) void prepare(true);
+          else if (spec && atFirst.current.teach) {
+            // one that failed is not planned again by itself: that would spend the student's plan each time
+            if (lectureFailed) setError(lectureFailed);
+            else void prepare();
+          }
+        }
         setMarks(file?.marks?.length ? file.marks : null);
         setSpec(spec);
         // a board opened for the first time is laid out from the lesson's plan
@@ -186,7 +218,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     return () => {
       gone = true;
     };
-  }, [url, setMarks, setLecture, prepare, go, slideKey]);
+  }, [url, setMarks, setLecture, prepare, setError, go, slideKey]);
 
   // the Examiner's marks can be put aside to see the work alone; the choice is kept
   const [marksOn, setMarksOn] = useState(true);
@@ -550,7 +582,7 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
     <>
       <header className="board-bar">
         <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
-        <button className={`btn small ${panel ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-pressed={panel}>Lesson</button>
+        <span className="board-title" title={`${kicker} · ${title}`}><b>{title}</b></span>
         <span className="grow" />
         {held && <span className="lbl">With the Examiner</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
@@ -570,9 +602,11 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
           )}
         </div>
         {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
-        {teacher && <button className={`btn small ${script ? "" : "alt"}`} onClick={() => setScript(!script)} aria-pressed={script}>Transcript</button>}
-        {spec && api && !teacher && !held && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}
+        <button className={`btn small ${script ? "" : "alt"}`} onClick={() => setScript(!script)} aria-pressed={script}>Transcript</button>
+        {arrived && teacher && !held && !lectureSlides(slide.id) && <button className="btn small" onClick={() => { setArrived(false); pick(lectureId([1])); }}>The lecture is ready</button>}
+        {!teacher && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}
         {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={pick} />}
+        <button className={`btn small viva-door ${door} ${panel || door === "ready" ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-expanded={panel} title={door === "shut" ? "Opens when everything on the board is done. Press to see what is left" : undefined}>{door === "past" ? "✓ " : ""}Viva Voce</button>
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
@@ -597,27 +631,17 @@ export default function BoardCanvas({ lessonId, fileName, exercise, notes, back,
         </div>
         {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marks={marksOn && marks?.length ? marks : null} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
-        {initial && api && teacher && <Teacher t={teacher} api={api} host={host} here={!!lectureSlides(slide.id)} held={!!held} script={script} setScript={setScript} />}
+        {initial && api && teacher && <Teacher t={teacher} api={api} host={host} here={!!lectureSlides(slide.id)} held={!!held} />}
+        {script && <Transcript t={teacher} reading={reading} atEnd={read} close={() => setScript(false)} />}
       </div>
       {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={pick} teacher={teacher} />}
     </>
   );
 }
 
-/** A lesson written before there were lectures (or whose lecture could not be made) can be given one. */
+/** How the lecture is coming along, while there is none. */
 function Prepare({ preparing, error, prepare }: { preparing: { chars: number; model: string } | null; error: string | null; prepare: () => void }) {
-  const [open, setOpen] = useState(false);
-  if (preparing) return <span className="lbl" aria-live="polite">{preparing.model || "Claude"} is preparing the lecture… You can carry on meanwhile.</span>;
-  return (
-    <div className="board-download">
-      <button className={`btn small ${open || error ? "" : "alt"}`} onClick={() => setOpen(!open)} aria-expanded={open}>Prepare the lecture</button>
-      {(open || error) && (
-        <div className="board-download-menu" role="group" aria-label="Prepare the lecture">
-          <p style={{ margin: 0 }}>A teacher explains the lesson aloud on this board, drawing as they go. Claude plans it once, which takes several minutes and uses some of your Claude plan.</p>
-          {error && <p className="note err" style={{ margin: 0 }}>{error}</p>}
-          <button className="btn small" onClick={() => { setOpen(false); prepare(); }}>{error ? "Try again" : "Prepare it now"}</button>
-        </div>
-      )}
-    </div>
-  );
+  if (preparing) return <span className="lbl" aria-live="polite" title={`${preparing.model || "Claude"} plans it once, which takes several minutes. You can carry on meanwhile.`}>Preparing the lecture…</span>;
+  if (!error) return null;
+  return <button className="btn small alt" title={error} onClick={prepare}>The lecture failed: try again</button>;
 }

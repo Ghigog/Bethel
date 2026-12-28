@@ -39,7 +39,7 @@ export type Teacher = {
   corner: () => { x: number; y: number } | null;
 };
 
-export function useLecture({ lessonId, api, ready, held, go }: { lessonId: string; api: Api | null; /** the board is laid out */ ready: boolean; held: boolean; go: (id: string | null, slow?: boolean) => void }) {
+export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lecture being planned is there now */ came: () => void; lessonId: string; api: Api | null; /** the board is laid out */ ready: boolean; held: boolean; go: (id: string | null, slow?: boolean) => void }) {
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [player, setPlayer] = useState<Player | null>(null);
   const [following, setFollowing] = useState(true);
@@ -51,6 +51,8 @@ export function useLecture({ lessonId, api, ready, held, go }: { lessonId: strin
   const TOP = `bethel:lecture-top:${lessonId}`;
   const goRef = useRef(go);
   goRef.current = go;
+  const cameRef = useRef(came);
+  cameRef.current = came;
   const now = useRef({ following: true, at: "" });
   now.current.following = following;
 
@@ -195,7 +197,7 @@ export function useLecture({ lessonId, api, ready, held, go }: { lessonId: strin
         const got = await awake(follow);
         if (!got || ctl.signal.aborted) return;
         setLecture(got);
-        goRef.current(lectureId([1]));
+        cameRef.current();
       } catch (e) {
         if (!ctl.signal.aborted) setError((e as Error).message);
       }
@@ -204,5 +206,5 @@ export function useLecture({ lessonId, api, ready, held, go }: { lessonId: strin
     [url],
   );
 
-  return { teacher, setLecture, pick, prepare, preparing, error };
+  return { teacher, setLecture, pick, prepare, preparing, error, setError };
 }
