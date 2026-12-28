@@ -110,7 +110,7 @@ export function OnBoard({ paper, held, exercise, notes, marked, spec, api, rev, 
       {createPortal(
         // anything pressed here changes the board at once: show it at once, not when the board next reports in
         <div ref={sheet} className="on-board" onClickCapture={() => setTimeout(again, 0)} onChangeCapture={() => setTimeout(again, 0)}>
-          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} folded={marked} />}
+          {notes && <Notes notes={notes} spec={spec} api={api} rev={rev} marked={marked} />}
           {exercise && (first || !spec.sections.length) && <Exercise html={exercise} x={first?.x ?? 40} y={first?.y ?? 200} phone={phone} api={api} />}
           {spec.sections.map((s, n) => {
             const f = byId(api, s.id);
@@ -228,7 +228,7 @@ function Exercise({ html, x, y, phone, api }: { html: string; x: number; y: numb
 }
 
 /** The way around a large board, in the bar above it: every section by name, and what each still lacks. */
-export function Sections({ spec, api, rev, point }: { spec: BoardSpec; api: Api; rev: number; point: (sid: string) => void }) {
+export function Sections({ spec, api, rev, point, show }: { show: (sid: string) => void; spec: BoardSpec; api: Api; rev: number; point: (sid: string) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -251,7 +251,7 @@ export function Sections({ spec, api, rev, point }: { spec: BoardSpec; api: Api;
         <div className="sections-list">
           <span className="lbl">{doing.filter((w) => !w.missing.length).length} of {doing.length} complete</span>
           {spec.sections.map((s, n) => (
-            <button key={s.id} onClick={() => { showSection(api, s.id); point(s.id); setOpen(false); }}>
+            <button key={s.id} onClick={() => { show(s.id); point(s.id); setOpen(false); }}>
               <span className={`sections-dot ${s.kind === "instruction" ? "na" : !work[n].missing.length ? "on" : work[n].empty ? "" : "half"}`} />
               <span className="sections-name">
                 {n + 1} · {s.title}
