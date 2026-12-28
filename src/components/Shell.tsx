@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { play } from "@/lib/client/sound";
+import { voiceAhead } from "@/lib/lecture/ahead";
 import { AgentBadge } from "./Agent";
 
 const FOCUS = /^\/(lesson|viva)\//;
@@ -30,6 +31,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
     document.addEventListener("pointerdown", h);
     return () => document.removeEventListener("pointerdown", h);
   }, []);
+
+  // the teacher's voice for the lectures to come (an open lesson sees to its own)
+  const away = !bare && !path.startsWith("/lesson/");
+  useEffect(() => (away ? voiceAhead() : undefined), [away]);
 
   // Escape leaves a focus room (but not a board, where it is a drawing key: it ends a word or lets go of a shape)
   useEffect(() => {

@@ -49,6 +49,22 @@ function wav(pieces: Float32Array[]): ArrayBuffer {
   return out.buffer;
 }
 
+/** Do something that should go on while the page is out of view: a browser leaves a page holding a lock running. */
+export async function awake<T>(work: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) return work();
+  return navigator.locks.request("bethel-at-work", { mode: "shared" }, work) as Promise<T>;
+}
+
+/** Fetch the voice itself and keep it, so that it is there when the first lecture is. */
+export async function fetchVoice(signal: AbortSignal) {
+  const m = new Maker(() => {});
+  const stop = () => m.close();
+  signal.addEventListener("abort", stop);
+  await m.ask("ready").catch(() => {}); // it is tried again, and said, when there is a line to make
+  signal.removeEventListener("abort", stop);
+  m.close();
+}
+
 /** The worker, asked and answered. */
 class Maker {
   private worker = new Worker("/voice/worker.mjs", { type: "module" });
@@ -97,6 +113,8 @@ export class Voice {
   constructor(
     private lecture: Lecture,
     private changed: () => void,
+    /** how many workers at most */
+    private hands = 2,
   ) {
     this.lines = lecture.lines.map(() => null);
   }
@@ -111,15 +129,21 @@ export class Voice {
       const store = await this.store();
       if (!store) return;
       await Promise.all(
-        this.lecture.lines.map(async (l, i) => {
-          const r = await store.match(this.key(i)).catch(() => undefined);
-          const words = r && (JSON.parse(r.headers.get("x-words") || "null") as number[] | null);
-          if (!r || !words || words.length !== tokens(l.text).length || this.closed) return;
-          this.lines[i] = { url: URL.createObjectURL(await r.blob()), words, length: Number(r.headers.get("x-length")) };
-        }),
+        this.lecture.lines.map((_, i) => this.find(i, store)),
       );
       if (!this.closed) this.changed();
     })());
+  }
+
+  /** Bring in one line, if it is kept. */
+  private async find(i: number, store: Cache | null): Promise<boolean> {
+    const r = await store?.match(this.key(i)).catch(() => undefined);
+    const words = r && (JSON.parse(r.headers.get("x-words") || "null") as number[] | null);
+    if (!r || !words || words.length !== tokens(this.lecture.lines[i].text).length) return false;
+    const blob = await r.blob();
+    if (this.closed) return false;
+    this.lines[i] = { url: URL.createObjectURL(blob), words, length: Number(r.headers.get("x-length")) };
+    return true;
   }
 
   /** Make whatever is missing, the line about to be said first. */
@@ -142,14 +166,15 @@ export class Voice {
       };
       // a second pair of hands where the computer has plenty, once the voice has been fetched
       const one = start();
-      const two = (navigator.hardwareConcurrency || 1) >= 8 ? this.after(() => this.pace !== null || this.done).then(() => (this.done || this.closed ? undefined : start().catch(() => undefined))) : null;
-      await Promise.all([one, two]);
+      const two = this.hands > 1 && (navigator.hardwareConcurrency || 1) >= 8 ? this.after(() => this.pace !== null || this.done).then(() => (this.done || this.closed ? undefined : start().catch(() => undefined))) : null;
+      await awake(() => Promise.all([one, two]));
     } catch (e) {
       if (!this.closed) this.failed = (e as Error).message;
     }
     this.fetching = null;
     this.makers.forEach((m) => m.close());
     this.makers = [];
+    this.busy.clear();
     this.working = false;
     if (!this.closed) this.changed();
   }
@@ -183,6 +208,12 @@ export class Voice {
       }
       if (i < 0 || this.closed) return;
       this.busy.add(i);
+      // another page of Bethel may have made it meanwhile
+      if (await this.find(i, await this.store())) {
+        this.busy.delete(i);
+        this.changed();
+        continue;
+      }
       const start = performance.now();
       const s = spoken(this.lecture.lines[i].text, this.lecture.say);
       const cs = clauses(s);

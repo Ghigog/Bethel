@@ -72,7 +72,10 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
   const busy = p.phase === "playing" || p.phase === "waiting";
   const v = p.voice;
   const percent = (n: number) => `${Math.floor(n * 100)}%`;
-  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the teacher's voice, just this once: ${percent(v.fetching)}` : `Preparing the voice: ${percent(p.ready)}`;
+  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the teacher's voice, just this once: ${percent(v.fetching)}` : v.pace === null ? "Getting the voice ready…" : `Preparing the voice: ${percent(p.ready)}`;
+  // before Start is pressed, how far what is being made beforehand has come
+  const made = v.lines.filter(Boolean).length;
+  const early = p.begun || v.failed || v.done ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the voice: ${percent(v.fetching)}` : made || v.pace !== null ? `Voice ${percent(made / v.lines.length)} ready` : null;
   const line = p.lecture.lines[p.saying];
   const show = !held && (here || busy);
   return (
@@ -89,14 +92,17 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
                 The voice could not be made on this device, so the lecture is silent. <button className="linkish" onClick={() => v.retry()}>Try again</button>
               </p>
             )}
-            {wait && <p className="teacher-say" aria-live="polite">{wait}</p>}
             {!p.begun ? (
-              <button className="btn teacher-start" onClick={t.play}>{t.heard ? "Hear it again" : "Start the lecture"}</button>
+              <div className="teacher-first">
+                <button className="btn small teacher-start" onClick={t.play}>{t.heard ? "Hear it again" : "Start the lecture"}</button>
+                {early && <span className="lbl">{early}</span>}
+              </div>
             ) : (
               <div className="teacher-bar" role="group" aria-label="The lecture">
                 <button className="btn small" onClick={t.play}>{busy ? "Pause" : p.phase === "over" ? "Again" : "Play"}</button>
-                <input ref={bar} type="range" min={0} max={1000} step={1} defaultValue={0} aria-label="Place in the lecture" onInput={(e) => t.seek((Number(e.currentTarget.value) / 1000) * p.length)} />
-                <span ref={time} className="lbl" />
+                {wait && <span className="lbl teacher-wait" aria-live="polite">{wait}</span>}
+                <input ref={bar} hidden={!!wait} type="range" min={0} max={1000} step={1} defaultValue={0} aria-label="Place in the lecture" onInput={(e) => t.seek((Number(e.currentTarget.value) / 1000) * p.length)} />
+                <span ref={time} className="lbl" hidden={!!wait} />
                 <select className="input" value={p.rate} onChange={(e) => p.setRate(Number(e.target.value))} aria-label="Speed">
                   {[0.8, 1, 1.2, 1.5].map((r) => <option key={r} value={r}>{r}×</option>)}
                 </select>
