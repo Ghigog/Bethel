@@ -139,10 +139,15 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
   // what is fixed to the ground of a map or a figure goes wherever its area goes
   const ground = (e: Item) => /^(pin:|piece:)/.test(key(e)) || (tagOf(e) as { layer?: number } | undefined)?.layer !== undefined;
   // only what Bethel laid out counts as "the work underneath": the student's own marks and cards never set the room
-  const furniture = (e: Item) => inside(e) && !!tagOf(e)?.own && !fixed(e) && !beside(e) && !ground(e) && home(e).y + 1 >= room.y;
+  const furniture = (e: Item) => inside(e) && !!tagOf(e)?.own && !fixed(e) && !beside(e) && !ground(e) && (/^given:/.test(key(e)) ? home(e).y + home(e).height > room.y : home(e).y + 1 >= room.y);
   const head = (frame?.customData?.bethel as { state?: { head?: number } } | undefined)?.state?.head;
   // the map's tools stand in a strip above the work, which is also kept clear of the notes
   const strip = (e: Item) => (/^given:/.test(key(e)) || head === undefined ? 0 : head + 12);
+  // a mark goes with the work it lies on by its middle, not its start: a stroke or a card may begin a little above it
+  const mid = (e: Item) => {
+    const pts = (e as Item & { points?: number[][] }).points;
+    return pts?.length ? e.y + (Math.min(...pts.map((p) => p[1])) + Math.max(...pts.map((p) => p[1]))) / 2 : e.y + e.height / 2;
+  };
   const marks = elements.filter(furniture);
   const bottom = room.y + room.height;
   const first = marks.length ? Math.min(...marks.map((e) => home(e).y)) : bottom; // with none, whatever lies under the room
@@ -156,7 +161,7 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
       const e = byId.get(id)!;
       out.set(id, sh.dh ? { height: e.height + sh.dh } : { y: e.y + sh.dy });
     }
-    for (const e of elements) if (inside(e) && !fixed(e) && !beside(e) && !out.has(e.id) && (ground(e) || home(e).y + 1 >= first - 1)) out.set(e.id, { y: e.y + dy });
+    for (const e of elements) if (inside(e) && !fixed(e) && !beside(e) && !out.has(e.id) && (ground(e) || mid(home(e)) >= first - 1)) out.set(e.id, { y: e.y + dy });
   }
   return out;
 }

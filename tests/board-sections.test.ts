@@ -539,6 +539,14 @@ describe("notes pinned in a section", () => {
     const after = apply(els, fitNotes(els as never, "s1", room.height + 100));
     for (const c of cards) expect(after.find((e) => e.id === c.id)!.y).toBe(c.y + 100);
   });
+  it("take with them a mark that begins a little above the work it lies on", () => {
+    const els = make();
+    const room = els.find((e) => e.id === "s1:notes")!;
+    const area = els.find((e) => e.id === "s1:area")!;
+    const ring = { id: "ring", type: "ellipse", x: area.x + 20, y: area.y - 6, width: 40, height: 40, frameId: "s1" };
+    const after = apply([...els, ring], fitNotes([...els, ring] as never, "s1", room.height + 100));
+    expect(after.find((e) => e.id === "ring")!.y).toBe(ring.y + 100);
+  });
   it("leave a section alone when they fit", () => {
     expect(fitNotes(make() as never, "s1", 10).size).toBe(0);
   });
