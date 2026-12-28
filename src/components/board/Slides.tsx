@@ -7,7 +7,7 @@ import type { Mark } from "@/lib/board/marks";
 import { readBoard } from "@/lib/board/extract";
 import { between, type Box, boxBetween, union, type View, viewOf } from "@/lib/board/slides";
 import { type Api, byId, live } from "./scene";
-import { lectureId, lectureSlides, type Teacher } from "./useLecture";
+import { lectureId, lectureSlides, NARROW_BAR, type Teacher } from "./useLecture";
 
 /** What is being looked at: a slide by its id (a section's, or one of the notes below), or null for the whole board.
  *  A new object each time it is asked for, so asking for the slide already open brings it back into view. */
@@ -112,7 +112,7 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
       const a = api.getAppState();
       const phone = a.width < 700;
       // the drawing tools lie along the top, except with the Examiner
-      const pane = { width: a.width, height: a.height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: phone ? 90 : 62 };
+      const pane = { width: a.width, height: a.height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: (phone ? 90 : 62) + (lectureSlides(at) ? (a.width < NARROW_BAR ? 46 : 16) : 0) };
       const to = viewOf(b, pane, !at);
       const put = (v: View, more = {}) => (placed.current = v) && api.updateScene({ appState: { ...more, zoom: { value: v.zoom }, scrollX: v.scrollX, scrollY: v.scrollY } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
       cancelAnimationFrame(raf.current);

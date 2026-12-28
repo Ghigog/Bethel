@@ -18,7 +18,7 @@
       { "on": "straight up", "do": "line 450,440 450,150 grey dash thin" },
       { "on": "as you stand", "do": "look 1 2" }, { "on": "latitude", "do": "arc 450,450 150 90 90+up green" }] },
     { "text": "In Lima, at 12° S, the June sun is about 35° from straight up, and it leans to the north.", "slide": 2, "draw": [
-      { "on": "June", "do": "set dec 23.44 over=1.2" }, { "on": "35°", "do": "write 480,320 \"{abs(up)}° from straight up\" 34 green" }, { "on": "north", "do": "write 90,645 \"north\" 30 grey" }] },
+      { "on": "June", "do": "set dec 23.44 over=1.2" }, { "on": "35°", "do": "write 480,380 \"{abs(up)}° from straight up\" 34 green" }, { "on": "north", "do": "write 90,645 \"north\" 30 grey" }] },
     { "text": "By December the overhead latitude has passed to the south of the city, and the noon sun leans only about 11° the other way.", "slide": 2, "draw": [
       { "on": "passed", "do": "set dec -23.44 over=2" }, { "on": "south", "do": "write 730,645 \"south\" 30 grey" }] },
     { "text": "What decides a planting is where the shadow of a wall falls at noon, and how long it is.", "slide": 3, "draw": [
@@ -30,7 +30,7 @@
     { "text": "In December the same wall throws little more than half a metre, and to the north.", "slide": 3, "draw": [
       { "on": "December", "do": "set dec -23.44 over=1.4" }, { "on": "half", "do": "write 110,520 \"Dec: about 0.6 m\" 32" }, { "on": "north", "do": "write 90,630 \"north\" 30 grey" }] },
     { "text": "So a professional measures one shadow and works out the rest.", "slide": 4, "draw": [
-      { "on": "measures", "do": "graph 150+x*3,560-(3*tan(x*0.4))*40 x=0..180 blue" }, { "on": "rest", "do": "arrow 700,250 620,300 560,380 green" }] },
+      { "on": "measures", "do": "graph 150+x*3,560-(3*tan(x*0.4))*40 x=0..180 blue" }, { "on": "rest", "do": "arrow 420,300 480,330 560,430 green" }] },
     { "text": "The measurement takes a minute, and it is right for every bed on the plot.", "slide": 4, "draw": [{ "on": "minute", "do": "write 450,180 \"one minute, every bed\" 38 center" }] }
   ]
 }

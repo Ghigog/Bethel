@@ -52,7 +52,7 @@ describe("the words said", () => {
 });
 
 describe("reading a lecture over", () => {
-  it("passes one with nothing wrong in it but its length", () => expect(faults(() => {})).toEqual([expect.stringContaining("says only")]));
+  it("passes one with nothing wrong in it", () => expect(faults(() => {})).toEqual([]));
   it.each<[string, (l: Lecture) => void, RegExp]>([
     ["words that are not the lesson's", (l) => void (l.lines[0].text = "The sun is a star."), /not in the lesson word for word/],
     ["half a sentence", (l) => void (l.lines[0].text = "The sun is overhead somewhere"), /part way through/],
@@ -66,6 +66,7 @@ describe("reading a lecture over", () => {
     ["a line through words", (l) => void (l.lines[0].draw[0].do = "line 40,640 600,640"), /the line .* lies over the words/],
     ["a moving drawing that ends up off the slide", (l) => void (l.lines[1].draw[0].do = "sun 300,380-15*dec"), /runs off|lies over/],
     ["only one of the two sections", (l) => void l.lines.splice(6), /hardly touches "The Practical Logic"/],
+    ["too little said", (l) => void l.lines.splice(3, 6), /says only/],
     ["a slide nobody goes to", (l) => void l.slides.push("Spare"), /Slide 5 is never used/],
   ])("finds %s", (_what, change, says) => expect(faults(change).join("\n")).toMatch(says));
   it("leaves out only what cannot be used", () => {

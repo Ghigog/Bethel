@@ -18,7 +18,7 @@ export function lectureSections(body: string): { title: string; text: string }[]
   const { pages } = lessonPages(splitExercises(body).main, { onBoard: true });
   const main = pages.filter((p) => /theoretical anchor|practical logic/i.test(p.title));
   const out = (main.length ? main : pages.filter((p) => !/scholar|synaptic|friction/i.test(p.title))).map((p) => ({ title: p.title, text: plainLesson(p.md) })).filter((s) => s.text);
-  return out.reduce((n, s) => n + tokens(s.text).length, 0) >= 200 ? out : [];
+  return out.reduce((n, s) => n + tokens(s.text).length, 0) >= 150 ? out : [];
 }
 
 export function readLecture(lesson: Pick<Lesson, "path">): Lecture | null {

@@ -10,6 +10,9 @@ import { type Api, live } from "./scene";
 /* The lecture on the board: its slides lie above everything else on it, as places to look at. Nothing of them is in the
    board's file. While the teacher talks the view goes where they go, until the student moves the board themselves. */
 
+/** On a board narrower than this the teacher's bar stands above the board's own buttons, not between them. */
+export const NARROW_BAR = 920;
+
 const ID = /^lecture-(\d+(?:\+\d+)*)$/;
 export const lectureId = (slides: number[]) => `lecture-${slides.join("+")}`;
 export const lectureSlides = (id: string | null) => ID.exec(id || "")?.[1].split("+").map(Number) ?? null;

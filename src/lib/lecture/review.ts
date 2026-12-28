@@ -58,7 +58,9 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
   });
 
   const words = heard.reduce((a, b) => a + b, 0);
-  if (words < LENGTH.min) faults.push(`The lecture says only ${words} words. Say between 400 and 700.`);
+  // a short lesson has a short lecture
+  const least = Math.min(LENGTH.min, Math.round(0.6 * sections.reduce((n, s) => n + tokens(s.text).length, 0)));
+  if (words < least) faults.push(`The lecture says only ${words} words. Say more of the lesson: ${least < LENGTH.min ? `at least ${least}` : "between 400 and 700"}.`);
   if (words > LENGTH.max) faults.push(`The lecture says ${words} words, which is too long. Say between 400 and 700.`);
   sections.forEach((s, i) => {
     if (heard[i] < Math.min(80, tokens(s.text).length * 0.3)) faults.push(`The lecture hardly touches "${s.title}" (${heard[i]} words of it). It covers both sections.`);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { paint, type Pt, sheetSize } from "@/lib/lecture/draw";
 import type { Api } from "./scene";
-import type { Teacher as T } from "./useLecture";
+import { NARROW_BAR, type Teacher as T } from "./useLecture";
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -13,6 +13,7 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
   const { player: p } = t;
   const [root, setRoot] = useState<Element | null>(null);
   const [pane, setPane] = useState<Element | null>(null);
+  const [width, setWidth] = useState(1200);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bar = useRef<HTMLInputElement>(null);
   const time = useRef<HTMLSpanElement>(null);
@@ -21,7 +22,12 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
 
   useEffect(() => {
     setRoot(host.current?.querySelector(".excalidraw") || null);
-    setPane(host.current);
+    const el = host.current;
+    setPane(el);
+    if (!el) return;
+    const watch = new ResizeObserver(() => setWidth(el.clientWidth));
+    watch.observe(el);
+    return () => watch.disconnect();
   }, [host]);
 
   // one look a frame, and a new drawing only when the time or the view has changed
@@ -66,7 +72,7 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
   const busy = p.phase === "playing" || p.phase === "waiting";
   const v = p.voice;
   const percent = (n: number) => `${Math.floor(n * 100)}%`;
-  const wait = p.phase !== "waiting" ? null : v.fetching !== null ? `Fetching the teacher's voice, just this once: ${percent(v.fetching)}` : `Preparing the voice: ${percent(p.ready)}`;
+  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the teacher's voice, just this once: ${percent(v.fetching)}` : `Preparing the voice: ${percent(p.ready)}`;
   const line = p.lecture.lines[p.saying];
   const show = !held && (here || busy);
   return (
@@ -75,10 +81,10 @@ export function Teacher({ t, api, host, here, held, script, setScript }: { t: T;
       {pane &&
         show &&
         createPortal(
-          <div className="teacher">
+          <div className={`teacher${width < NARROW_BAR ? " narrow" : ""}`}>
             {busy && !t.following && <button className="btn small" onClick={t.follow}>Follow the teacher</button>}
             {v.failed && busy && line && <p className="teacher-caption" aria-live="polite">{line.text}</p>}
-            {v.failed && (
+            {v.failed && (!busy || p.saying === 0) && (
               <p className="teacher-say">
                 The voice could not be made on this device, so the lecture is silent. <button className="linkish" onClick={() => v.retry()}>Try again</button>
               </p>
@@ -108,7 +114,10 @@ function Transcript({ t, close }: { t: T; close: () => void }) {
   const { player: p } = t;
   const list = useRef<HTMLOListElement>(null);
   const at = p.begun ? p.saying : -1;
-  useEffect(() => list.current?.children[at]?.scrollIntoView({ block: "nearest" }), [at]);
+  useEffect(() => {
+    // (a newer Chrome gives back a promise here, which an effect must not return)
+    list.current?.children[at]?.scrollIntoView({ block: "nearest" });
+  }, [at]);
   return (
     <aside className="transcript" aria-label="Transcript">
       <header>
