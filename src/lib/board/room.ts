@@ -130,8 +130,11 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
   const byId = new Map(elements.map((e) => [e.id, e]));
   const home = (e: Item) => (e.containerId && byId.get(e.containerId)) || e;
   // the first thing under the directions and the notes: the Dossier boxes, then the work
+  const tagOf = (e: Item) => home(e).customData?.bethel;
+  // a Dossier box that ends where the notes begin stands beside them, and stays
+  const beside = (e: Item) => /^given:/.test(tagOf(e)?.k || "") && home(e).x + home(e).width <= room.x + 1;
   const under = elements
-    .filter((e) => e.type !== "frame" && e.id !== room.id && home(e).frameId === sid && !(home(e).customData?.bethel?.own && /^do$/.test(home(e).customData?.bethel?.k || "")))
+    .filter((e) => e.type !== "frame" && e.id !== room.id && !beside(e) && home(e).frameId === sid && !(home(e).customData?.bethel?.own && /^do$/.test(home(e).customData?.bethel?.k || "")))
     .filter((e) => home(e).y + 1 >= room.y + room.height * 0.5)
     .map((e) => home(e).y);
   const dy = under.length ? room.y + height + 12 - Math.min(...under) : room.y + height - room.height;
@@ -147,7 +150,7 @@ export function fitNotes(elements: readonly Item[], sid: string, height: number)
   if (dy > 0.5)
     for (const e of elements) {
       const t = home(e).customData?.bethel;
-      if (e.type !== "frame" && home(e).frameId === sid && t?.own && /^given:/.test(t.k || "") && !out.has(e.id)) out.set(e.id, { y: e.y + dy });
+      if (e.type !== "frame" && home(e).frameId === sid && t?.own && /^given:/.test(t.k || "") && !out.has(e.id) && !beside(e)) out.set(e.id, { y: e.y + dy });
     }
   return out;
 }

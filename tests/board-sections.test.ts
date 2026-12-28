@@ -472,20 +472,35 @@ describe("notes pinned in a section", () => {
     return layout(spec, undefined, undefined, { s1: ["Symptom: a sunset line points toward the north-east. Solution: you swapped sunrise and sunset."] }).map((e) => ({ boundElements: null, ...e, frameId: e.type === "frame" ? null : e.id.split(":")[0], height: e.height ?? 16 })) as E[];
   };
   const apply = (els: E[], fits: Map<string, any>) => els.map((e) => ({ ...e, ...(fits.get(e.id) || {}) })); // eslint-disable-line @typescript-eslint/no-explicit-any
-  it("make room for themselves when they stand taller than expected, so they never cover the Dossier box", () => {
+  it("stand beside the Dossier box, which ends where they begin", () => {
     const els = make();
     const room = els.find((e) => e.id === "s1:notes")!;
     const given = els.find((e) => e.id === "s1:given:0")!;
+    expect(given.x + given.width).toBeLessThanOrEqual(room.x);
+  });
+  it("make room for themselves when they stand taller than expected, so they never cover the work under them", () => {
+    const els = make();
+    const room = els.find((e) => e.id === "s1:notes")!;
+    const body = els.find((e) => e.id === "s1:area")!;
     const frame = els.find((e) => e.id === "s1")!;
-    const real = room.height + 120;
-    const fits = fitNotes(els as never, "s1", real);
-    const after = apply(els, fits);
+    const real = room.height + 400;
+    const after = apply(els, fitNotes(els as never, "s1", real));
     expect(after.find((e) => e.id === "s1:notes")!.height).toBe(real);
-    expect(after.find((e) => e.id === "s1:given:0")!.y).toBeGreaterThanOrEqual(room.y + real);
+    expect(after.find((e) => e.id === "s1:area")!.y).toBeGreaterThanOrEqual(room.y + real);
+    expect(body.y).toBeLessThan(after.find((e) => e.id === "s1:area")!.y);
     expect(after.find((e) => e.id === "s1")!.height).toBeGreaterThan(frame.height);
-    expect(given.y).toBeLessThan(after.find((e) => e.id === "s1:given:0")!.y);
-    // and a second look finds nothing more to do
-    expect(fitNotes(after as never, "s1", real).size).toBe(0);
+    expect(after.find((e) => e.id === "s1:given:0")!.y).toBe(els.find((e) => e.id === "s1:given:0")!.y); // beside the notes: stays
+    expect(fitNotes(after as never, "s1", real).size).toBe(0); // a second look finds nothing more to do
+  });
+  it("move the full-width Dossier box of a board saved before, so it is not covered", () => {
+    const els = make();
+    const room = els.find((e) => e.id === "s1:notes")!;
+    const given = els.find((e) => e.id === "s1:given:0")!;
+    // an old board: the Dossier box ran under the notes at the full width, below the room
+    given.width = room.x + room.width - given.x;
+    given.y = room.y + room.height + 12;
+    const after = apply(els, fitNotes(els as never, "s1", room.height + 120));
+    expect(after.find((e) => e.id === "s1:given:0")!.y).toBeGreaterThanOrEqual(room.y + room.height + 120);
   });
   it("leave a section alone when they fit", () => {
     expect(fitNotes(make() as never, "s1", 10).size).toBe(0);
