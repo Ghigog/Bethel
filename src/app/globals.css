@@ -1019,7 +1019,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .board-note.friction { --paper: #efe8fb; --edge: #cbb9ee; --tint: #6741a8; }
 .board-note-title { display: flex; width: 100%; gap: 10px; align-items: flex-start; padding: 10px 14px 8px; background: none; border: 0; font: inherit; font-size: 16px; font-weight: 800; text-align: left; color: var(--tint); cursor: pointer; }
 .board-note-kicker { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; margin-bottom: 2px; }
-.board-note .prose { padding: 0 16px 14px; font-size: 14px; line-height: 1.5; user-select: text; color: #2f3237; }
+.board-note .prose { max-width: none; padding: 0 16px 14px; font-size: 14px; line-height: 1.5; user-select: text; color: #2f3237; }
 .board-note .prose > :first-child { margin-top: 0; }
 .board-note .prose h3 { color: var(--tint); font-size: 15px; margin: 14px 0 4px; break-after: avoid; }
 .board-note .prose .callout { background: rgba(255, 255, 255, 0.55); break-inside: avoid; }
