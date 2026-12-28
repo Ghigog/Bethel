@@ -55,6 +55,22 @@ export function TermStrip({ pills, today, shown }: { pills: TermPill[]; today: s
     return () => seen.disconnect();
   }, [quarter, now]);
 
+  // a mouse wheel only turns up and down, so over the strip it scrolls the strip sideways (a trackpad's own sideways swipe is left alone)
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const by = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * el.clientWidth : e.deltaY;
+      const room = by < 0 ? el.scrollLeft : el.scrollWidth - el.clientWidth - el.scrollLeft;
+      if (room < 1) return; // at its end: the page scrolls as usual
+      e.preventDefault();
+      el.scrollLeft += by;
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+
   function pick(p: TermPill) {
     play("tap");
     setPicked(p);
