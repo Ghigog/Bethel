@@ -119,3 +119,35 @@ export function fitBoxes(elements: readonly Item[], typing: string | null = null
   }
   return out;
 }
+
+/** The notes pinned in a section are real boxes laid over the board, so they can come out taller than the room kept for
+ *  them. This makes the room (and the section) as tall as the notes really are: what lies beneath moves down, so a note
+ *  never covers the Dossier box or the work under it. `height`: how tall the notes really stand. Does nothing when they fit. */
+export function fitNotes(elements: readonly Item[], sid: string, height: number): Map<string, Fit> {
+  const out = new Map<string, Fit>();
+  const room = elements.find((e) => e.id === `${sid}:notes`);
+  if (!room || height <= 0) return out;
+  const byId = new Map(elements.map((e) => [e.id, e]));
+  const home = (e: Item) => (e.containerId && byId.get(e.containerId)) || e;
+  // the first thing under the directions and the notes: the Dossier boxes, then the work
+  const under = elements
+    .filter((e) => e.type !== "frame" && e.id !== room.id && home(e).frameId === sid && !(home(e).customData?.bethel?.own && /^do$/.test(home(e).customData?.bethel?.k || "")))
+    .filter((e) => home(e).y + 1 >= room.y + room.height * 0.5)
+    .map((e) => home(e).y);
+  const dy = under.length ? room.y + height + 12 - Math.min(...under) : room.y + height - room.height;
+  const grew = height > room.height + 0.5;
+  if (dy <= 0.5 && !grew) return out;
+  if (grew) out.set(room.id, { height });
+  if (dy > 0.5) for (const [id, s] of makeRoom(elements, sid, dy, true)) {
+    if (id === room.id) continue; // the room stays where it is: it only grows
+    const e = byId.get(id)!;
+    out.set(id, s.dh ? { height: e.height + s.dh } : { y: e.y + s.dy });
+  }
+  // the Dossier boxes stand under the notes too, and move with the rest
+  if (dy > 0.5)
+    for (const e of elements) {
+      const t = home(e).customData?.bethel;
+      if (e.type !== "frame" && home(e).frameId === sid && t?.own && /^given:/.test(t.k || "") && !out.has(e.id)) out.set(e.id, { y: e.y + dy });
+    }
+  return out;
+}

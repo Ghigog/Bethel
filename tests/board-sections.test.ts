@@ -4,7 +4,7 @@ import path from "node:path";
 import { checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, gapNames, readBoard, toDo } from "@/lib/board/extract";
-import { fitBoxes, makeRoom } from "@/lib/board/room";
+import { fitBoxes, fitNotes, makeRoom } from "@/lib/board/room";
 import { homes, mend } from "@/lib/board/mend";
 import { between, distanceKm, fromWorld, kmPerPx, project, toWorld, unproject, zoomFor } from "@/lib/board/geo";
 
@@ -461,5 +461,33 @@ describe("the places to write in", () => {
     expect(work[1].gaps.map((g) => g.key)).toEqual(["photo:0:0", "time:0", "note:0", "photo:1:0", "time:1", "note:1"]);
     // every gap points at something that is on the board
     for (const w of work) for (const g of w.gaps) expect(get(els, `${w.section.id}:${g.key}`), g.key).toBeTruthy();
+  });
+});
+
+describe("notes pinned in a section", () => {
+  type E = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const make = () => {
+    const spec = normaliseSpec({ sections: [{ kind: "map", title: "Map", lat: 31, lon: 45, widthKm: 10, instructions: "Pin it." }] });
+    spec.sections[0].given = [{ from: "From your Dossier · Plot pin", text: "Nothing is kept under this name yet." }];
+    return layout(spec, undefined, undefined, { s1: ["Symptom: a sunset line points toward the north-east. Solution: you swapped sunrise and sunset."] }).map((e) => ({ boundElements: null, ...e, frameId: e.type === "frame" ? null : e.id.split(":")[0], height: e.height ?? 16 })) as E[];
+  };
+  const apply = (els: E[], fits: Map<string, any>) => els.map((e) => ({ ...e, ...(fits.get(e.id) || {}) })); // eslint-disable-line @typescript-eslint/no-explicit-any
+  it("make room for themselves when they stand taller than expected, so they never cover the Dossier box", () => {
+    const els = make();
+    const room = els.find((e) => e.id === "s1:notes")!;
+    const given = els.find((e) => e.id === "s1:given:0")!;
+    const frame = els.find((e) => e.id === "s1")!;
+    const real = room.height + 120;
+    const fits = fitNotes(els as never, "s1", real);
+    const after = apply(els, fits);
+    expect(after.find((e) => e.id === "s1:notes")!.height).toBe(real);
+    expect(after.find((e) => e.id === "s1:given:0")!.y).toBeGreaterThanOrEqual(room.y + real);
+    expect(after.find((e) => e.id === "s1")!.height).toBeGreaterThan(frame.height);
+    expect(given.y).toBeLessThan(after.find((e) => e.id === "s1:given:0")!.y);
+    // and a second look finds nothing more to do
+    expect(fitNotes(after as never, "s1", real).size).toBe(0);
+  });
+  it("leave a section alone when they fit", () => {
+    expect(fitNotes(make() as never, "s1", 10).size).toBe(0);
   });
 });
