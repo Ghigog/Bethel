@@ -8,6 +8,8 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Section, SectionState, Tag } from "@/lib/board/spec";
 import { between, project, type Box, type View } from "@/lib/board/geo";
 import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, PAGE_INK, PAGE_MIN, PAGE_PAD, PAGE_PAPER, PAGE_SIZE, TIP } from "@/lib/board/layout";
+import { within } from "@/lib/board/mend";
+import { arrange } from "@/lib/board/photos";
 import { fitBoxes, fitNotes, makeRoom } from "@/lib/board/room";
 
 export type Api = ExcalidrawImperativeAPI;
@@ -187,19 +189,66 @@ export async function shrink(file: Blob, max = 1400): Promise<{ dataURL: string;
   return { dataURL: c.toDataURL("image/jpeg", 0.82), width: c.width, height: c.height };
 }
 
-/** Put a photograph in a slot, replacing the one that was there. */
-export async function addPhoto(api: Api, sid: string, key: string, file: Blob) {
+/** The photographs standing in a place, in the order they were added: those put there with its button, and any pasted or dragged in. */
+export function photosIn(api: Api, sid: string, key: string): El[] {
   const box = byId(api, `${sid}:${key}`);
-  if (!box) return;
-  const img = await shrink(file);
-  const fileId = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  api.addFiles([{ id: fileId, dataURL: img.dataURL, mimeType: "image/jpeg", created: Date.now() } as unknown as Parameters<Api["addFiles"]>[0][number]]);
-  const k = Math.min((box.width - 8) / img.width, (box.height - 8) / img.height);
-  const w = img.width * k;
-  const h = img.height * k;
+  return box ? live(api).filter((e) => e.type === "image" && e.fileId && !tagOf(e)?.own && (!e.frameId || e.frameId === sid) && within(e, box)) : [];
+}
+
+/** Share a place out among its photographs. What the student drew on one goes with it. */
+function share(api: Api, box: El, sid: string, had: El[], fresh: El[], gone?: string) {
+  const all = [...had, ...fresh];
+  const spots = arrange(box, all);
+  if (spots.length !== all.length) return;
+  const to = new Map<string, { at: Box; t: { k: number; tx: number; ty: number } }>();
+  had.forEach((e, i) => {
+    const k = spots[i].width / e.width;
+    to.set(e.id, { at: spots[i], t: { k, tx: spots[i].x - e.x * k, ty: spots[i].y - e.y * k } });
+  });
+  const middle = (e: El): Box => {
+    if (!Array.isArray(e.points)) return e;
+    const xs = e.points.map((p: number[]) => p[0]);
+    const ys = e.points.map((p: number[]) => p[1]);
+    return { x: e.x + Math.min(...xs), y: e.y + Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+  };
+  edit(
+    api,
+    (e) => {
+      if (e.id === gone) return null;
+      const mine = to.get(e.id);
+      if (mine) return newElementWith(e, { ...mine.at });
+      if (e.type === "image" || e.type === "frame" || tagOf(e)?.own || (e.frameId && e.frameId !== sid)) return undefined;
+      const under = had.findLast((p) => within(middle(e), p));
+      return under ? moved(e, to.get(under.id)!.t) : undefined;
+    },
+    fresh.map((e, i) => newElementWith(e, { ...spots[had.length + i] })),
+  );
+}
+
+/** Put photographs in a place, beside those already there. Returns how many could not be read as pictures. */
+export async function addPhotos(api: Api, sid: string, key: string, files: Blob[]): Promise<number> {
+  const read: Awaited<ReturnType<typeof shrink>>[] = [];
+  // one after another: a phone cannot hold ten full-size photographs open at once
+  for (const f of files) await shrink(f).then((img) => read.push(img), () => {});
+  const box = byId(api, `${sid}:${key}`);
+  if (!box || !read.length) return files.length - read.length;
   const shot = `${key}:shot`;
-  const [el] = make([{ type: "image", id: `${sid}:${shot}:${fileId}`, fileId, x: box.x + (box.width - w) / 2, y: box.y + (box.height - h) / 2, width: w, height: h }]);
-  edit(api, (e) => (tagOf(e)?.s === sid && tagOf(e)?.k === shot ? null : undefined), [newElementWith(el, { frameId: sid, status: "saved", customData: { bethel: { s: sid, k: shot } } })]);
+  const fresh = read.map((img) => {
+    const fileId = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    api.addFiles([{ id: fileId, dataURL: img.dataURL, mimeType: "image/jpeg", created: Date.now() } as unknown as Parameters<Api["addFiles"]>[0][number]]);
+    const [el] = make([{ type: "image", id: `${sid}:${shot}:${fileId}`, fileId, x: box.x, y: box.y, width: img.width, height: img.height }]);
+    return newElementWith(el, { frameId: sid, status: "saved", customData: { bethel: { s: sid, k: shot } } });
+  });
+  share(api, box, sid, photosIn(api, sid, key), fresh);
+  return files.length - read.length;
+}
+
+/** Take one photograph out of its place; the others take up the room. (Undo brings it back.) */
+export function removePhoto(api: Api, sid: string, key: string, id: string) {
+  const box = byId(api, `${sid}:${key}`);
+  const had = photosIn(api, sid, key).filter((e) => e.id !== id);
+  if (!box || !had.length) return edit(api, (e) => (e.id === id ? null : undefined));
+  share(api, box, sid, had, [], id);
 }
 
 /* ---------- the map ---------- */

@@ -620,7 +620,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
         <span className="board-title" title={`${kicker} · ${title}`}><b>{title}</b></span>
         <span className="grow" />
-        {held && <span className="lbl">Being examined</span>}
+        {held && <span className="lbl examined">Being examined</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
         {saved === "failed" && <button className="btn small" onClick={() => void save()}>Try again</button>}
         <div className="board-download">
@@ -670,7 +670,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         {initial && api && teacher && <Teacher t={teacher} api={api} host={host} here={!!lectureSlides(slide.id)} held={!!held} />}
         {script && <Transcript t={teacher} reading={reading} atEnd={read} close={() => setScript(false)} />}
       </div>
-      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} tally={tally} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={byHand} teacher={teacher} wander={() => setFollowing(false)} />}
+      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} tally={tally} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={byHand} teacher={teacher} wander={() => setFollowing(false)} viva={{ open: panel, toggle: () => setPanel(!panel) }} />}
     </>
   );
 }

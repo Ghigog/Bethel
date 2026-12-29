@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Board, type BoardNotes } from "@/components/Board";
+import { TokenCount } from "@/components/TokenCount";
+import { lessonTokens } from "@/lib/server/usage";
 import { Reader } from "@/components/Reader";
 import { professorOf } from "@/lib/server/professor";
 import Link from "next/link";
@@ -74,6 +76,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       )}
     </>
   );
+  const tokens = <TokenCount tokens={lessonTokens(lesson.id)} />;
   const reader = (
     <Reader
       lessonId={lesson.id}
@@ -113,6 +116,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         {image && <img className="reader-img" src={image} alt="" />}
         {notes}
         {pages.map((p, i) => <article key={i} className="prose" dangerouslySetInnerHTML={{ __html: r(p.md) }} />)}
+        {tokens}
       </>
     );
     const pinned: BoardNotes | null = parts && sections.length
@@ -147,6 +151,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       }
     >
       {reader}
+      {tokens}
     </Room>
   );
 }

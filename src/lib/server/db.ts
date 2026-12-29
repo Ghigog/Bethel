@@ -27,6 +27,19 @@ const MIGRATIONS = [
    CREATE TABLE IF NOT EXISTS read_progress (lesson TEXT PRIMARY KEY, pct REAL NOT NULL, updated TEXT NOT NULL);`,
   // books a lesson quotes beyond its module's References: those are ticked in the syllabus, these here
   `CREATE TABLE IF NOT EXISTS quoted_books (course TEXT NOT NULL, module INTEGER NOT NULL, book TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (course, module, book));`,
+  // tokens used by each request to Claude; place is the lesson, module or course it was made for (see usage.ts)
+  `CREATE TABLE IF NOT EXISTS usage (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     ts TEXT NOT NULL,
+     place TEXT,
+     step TEXT NOT NULL,
+     model TEXT NOT NULL,
+     input INTEGER NOT NULL,
+     cache_read INTEGER NOT NULL,
+     cache_write INTEGER NOT NULL,
+     output INTEGER NOT NULL
+   );
+   CREATE INDEX IF NOT EXISTS usage_place ON usage(place);`,
 ];
 
 export function getDb(): Database.Database {

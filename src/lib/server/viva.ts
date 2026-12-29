@@ -9,6 +9,7 @@ import { examinerRecord, recordBlock } from "./memory";
 import { parseDoc } from "./frontmatter";
 import { safeName, safeVaultPath } from "./paths";
 import { CAPSTONE_NOTE, Course, getCourse, getLesson, isLastLesson, Lesson, Module, moduleFinished, readFile, updateLessonField, Verdict, writeFile } from "./vault";
+import { countFor } from "./usage";
 import { capstoneHours, capstoneId, modulesComplete } from "./plan";
 import { CLOSING_QUESTION, lessonReflections } from "./reflections";
 import { boardToDo, clearMarks, labEvidence, type LabEvidence, readBoard, readMarks, readSpec, writeMarks } from "./board";
@@ -228,7 +229,7 @@ export function startViva(lessonId: string, evidence: string, attachments: VivaS
   if (open) return Promise.resolve(open);
   const going = starting.get(lessonId);
   if (going) return going;
-  const p = beginViva(lessonId, evidence, attachments, options).finally(() => starting.delete(lessonId));
+  const p = countFor(lessonId, () => beginViva(lessonId, evidence, attachments, options)).finally(() => starting.delete(lessonId));
   starting.set(lessonId, p);
   return p;
 }
@@ -390,7 +391,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
     const followUpsSoFar = s.questions.reduce((a, x) => a + Math.max(0, x.turns.length - 1), 0);
     const allow = !q.followUp && q.turns.length === 0 && followUpsSoFar < MAX_FOLLOWUPS;
     const user = `Question ${s.current + 1}${q.followUp ? " (follow-up)" : ""}: ${ask}\n\nThe student's answer:\n${text}\n\nGrade this answer. ${allow ? "If it is thin or misses the mechanism, you may ask one short follow-up." : "No follow-up this time: leave followUp empty."}`;
-    const g = await generateJSON<{ feedback: string; mood: Mood; followUp: string }>({
+    const g = await countFor(s.lessonId, () => generateJSON<{ feedback: string; mood: Mood; followUp: string }>({
       step: "viva",
       system: system(course),
       history: s.history,
@@ -398,7 +399,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
       schema: GRADE_SCHEMA,
       effort: "medium",
       maxTokens: 8000,
-    });
+    }));
     s.history.push({ role: "user", content: [{ type: "text", text: user }] }, { role: "assistant", content: [{ type: "text", text: JSON.stringify(g) }] });
     q.turns.push({ ask, answer: text, feedback: g.feedback, mood: g.mood });
     q.followUp = allow && g.followUp.trim() ? g.followUp.trim() : null;
@@ -410,7 +411,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
   // timing audit, then the verdict
   s.timing.answer = text;
   const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
-  const c = await generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
+  const c = await countFor(s.lessonId, () => generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
     step: "viva",
     system: system(course),
     history: s.history,
@@ -418,7 +419,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
     schema: CLOSE_SCHEMA,
     effort: "high",
     maxTokens: 8000,
-  });
+  }));
   s.history.push({ role: "user", content: [{ type: "text", text: user }] }, { role: "assistant", content: [{ type: "text", text: JSON.stringify(c) }] });
   s.timing.note = c.timingNote;
   s.verdict = c.verdict;

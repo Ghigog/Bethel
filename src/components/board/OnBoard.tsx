@@ -11,7 +11,7 @@ import type { Mark } from "@/lib/board/marks";
 import type { BoardNotes } from "../Board";
 import { Notes } from "./Notes";
 import { WritingPage } from "./WritingPage";
-import { addPhoto, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, refitPages, removeLastPin, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, tagOf } from "./scene";
+import { addPhotos, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, photosIn, refitPages, removeLastPin, removePhoto, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, tagOf } from "./scene";
 
 export type MapMode = { sid: string; mode: "move" | "pin" } | null;
 export type MapActions = { zoom: (sid: string, dz: number) => void; goTo: (sid: string, lon: number, lat: number, z?: number) => void; layerPictures: (s: Section) => void };
@@ -368,24 +368,40 @@ function Prediction({ s, api, text }: { s: Section; api: Api; text: string }) {
   );
 }
 
+/** A place for photographs: as many as it takes to show the work. */
 function PhotoButton({ api, sid, slot, label }: { api: Api; sid: string; slot: string; label: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const has = live(api).some((e) => tagOf(e)?.s === sid && tagOf(e)?.k === `${slot}:shot`);
+  const [unread, setUnread] = useState(0);
   const box = byId(api, `${sid}:${slot}`);
   if (!box) return null;
-  // in the middle of an empty slot; out of the picture's way, in the corner, once there is one
+  const shots = photosIn(api, sid, slot);
+  const has = shots.length > 0;
+  // in the middle of an empty slot; out of the pictures' way, in the corner, once there are some
   return (
-    <div className={`slot-photo ${has ? "has" : ""}`} style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>
-      <input ref={input} type="file" accept="image/*" hidden data-slot={`${sid}:${slot}`} onChange={async (e) => {
-        const f = e.target.files?.[0];
-        e.target.value = "";
-        if (!f) return;
-        setBusy(true);
-        try { await addPhoto(api, sid, slot, f); } finally { setBusy(false); }
-      }} />
-      <button className="btn small alt" disabled={busy} onClick={() => input.current?.click()} aria-label={`${has ? "Replace" : "Add"} photo: ${label}`}>{busy ? "Adding…" : has ? "Replace" : "＋ Photo"}</button>
-    </div>
+    <>
+      <div className={`slot-photo ${has ? "has" : ""}`} style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>
+        <input ref={input} type="file" accept="image/*" multiple hidden data-slot={`${sid}:${slot}`} onChange={async (e) => {
+          const files = [...(e.target.files || [])];
+          e.target.value = "";
+          if (!files.length) return;
+          setBusy(true);
+          setUnread(0);
+          try { setUnread(await addPhotos(api, sid, slot, files)); } finally { setBusy(false); }
+        }} />
+        <div className="slot-photo-add">
+          {unread > 0 && <span role="alert">{unread === 1 ? "One file" : `${unread} files`} could not be opened. Try JPEG or PNG.</span>}
+          <button className="btn small alt" disabled={busy} onClick={() => input.current?.click()} aria-label={`Add ${has ? "more photos" : "photos"}: ${label}`}>{busy ? "Adding…" : has ? "＋ Add" : "＋ Photos"}</button>
+        </div>
+      </div>
+      {shots.map((e, i) => (
+        <button key={e.id} className="slot-photo-x" style={{ left: e.x + e.width - 22, top: e.y + 2 }} disabled={busy} onClick={(ev) => {
+          // the button goes with its photo: hand the keyboard back to the board, so that Ctrl+Z works at once
+          ev.currentTarget.closest<HTMLElement>(".excalidraw")?.focus({ preventScroll: true });
+          removePhoto(api, sid, slot, e.id);
+        }} title="Remove this photo" aria-label={`Remove photo ${i + 1} of ${shots.length}: ${label}`}>×</button>
+      ))}
+    </>
   );
 }
 

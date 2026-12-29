@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { execFileSync, spawn } from "node:child_process";
 import os from "node:os";
 import { planToken } from "./settings";
+import type { Used } from "./usage";
 
 /**
  * Claude Code provider: runs the locally installed, signed-in `claude` CLI in headless mode,
@@ -86,7 +87,14 @@ export function startLogin(): void {
 }
 
 /** tools: built-in tools to switch on (none by default); allow: the permission rules that let them run without asking. */
-export type CliRun = { system: string; /** Words alone, or words with pictures and PDFs among them. */ prompt: string | Anthropic.Beta.Messages.BetaContentBlockParam[]; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; /** pieces of a structured answer that arrives as a tool call's input */ onJson?: (t: string) => void; onText?: (t: string) => void; /** Told the full id of the model Claude Code uses. */ onModel?: (id: string) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
+export type CliRun = { system: string; /** Words alone, or words with pictures and PDFs among them. */ prompt: string | Anthropic.Beta.Messages.BetaContentBlockParam[]; schema?: Record<string, unknown>; model?: string; effort?: string; tools?: string[]; allow?: string[]; /** pieces of a structured answer that arrives as a tool call's input */ onJson?: (t: string) => void; onText?: (t: string) => void; /** Told the full id of the model Claude Code uses. */ onModel?: (id: string) => void; /** Told what the request used, also when it failed. */ onUsed?: (used: Used[]) => void; /** Sign in with this plan token instead of the saved one. */ token?: string; /** Give up after this many milliseconds. */ timeout?: number };
+
+type CliUsage = { modelUsage?: Record<string, { inputTokens?: number; outputTokens?: number; cacheReadInputTokens?: number; cacheCreationInputTokens?: number }> };
+
+/** Claude Code's own count at the end of a run, model by model: a page it read may have been summed up by a smaller one. */
+function usedIn(r: CliUsage): Used[] {
+  return Object.entries(r.modelUsage || {}).map(([model, u]) => ({ model, input: u.inputTokens || 0, cacheRead: u.cacheReadInputTokens || 0, cacheWrite: u.cacheCreationInputTokens || 0, output: u.outputTokens || 0 }));
+}
 
 /** One headless turn, with no tools unless o.tools names some. Streams text through onText; returns the final text and structured output. */
 export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown }> {
@@ -114,7 +122,7 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
     const child = spawn(bin(), args, { env: o.token ? childEnv(process.env, o.token) : childEnv(), cwd: os.tmpdir(), stdio: ["pipe", "pipe", "pipe"], timeout: o.timeout });
     let buf = "";
     let err = "";
-    let result: { is_error?: boolean; subtype?: string; result?: string; structured_output?: unknown; errors?: string[] } | null = null;
+    let result: { is_error?: boolean; subtype?: string; result?: string; structured_output?: unknown; errors?: string[] } & CliUsage | null = null;
     let streamed = "";
 
     child.on("error", (e: NodeJS.ErrnoException) =>
@@ -146,6 +154,7 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
       }
     });
     child.on("close", (code, signal) => {
+      if (result) o.onUsed?.(usedIn(result));
       if (!result && signal && o.timeout) return reject(new CliError("Claude Code didn't answer in time. Try again in a moment."));
       if (result && !result.is_error && (result.subtype === "success" || !result.subtype))
         return resolve({ text: result.result ?? streamed, structured: result.structured_output });

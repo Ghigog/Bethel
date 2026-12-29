@@ -871,7 +871,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 
 /* ---------- the Lab board: a whiteboard that fills the window ---------- */
 .board { position: fixed; inset: 0; z-index: 50; display: flex; background: #fff; }
-.board-work { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.board-work { flex: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; }
 /* the lesson beside its board: tabs at the top, the page, and the way on at the foot */
 .lesson-panel { width: clamp(360px, 32vw, 500px); flex: none; overflow-y: auto; scrollbar-width: none; background: var(--surface); padding: 0 18px; }
 .lesson-panel::-webkit-scrollbar { display: none; }
@@ -888,7 +888,11 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .lesson-head { padding: 14px 0 0; line-height: 1.25; }
 .lesson-head b { display: block; font-size: 17px; }
 .board-title { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 6px; }
-@media (max-width: 1100px) { .board-title { display: none; } }
+/* The top bar goes by its own width (the room the Viva panel leaves), not the window's. Wide: the title takes the leftover room and truncates, so the buttons stay on one row. Narrower: the title goes, then the "Being examined" label, so the buttons still fit. Wrapping is only the last resort. */
+.board-bar > .grow { display: none; } .board-title { flex: 1 1 0; }
+@container (max-width: 899px) { .board-title { display: none; } .board-bar > .grow { display: block; } }
+@container (max-width: 800px) { .board-bar .examined { display: none; } }
+@container (max-width: 739px) { .board-bar { gap: 5px; } .board-status { min-width: 0; } }
 .viva-door.shut.alt { color: var(--mut); }
 .viva-door.past.alt { color: var(--green); }
 .viva-door.ready { animation: glow 1.8s ease-in-out infinite; }
@@ -1068,6 +1072,10 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .tick:hover { background: rgba(90, 170, 220, 0.14); }
 .slot-photo { display: grid; place-items: center; pointer-events: none; }
 .slot-photo.has { place-items: end; padding: 4px; opacity: 0.85; }
+.slot-photo-add { display: grid; justify-items: inherit; gap: 4px; }
+.slot-photo-add [role="alert"] { padding: 2px 8px; border-radius: 8px; background: #fff; color: var(--warm); font-size: 12px; }
+.slot-photo-x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(40, 50, 60, 0.6); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.slot-photo-x:hover { background: rgba(40, 50, 60, 0.9); }
 .watch { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; height: 32px; }
 .watch-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--blue); }
 .watch-clock.run { color: var(--warm); }
@@ -1220,3 +1228,11 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .transcript li details p { margin: 4px 0 0; }
 .panel-professor { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .lesson-head .panel-professor b { font-size: 22px; line-height: 1.2; }
+
+/* what a lesson used of Claude, at the lesson's foot */
+.tokens { font-size: 12px; color: var(--mut); }
+.tokens summary { cursor: pointer; font-weight: 700; }
+.tokens table { width: 100%; max-width: 420px; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tokens th, .tokens td { padding: 4px 0; text-align: right; border-bottom: 1px solid var(--line-2); }
+.tokens th:first-child, .tokens td:first-child { text-align: left; }
+.tokens p { margin: 8px 0 0; }
