@@ -295,7 +295,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     if (!lab && options.unfinished && spec && readBoard(lesson) === null) lab = { text: boardText(spec, {}), images: [] };
     if (lab) plan = spec;
     if (lab?.text)
-      subject += `\n<lab_board note="The student did this lesson's Lab on a whiteboard inside the app. This is everything they put on it, section by section, read off the board by the app: their own words exactly, stopwatch times as recorded, pins with coordinates. A picture of the whole board follows, then its maps and drawings one by one and every photograph they added. Judge the Lab from this; an empty section is work not done.">\n${lab.text}\n</lab_board>`;
+      subject += `\n<lab_board note="The student did this lesson's Lab on a whiteboard inside the app. This is everything they put on it, section by section, read off the board by the app: their own words exactly, stopwatch times as recorded, pins with coordinates. A picture of the whole board follows, then its maps and drawings one by one and every photograph they added. Judge the Lab from this; an empty section is work not done. Work the lesson or exercise asks for that no section here has a place for was never put to the student: that is the board's fault, not theirs.">\n${lab.text}\n</lab_board>`;
     begin =
       (plan
         ? "Begin the Viva Voce: mark the student's board, with its tally, then write the opening, the critique, the three stress-test questions, the Socratic probe and the blind spot."

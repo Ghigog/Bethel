@@ -45,6 +45,11 @@ describe("teaching prompts", () => {
     expect(s).toContain("handed in empty, the verdict is Re-examine");
     expect(s).toContain("not an automatic failure");
   });
+  it("the Examiner never holds against the student what the board had no place for", () => {
+    const s = systemPrompt("viva");
+    expect(s).toContain("a fault in the board and never the student's");
+    expect(s).toContain("Do not explain another fault by its absence");
+  });
   it("the Examiner marks the board in three pens, by number, in few words", () => {
     const s = systemPrompt("viva");
     for (const pen of ["**green**, with a `tick`", "**red**, with a `cross`", "**blue**"]) expect(s).toContain(pen);

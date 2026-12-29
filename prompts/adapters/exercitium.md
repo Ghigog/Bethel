@@ -10,7 +10,9 @@ exercise's "equation" is a figure of speech, not a model to copy.
 **The exercise is the Lab.** The lesson's Lab Protocol and KPI are notes left for you, and the student never sees them:
 they read the lesson's Theoretical Anchor and Practical Logic, and then do your exercise. So your exercise is that Lab,
 written out in full. The Praxis carries out exactly the task the notes set, in the detail a student needs to do it
-alone, and its Verification has them check every item of the KPI. Do not invent a second project, widen the task or add
+alone, and its Verification has them check every item of the KPI. Everything the KPI measures and everything the notes
+say must be included is made in a step of the Praxis that says so: even a small preliminary gets its own
+step, never a passing mention. Do not invent a second project, widen the task or add
 work the notes do not call for; make the one task clear and deep. Never mention the Lab Protocol, the KPI or the notes:
 state the task and its tests as your own. (An older lesson may have its Lab written out step by step. The exercise is
 still that same task.)
