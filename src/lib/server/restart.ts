@@ -43,6 +43,8 @@ export function setModuleAside(slug: string, moduleNumber: number, when = new Da
       const old = l.id + suffix;
       db.prepare(`UPDATE events SET lesson = ? WHERE lesson = ?`).run(old, l.id);
       db.prepare(`UPDATE usage SET place = ? WHERE place = ?`).run(old, l.id);
+      db.prepare(`UPDATE times SET lesson = ? WHERE lesson = ?`).run(old, l.id);
+      db.prepare(`UPDATE timed_lessons SET lesson = ? WHERE lesson = ?`).run(old, l.id);
       db.prepare(`UPDATE viva_sessions SET lesson = ? WHERE lesson = ?`).run(old, l.id);
       // blind spots a later Viva marked as resolved are named by lesson too
       db.prepare(`UPDATE events SET meta = replace(meta, ?, ?) WHERE type = 'viva' AND meta IS NOT NULL`).run(JSON.stringify(l.id), JSON.stringify(old));

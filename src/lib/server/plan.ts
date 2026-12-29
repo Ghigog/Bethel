@@ -3,6 +3,8 @@ import { restDays } from "../recovery";
 import { buildPlan, PlanTask, Rest, Session } from "../schedule";
 import { allEvents, GameEvent } from "./events";
 import { getSettings } from "./settings";
+import { hoursAt } from "../times";
+import { paces } from "./times";
 import { Course, courseProgress, Lesson, listCourses, moduleFinished } from "./vault";
 
 export type Stage = "read" | "exercise" | "viva" | "done";
@@ -69,7 +71,7 @@ export function orderedCourses(courses = listCourses()): Course[] {
   return [...active].sort((a, b) => courseProgress(b).done - courseProgress(a).done || a.name.localeCompare(b.name));
 }
 
-export function courseQueue(c: Course, events: GameEvent[]): PlanTask[] {
+export function courseQueue(c: Course, events: GameEvent[], /** the student's measured pace in this course */ pace: number | null = null): PlanTask[] {
   const q: PlanTask[] = [];
   const base = { course: c.name, courseSlug: c.slug, color: c.color };
   let lastWithLessons = 0;
@@ -81,7 +83,7 @@ export function courseQueue(c: Course, events: GameEvent[]): PlanTask[] {
       prev = l;
       const st = lessonStage(l, events);
       if (st === "done") continue;
-      const studyHours = Math.max(0.5, l.hours - 0.5);
+      const studyHours = Math.max(0.5, hoursAt(l.hours, pace) - 0.5);
       if (st === "read" || st === "exercise")
         q.push({
           ...base, kind: "study", lessonId: l.id, module: m.number, title: l.title,
@@ -97,7 +99,7 @@ export function courseQueue(c: Course, events: GameEvent[]): PlanTask[] {
     // lessons still to be written have their place in the plan too, under the ids they will have
     for (const l of m.planned) {
       const task = { ...base, lessonId: `${c.slug}/${m.numeral.toLowerCase()}/${l.number}`, module: m.number, title: l.title };
-      q.push({ ...task, kind: "study", hours: Math.max(0.5, l.hours - 0.5) }, { ...task, kind: "viva", hours: 0.5 });
+      q.push({ ...task, kind: "study", hours: Math.max(0.5, hoursAt(l.hours, pace) - 0.5) }, { ...task, kind: "viva", hours: 0.5 });
     }
   }
   const cap = capstoneState(c, events);
@@ -134,7 +136,8 @@ export function currentPlan(today = ymd(new Date())): { sessions: Session[]; fin
   const courses = listCourses();
   const events = allEvents();
   const ordered = orderedCourses(courses);
-  const queues = ordered.map((c) => courseQueue(c, events)).filter((q) => q.length);
+  const pace = paces(ordered, events);
+  const queues = ordered.map((c) => courseQueue(c, events, pace.get(c.name))).filter((q) => q.length);
   const plan = buildPlan({ today, studyDays: s.studyDays, weeklyHours: s.weeklyHours, queues });
   return { ...plan, courses };
 }

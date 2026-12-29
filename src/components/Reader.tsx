@@ -10,6 +10,8 @@ import { NeedsAgent } from "./Agent";
 import { ProfessorFace } from "./Professor";
 import { useBoard } from "./Board";
 import type { Mark, TallyRow } from "@/lib/board/marks";
+import { questionPart } from "@/lib/times";
+import { useMeter } from "./useMeter";
 import { useViva, VivaChat } from "./VivaChat";
 
 /** May a board be handed in with work still to do on it? The Examiner marks what is missing. */
@@ -24,6 +26,8 @@ export function Reader(props: {
   stage: Stage;
   /** the lesson is a board: it is taught and read there, and this is only its Viva Voce, beside it */
   onBoard: boolean;
+  /** nothing has been done on the lesson yet */
+  untouched: boolean;
   numeral: string;
   number: number;
   /** an examination already under way */
@@ -65,6 +69,9 @@ export function Reader(props: {
   // beside a board the examination is held here, as a chat; without one it has a room of its own
   const chat = useViva({ lessonId: props.lessonId, open: props.onBoard ? props.openViva : null });
   const { viva } = chat;
+  // whose time it is, for the count of how long each part of the lesson takes (with a board, the board keeps the count)
+  if (board) board.asking.current = chat.busy ? null : viva ? (questionPart(viva) ?? undefined) : undefined;
+  useMeter(props.lessonId, props.untouched, () => ({ id: props.onBoard || page === VIVA ? null : page === EXERCISE ? "exercise" : "reading" }));
   const shut = props.onBoard && stage !== "done" && !viva && !chat.busy && !chat.error && !finished;
   const shown = page;
   const chatting = shown === VIVA && !!viva;

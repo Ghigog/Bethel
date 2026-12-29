@@ -7,6 +7,8 @@ import { Room } from "./Room";
 import { type Professor, shortName } from "@/lib/professor";
 import { Mascot } from "./Mascot";
 import { ProfessorFace } from "./Professor";
+import { questionPart } from "@/lib/times";
+import { useMeter } from "./useMeter";
 import { useViva, VivaChat } from "./VivaChat";
 import { Writer, clearDraft } from "./Writer";
 
@@ -23,6 +25,9 @@ export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, b
   const [mode, setMode] = useState<"intro" | "past">(past && !open ? "past" : "intro");
   const [evidence, setEvidence] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+
+  // (a lesson opened here first has no reading or exercise counted, so it is never one measured whole)
+  useMeter(lesson.id, false, () => ({ id: busy ? null : viva ? questionPart(viva) : mode === "intro" ? "evidence" : null }));
 
   const done = viva?.status === "done";
   const lastMood = (() => {
