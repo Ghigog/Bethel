@@ -652,7 +652,6 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         {!teacher && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}
         {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={byHand} />}
         <button className={`btn small viva-door ${door} ${panel || door === "ready" ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-expanded={panel} title={door === "shut" ? "Opens when everything on the board is done. Press to see what is left" : undefined}>{door === "past" ? "✓ " : ""}Viva Voce</button>
-        <ReportButton className="btn small alt report-flag" view={[`Slide: ${spec?.sections.find((s) => s.id === slide.id)?.title || slide.id || "the whole board"}`, panel && "Viva Voce open"].filter(Boolean).join(", ")} />
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">
@@ -674,6 +673,8 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
           ) : (
             <div className="board-wait">Laying out the board…</div>
           )}
+          {/* (not on the top bar, which has no room to spare beside an open Viva) */}
+          <ReportButton className="round-btn board-flag" view={[`Slide: ${spec?.sections.find((s) => s.id === slide.id)?.title || slide.id || "the whole board"}`, panel && "Viva Voce open"].filter(Boolean).join(", ")} />
         </div>
         {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marks={marksOn && marks?.length ? marks : null} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} marking={marking} />}

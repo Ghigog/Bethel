@@ -43,7 +43,7 @@ Unlocking a module plans all of it, then writes its first lesson. The outline is
 
 ## Reporting a problem
 
-The flag (beside Settings, under the way out of a lesson or Viva, on the board's top bar) opens a short form. What is written is kept in `app.db` with the lesson, the page, what was open on it and the errors of the last half hour, and the form shows those errors before anything is sent. Settings > Reported problems lists them, to read and mark as dealt with. Reports stay on the server, are part of the export, and are never put in a prompt: they do not change how a course is taught.
+The flag (beside Settings, under the way out of a lesson or Viva, in the bottom right corner of the board) opens a short form. What is written is kept in `app.db` with the lesson, the page, what was open on it and the errors of the last half hour, and the form shows those errors before anything is sent. Settings > Reported problems lists them, to read and mark as dealt with. Reports stay on the server, are part of the export, and are never put in a prompt: they do not change how a course is taught.
 
 ## Pausing a course
 
