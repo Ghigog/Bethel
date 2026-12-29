@@ -47,6 +47,9 @@ describe("counting active time", () => {
     const m = new Meter(0);
     run(m, 0, 900, { id: "lecture:1", live: true });
     expect(m.take()).toEqual({ "lecture:1": 900_000 });
+    // and the five minutes start when it stops, not when the mouse last moved
+    m.stir(run(m, 900_000, 240, { id: "s1" }));
+    expect(m.take()).toEqual({ s1: 240_000 });
   });
   it("counts nothing while the professor reads", () => {
     const m = new Meter(0);

@@ -25,8 +25,8 @@ export function useMeter(lessonId: string, /** nothing had been done on the less
     const look = () => {
       const now = performance.now();
       const here = at.current(touched);
-      // out of sight, only the lecture goes on: it can be listened to
-      meter.tick(now, document.visibilityState === "visible" || here.live ? here : { id: null });
+      // out of sight nothing counts, not even a lecture left playing
+      meter.tick(now, document.visibilityState === "visible" ? here : { id: null });
       // an answer just sent is reported before the verdict on it can come
       if (now - sent > REPORT_MS || (before && !here.id)) report();
       before = here.id;
