@@ -6,6 +6,9 @@ import { drawFace, pose } from "@/lib/face";
 import { Voice } from "@/lib/lecture/voice";
 import type { Face, Professor } from "@/lib/professor";
 
+/** How long after the last sound the eyes stay on the student, in milliseconds: longer than any pause inside a speech. */
+const HOLD = 2000;
+
 /** A professor's face. `alive`: it blinks and its eyes follow the pointer; `mouth` is asked, many times a second, how far
  *  the mouth is open (0 to 1). */
 export function ProfessorFace({ face, size = 96, alive = false, mouth, name }: { face: Face; size?: number; alive?: boolean; mouth?: () => number; /** said by a screen reader; without it the face is only for show */ name?: string }) {
@@ -18,6 +21,7 @@ export function ProfessorFace({ face, size = 96, alive = false, mouth, name }: {
     let raf = 0;
     let at: [number, number] = [0, 0];
     const now: [number, number] = [0, 0];
+    let spoke = -Infinity;
     const move = (e: PointerEvent) => {
       const b = el.getBoundingClientRect();
       at = [(e.clientX - b.x - b.width / 2) / 220, (e.clientY - b.y - b.height * 0.54) / 220];
@@ -26,8 +30,9 @@ export function ProfessorFace({ face, size = 96, alive = false, mouth, name }: {
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
       const open = ask.current?.() ?? 0;
-      // whoever is spoken to is looked at
-      const to = open > 0 ? [0, 0] : at;
+      if (open > 0) spoke = t;
+      // whoever is spoken to is looked at, through the silences between words and sentences too
+      const to = t - spoke < HOLD ? [0, 0] : at;
       now[0] += (to[0] - now[0]) * 0.15;
       now[1] += (to[1] - now[1]) * 0.15;
       pose(el, face, now, open, t % 4300 < 130);
