@@ -368,6 +368,9 @@ function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after, who }: {
       {(viva.resolved || []).map((b) => (
         <div key={b.lesson} className="note warm"><b>Blind spot resolved:</b> {b.title}. It was named in {b.from}.</div>
       ))}
+      {(viva.putRight || []).map((f) => (
+        <div key={f.id} className="note warm"><b>Put right:</b> {f.title}. It was marked in {f.from}.</div>
+      ))}
       {again && (
         <div className="note">
           Back to the bench. Do the work {who === "The Examiner" ? "the Examiner" : who} found missing or wrong, then {capstone ? "defend the Capstone again" : onBoard ? "hand the board in again" : "sit the Viva Voce again"}.
