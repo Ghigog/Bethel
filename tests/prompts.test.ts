@@ -50,6 +50,11 @@ describe("teaching prompts", () => {
     expect(s).toContain("a fault in the board and never the student's");
     expect(s).toContain("Do not explain another fault by its absence");
   });
+  it("the Viva is answered in the Viva, and never sends the student back to the board", () => {
+    const s = systemPrompt("viva");
+    expect(s).toContain("Never ask, tell or invite the student to write, add, correct, fill in, move or redraw anything on the board");
+    expect(s).toContain("take what they typed as the whole answer");
+  });
   it("the Examiner marks the board in three pens, by number, in few words", () => {
     const s = systemPrompt("viva");
     for (const pen of ["**green**, with a `tick`", "**red**, with a `cross`", "**blue**"]) expect(s).toContain(pen);

@@ -85,10 +85,10 @@ const OPEN_SCHEMA = {
     deviation: { type: "string", description: "Markdown. Where the student diverged from the protocol; creative insight or fundamental error." },
     questions: {
       type: "array",
-      description: "Exactly three stress-test questions.",
+      description: "Exactly three stress-test questions, each to be answered in words here in the Viva, never by changing the board.",
       items: { type: "object", additionalProperties: false, required: ["title", "text"], properties: { title: { type: "string" }, text: { type: "string" } } },
     },
-    probe: { type: "string", description: "The Socratic probe on the lesson's Practical Logic." },
+    probe: { type: "string", description: "The Socratic probe on the lesson's Practical Logic, to be answered in words here in the Viva, never by changing the board." },
     blindSpotTitle: { type: "string" },
     blindSpot: { type: "string", description: "Markdown. The blind spot and exactly what to review." },
   },
@@ -114,9 +114,9 @@ const GRADE_SCHEMA = {
   additionalProperties: false,
   required: ["feedback", "mood", "followUp"],
   properties: {
-    feedback: { type: "string", description: "One to three sentences of inline examiner feedback on this answer." },
+    feedback: { type: "string", description: "One to three sentences of inline examiner feedback on this answer. Never asks for a change to the board." },
     mood: { type: "string", enum: ["impressed", "satisfied", "unconvinced"] },
-    followUp: { type: "string", description: "A short follow-up question if the answer is thin and a follow-up is allowed, else an empty string." },
+    followUp: { type: "string", description: "A short follow-up question if the answer is thin and a follow-up is allowed, to be answered in words here and never by changing the board; else an empty string." },
   },
 };
 
