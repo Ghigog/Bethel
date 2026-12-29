@@ -125,8 +125,8 @@ const CLOSE_SCHEMA = {
   additionalProperties: false,
   required: ["timingNote", "timeRatio", "verdict", "summary", "closing", "resolved"],
   properties: {
-    timingNote: { type: "string", description: "One or two sentences on the timing answer, to calibrate future estimates." },
-    timeRatio: { type: "number", description: "The student's actual time divided by the estimate, as best the timing answer allows (1.5 means half as long again). Use 1 if the answer does not say." },
+    timingNote: { type: "string", description: "One to three sentences: what the timing answer says, to calibrate future estimates, and, if the student gave feedback on the course, a plain acknowledgement of it." },
+    timeRatio: { type: "number", description: "The student's actual time divided by the estimate, as best the timing answer allows (1.5 means half as long again). Use 0 if the answer does not say how long it took." },
     resolved: {
       type: "array",
       description: "The lesson attribute of each open blind spot in your examiner_record that this examination showed the student has now resolved. Empty if none, or if there was no record.",
@@ -354,7 +354,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     questions,
     current: 0,
     timing: {
-      ask: `How did your actual time compare to the ${hours}-hour estimate? If it took much longer, was the friction the apparatus (tools) or the conceptual load (theory)?`,
+      ask: `How did your actual time compare to the ${hours}-hour estimate? If it took much longer, was the friction the apparatus (tools) or the conceptual load (theory)? And let me know any other feedback you have about this course.`,
       answer: null,
       note: null,
     },
@@ -410,7 +410,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
 
   // timing audit, then the verdict
   s.timing.answer = text;
-  const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
+  const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination. What the student says here about the time or the course is feedback for the writer of the lessons, not part of the work: it never counts for or against them in the verdict.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
   const c = await countFor(s.lessonId, () => generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
     step: "viva",
     system: system(course),

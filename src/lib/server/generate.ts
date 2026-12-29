@@ -10,7 +10,7 @@ import { toRoman } from "./roman";
 import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, listDir, Module, readFile, readOutline, removePath, renamePath, slugify, writeFile, writeOutline } from "./vault";
 import { COURSES } from "./paths";
 import { allEvents, record } from "./events";
-import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
+import { examinerRecord, feedbackBlock, recordBlock, recordIsEmpty, USE_FEEDBACK } from "./memory";
 import { addSections, type BoardSpec, normaliseSpec, SPEC_SCHEMA } from "../board/spec";
 import { writeSpec } from "./board";
 import { lectureSections, planLecture, speakerOf, writeLecture } from "./lecture";
@@ -168,6 +168,9 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
   const remember = recordIsEmpty(memory)
     ? ""
     : " The examiner_record holds the Examiner's notes on this student. As VIVA VOCE directs, use its timing audits to set each Temporal Weight by the student's real pace, and where a lesson touches an open blind spot, build its review into that lesson.";
+  // what the student said about the course themselves: for new lessons, not for an update of one they already have
+  const said = feedbackBlock(memory);
+  const heed = said ? USE_FEEDBACK : "";
   // for one lesson of an outline: its hours are already set, but blind spots found since then can still be reviewed in it
   const review = memory.open.length ? " The examiner_record holds the Examiner's notes on this student. Where this lesson touches an open blind spot, build its review into the lesson. Keep the Temporal Weight the lesson_map gives it." : "";
   const context = [
@@ -175,7 +178,7 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
     ...(remember ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
     { type: "text" as const, text: `<example_lesson note="a finished lesson from the Civilization course; match its depth and richness, not its content. It was written before one change, so follow the instructions over it there: it has a Scholar's Library section, and new lessons have none, because their books are quoted inside the argument. Its Lab Protocol is written out in full, where a new lesson leaves only notes for the exercise writer">\n${ex.main}\n</example_lesson>` },
   ];
-  return { context, remember, review, modName };
+  return { context, remember, review, heed, said, modName };
 }
 
 /** Pass 3: the Lab board plan for one lesson, laid out from its exercise (or, for a lesson that has none, from its
@@ -288,7 +291,7 @@ type Reporter = ReturnType<typeof reporter>;
 
 /** Pass 1: the module's outline, saved beside its lessons. Each lesson is written from it later. */
 async function outlineModule(course: Course, mod: Module, r: Reporter) {
-  const { context, remember, modName } = await moduleContext(course, mod);
+  const { context, remember, heed, said, modName } = await moduleContext(course, mod);
   const plan = await generateJSON<{ lessons: { title: string; hours: number; tags: string[]; focus: string; brief?: string }[] }>({
     step: "lessonMap",
     system: SYSTEM("protocolus"),
@@ -297,7 +300,7 @@ async function outlineModule(course: Course, mod: Module, r: Reporter) {
     schema: PLAN_SCHEMA,
     onProgress: () => r.tick(1),
     onModel: r.onModel,
-    content: [...context, { type: "text", text: `Pass 1. The student wishes to tackle ${modName}. Give the Lesson Map plan now.${remember}` }],
+    content: [...context, ...(said ? [{ type: "text" as const, text: said }] : []), { type: "text", text: `Pass 1. The student wishes to tackle ${modName}. Give the Lesson Map plan now.${remember}${heed}` }],
   });
   if (!plan.lessons.length) throw new Error("Claude didn't plan any lessons. Try again.");
   writeOutline(
@@ -342,7 +345,7 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
   if (!course || !mod?.dir || !l) return null;
   const outline = readOutline(mod.dir);
   const isLast = l.number === outline.length;
-  const { context, review, modName } = await moduleContext(course, mod);
+  const { context, review, heed, said, modName } = await moduleContext(course, mod);
   const by = lessonStep(isLast);
   const draftPath = `${mod.dir}/Lesson ${l.number}.draft.json`;
   const draft = readDraft(draftPath);
@@ -354,9 +357,10 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
       effort: "high",
       content: [
         ...context,
+        ...(said ? [{ type: "text" as const, text: said }] : []),
         { type: "text", text: `<lesson_map module="${modName}">\n${outline.map((x) => `${x.number}. ${x.title} (${x.hours} h): ${x.focus}`).join("\n")}\n</lesson_map>` },
         ...(l.brief ? [{ type: "text" as const, text: `<lesson_brief lesson="${l.number}">\n${l.brief}\n</lesson_brief>` }] : []),
-        { type: "text", text: `Pass 2. Write the complete file for Lesson ${l.number} of ${outline.length}: "${l.title}".${l.number === 1 ? " It is the first lesson." : ""}${isLast ? " It is the last lesson." : ""}${review}\n\n${LOOKUP_NOTE}` },
+        { type: "text", text: `Pass 2. Write the complete file for Lesson ${l.number} of ${outline.length}: "${l.title}".${l.number === 1 ? " It is the first lesson." : ""}${isLast ? " It is the last lesson." : ""}${review}${heed}\n\n${LOOKUP_NOTE}` },
       ],
       lookup: true,
       onModel: r.onModel,
@@ -373,7 +377,7 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
   const exerciseBy: Step = isLast ? by : "exercise";
   if (!draft.exercise) {
     r.stage(exerciseBy, `Writing the exercise for Lesson ${l.number}`, step + 1, steps);
-    draft.exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", step: exerciseBy, onText: (t) => r.tick(t.length), onModel: r.onModel });
+    draft.exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", said, step: exerciseBy, onText: (t) => r.tick(t.length), onModel: r.onModel });
     if (!draft.exercise) throw new Error(`Claude didn't write the exercise for Lesson ${l.number}. Try again.`);
     writeFile(draftPath, JSON.stringify(draft));
   }
@@ -406,14 +410,14 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
   if (!found) throw new Error("Lesson not found.");
   const { lesson, course } = found;
   const text = readFile(lesson.path);
-  const clean = await countFor(lesson.id, () => composeExercise({ course: course.name, body: parseDoc(text).body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, onText, onModel }));
+  const clean = await countFor(lesson.id, () => composeExercise({ course: course.name, body: parseDoc(text).body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, said: feedbackBlock(examinerRecord(course, allEvents())), onText, onModel }));
   // re-read in case the file changed while we were writing
   const current = readFile(lesson.path).trimEnd();
   writeFile(lesson.path, `${current}\n\n---\n\n${clean}\n`);
   return clean;
 }
 
-async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; step?: Step; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
+async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; /** the student's feedback on the course so far */ said?: string; step?: Step; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
   const ex = exampleLesson();
   const md = await streamMarkdown({
     step: o.step || "exercise",
@@ -422,7 +426,8 @@ async function composeExercise(o: { course: string; body: string; numeral: strin
     content: [
       ...(ex?.exercise ? [{ type: "text" as const, text: `<example_exercise note="house style to match, from another lesson">\n${ex.exercise}\n</example_exercise>` }] : []),
       { type: "text", text: `<lesson course="${o.course}">\n${o.body}\n</lesson>` },
-      { type: "text", text: `Write Exercise ${o.numeral} for this lesson now.${o.board ? " This lesson has a Lab board." : ""}${o.focus ? `\nThe student asks you to focus on: ${o.focus}` : ""}` },
+      ...(o.said ? [{ type: "text" as const, text: o.said }] : []),
+      { type: "text", text: `Write Exercise ${o.numeral} for this lesson now.${o.board ? " This lesson has a Lab board." : ""}${o.focus ? `\nThe student asks you to focus on: ${o.focus}` : ""}${o.said ? `\n${USE_FEEDBACK.trim()}` : ""}` },
     ],
     onModel: o.onModel,
     onText: o.onText,
