@@ -12,7 +12,7 @@ import { play } from "@/lib/client/sound";
 const STEPS = ["Your rhythm", "Claude"];
 const LINES = [
   "Welcome to your university. I'm Ding, the porter. First, which days suit you? I'll plan around them, and never mark anything overdue.",
-  "Last thing: Claude drafts your courses, suggests the reading list, writes the exercises and plays the Examiner. Paste your Claude API key, the same kind you use for your other apps.",
+  "Last thing: Claude drafts your courses, suggests the reading list, writes the exercises and speaks for your professors. Paste your Claude API key, the same kind you use for your other apps.",
 ];
 
 export function Welcome({ name, place, studyDays, weeklyHours, connect, courses }: { connect: React.ComponentProps<typeof ClaudeConnect>; name: string; place: string; studyDays: number[]; weeklyHours: number; courses: string[] }) {

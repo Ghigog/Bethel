@@ -136,7 +136,7 @@ describe("what a board is given when it opens", () => {
     expect(kiln.widthKm).toBeGreaterThan(10);
     expect(kiln.widthKm).toBeLessThan(60);
     expect(kiln.startPins).toEqual([{ lon: -2.2, lat: 53.01, name: "Etruria marl" }]);
-    expect(blind.given[0].from).toMatch(/^The Examiner/);
+    expect(blind.given[0].from).toMatch(/^Your record/);
     expect(none.given[0].text).toMatch(/Nothing is kept under this name yet/);
     // a map with no place of its own opens on the world; one that was given a place does not
     expect(ownPlace(normaliseSpec({ sections: [{ kind: "map", title: "Yours", lat: 0, lon: 0 }] }).sections[0])).toBe(true);

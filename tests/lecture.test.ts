@@ -105,3 +105,32 @@ describe("a lecture over time", () => {
   });
   it("lays the slides out in rows", () => expect([slideAt(1, 4), slideAt(4, 4), slideAt(4, 5)]).toEqual([[0, 0], [1000, 800], [0, 800]]));
 });
+
+describe("a lecture in the professor's own words", () => {
+  const SAID =
+    "It climbs to 23.44° N at the June solstice and sinks to 23.44° S at the December solstice.";
+  const say = (text: string, from = SAID) => {
+    const l = lecture();
+    l.version = 2;
+    l.lines = l.lines.map((x) => ({ ...x, from: [x.text] }));
+    l.lines[2] = { ...l.lines[2], text, from: from ? [from] : [], draw: [] };
+    const r = review(l, LESSON);
+    return { faults: r.faults.filter((f) => /^Line 3\b/.test(f)).join("\n"), kept: r.kept.lines.some((x) => x.text === text) };
+  };
+  it("may put a sentence any way it likes", () => expect(say("Think of a lamp on a string. In June it swings up to 23.44° N, and by December it's down at 23.44° S.")).toEqual({ faults: "", kept: true }));
+  it.each([
+    ["a number of its own", "In June it reaches 24° N.", /says 24/, false],
+    ["a number from another part of the lesson", "In Lima, at 12° S, it leans.", /says 12/, false],
+    ["a person of its own", "It climbs, as Kepler saw, all through spring.", /names Kepler/, false],
+    ["a quotation of its own", "They used to say “the sun is a wheel of fire” about it.", /quotes "the sun is a wheel/, false],
+    ["a rounded number in words", "It climbs to about twenty-three degrees in June.", /number 23 in words/, true],
+  ])("may not bring in %s", (_what, text, why, kept) => {
+    const r = say(text);
+    expect(r.faults).toMatch(why);
+    expect(r.kept).toBe(kept);
+  });
+  it("may greet, but not hang a line on a sentence the lesson does not have", () => {
+    expect(say("Come in, sit down.", "")).toEqual({ faults: "", kept: true });
+    expect(say("It climbs in June.", "The moon is made of cheese.").faults).toMatch(/not from this lesson/);
+  });
+});

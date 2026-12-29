@@ -584,7 +584,7 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
         <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
         <span className="board-title" title={`${kicker} · ${title}`}><b>{title}</b></span>
         <span className="grow" />
-        {held && <span className="lbl">With the Examiner</span>}
+        {held && <span className="lbl">Being examined</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
         {saved === "failed" && <button className="btn small" onClick={() => void save()}>Try again</button>}
         <div className="board-download">
@@ -601,7 +601,7 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
             </div>
           )}
         </div>
-        {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the Examiner's marks">Marks</button>}
+        {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the marks">Marks</button>}
         <button className={`btn small ${script ? "" : "alt"}`} onClick={() => setScript(!script)} aria-pressed={script}>Transcript</button>
         {arrived && teacher && !held && !lectureSlides(slide.id) && <button className="btn small" onClick={() => { setArrived(false); pick(lectureId([1])); }}>The lecture is ready</button>}
         {!teacher && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}

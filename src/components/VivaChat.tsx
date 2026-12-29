@@ -47,7 +47,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
       if (unfinished) f.set("unfinished", "1");
       files.forEach((x) => f.append("files", x));
       const r = await streamPost("/api/viva/start", f, (e) => void (e.type === "mark" && onMark?.(e.index as number, e.mark as Mark)));
-      if (!r.viva) throw new Error("The Examiner did not answer. Try again.");
+      if (!r.viva) throw new Error("No answer came back. Try again.");
       setViva(r.viva as VivaView);
       play("pop");
       router.refresh();
@@ -71,7 +71,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
     play("tap");
     try {
       const r = await streamPost(`/api/viva/${viva.id}/answer`, { answer: text }, () => {});
-      if (!r.viva) throw new Error("The Examiner did not answer. Send it again.");
+      if (!r.viva) throw new Error("No answer came back. Send it again.");
       const v = r.viva as VivaView;
       setViva(v);
       if (v.status === "done") {
@@ -136,7 +136,10 @@ export function VivaChat({
   capstone = null,
   board = null,
   after,
+  who = "The Examiner",
 }: {
+  /** who examines */
+  who?: string;
   chat: ReturnType<typeof useViva>;
   lesson: { id: string; numeral: string; number: number };
   onAbandon: () => void;
@@ -171,10 +174,10 @@ export function VivaChat({
   return (
     <div className="viva-chat">
       {chat.toast}
-      <Messages viva={viva} pending={pending} busy={!!busy} sections={board?.sections} show={board?.show} />
+      <Messages viva={viva} pending={pending} busy={!!busy} who={who} sections={board?.sections} show={board?.show} />
       {done && (
         <div ref={verdict} className="viva-verdict">
-          <VerdictCard viva={viva} lesson={lesson} capstone={capstone} onBoard={!!board} stamped={chat.stamped} after={after} />
+          <VerdictCard viva={viva} lesson={lesson} capstone={capstone} onBoard={!!board} stamped={chat.stamped} who={who} after={after} />
         </div>
       )}
       {!done && (
@@ -189,7 +192,7 @@ export function VivaChat({
             minHeight="86px"
             disabled={!!busy}
             onSubmit={chat.send}
-            placeholder={busy ? "The Examiner is reading…" : "Your answer"}
+            placeholder={busy ? `${who} is reading…` : "Your answer"}
             footer={<button className="btn small" disabled={!!busy || !chat.answer.trim()} onClick={chat.send}>Send</button>}
           />
           <StartOver onAbandon={onAbandon} disabled={!!busy} />
@@ -217,16 +220,16 @@ function StartOver({ onAbandon, disabled }: { onAbandon: () => void; disabled: b
 }
 
 /** The Examiner at work on something: three dots. */
-export function Typing() {
+export function Typing({ who = "The Examiner" }: { who?: string }) {
   return (
-    <div className="msg ex" role="status" aria-label="The Examiner is reading">
+    <div className="msg ex" role="status" aria-label={`${who} is reading`}>
       <span className="typing"><i /><i /><i /></span>
     </div>
   );
 }
 
 /** Everything said so far. Kept apart from the answer box, so that typing does not lay it out again. */
-const Messages = memo(function Messages({ viva, pending, busy, sections, show }: { viva: VivaView; pending: string | null; busy: boolean; sections?: { id: string; title: string }[]; show?: (section: string) => void }) {
+const Messages = memo(function Messages({ viva, pending, busy, who, sections, show }: { who: string; viva: VivaView; pending: string | null; busy: boolean; sections?: { id: string; title: string }[]; show?: (section: string) => void }) {
   const items = useMemo<ChatItem[]>(() => [...transcript(viva), ...(pending ? [{ kind: "say" as const, from: "student" as const, md: pending }] : [])], [viva, pending]);
   return (
     <div className="chat" aria-live="polite">
@@ -250,7 +253,7 @@ const Messages = memo(function Messages({ viva, pending, busy, sections, show }:
           );
         return null; // the verdict is laid after the chat, by itself
       })}
-      {busy && <Typing />}
+      {busy && <Typing who={who} />}
     </div>
   );
 });
@@ -301,7 +304,7 @@ function Attachment({ title, text, tone = "", icon, folded = false }: { title: s
 }
 
 /** The last thing said: the seal, the mark for each question, and the way on. */
-function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after }: { viva: VivaView; lesson: { id: string; numeral: string; number: number }; capstone: { back: string } | null; onBoard: boolean; stamped: React.RefObject<string>; after?: React.ReactNode }) {
+function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after, who }: { who: string; viva: VivaView; lesson: { id: string; numeral: string; number: number }; capstone: { back: string } | null; onBoard: boolean; stamped: React.RefObject<string>; after?: React.ReactNode }) {
   const n = viva.questions.length + 1;
   const [fresh] = useState(stamped.current !== viva.id);
   const [rows, setRows] = useState(fresh ? 0 : n);
@@ -345,11 +348,11 @@ function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after }: { viva
         <div className={`trow ${rows >= n ? "in" : ""}`}><span>Timing</span><span className="lead" /><span>Noted</span></div>
       </div>
       {(viva.resolved || []).map((b) => (
-        <div key={b.lesson} className="note warm"><b>Blind spot resolved:</b> {b.title}. The Examiner named it in {b.from}.</div>
+        <div key={b.lesson} className="note warm"><b>Blind spot resolved:</b> {b.title}. It was named in {b.from}.</div>
       ))}
       {again && (
         <div className="note">
-          Back to the bench. Do the work the Examiner found missing or wrong, then {capstone ? "defend the Capstone again" : onBoard ? "hand the board in again" : "sit the Viva Voce again"}.
+          Back to the bench. Do the work {who === "The Examiner" ? "the Examiner" : who} found missing or wrong, then {capstone ? "defend the Capstone again" : onBoard ? "hand the board in again" : "sit the Viva Voce again"}.
         </div>
       )}
       {capstone && !again && <div className="note warm"><b>The course is complete.</b> The work is finished and defended.</div>}

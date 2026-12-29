@@ -12,7 +12,7 @@ import { allEvents, record } from "./events";
 import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
 import { normaliseSpec, SPEC_SCHEMA } from "../board/spec";
 import { writeSpec } from "./board";
-import { lectureSections, planLecture, writeLecture } from "./lecture";
+import { lectureSections, planLecture, speakerOf, writeLecture } from "./lecture";
 
 const SYSTEM = (phase: Phase) => systemPrompt(phase);
 
@@ -315,7 +315,7 @@ async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step:
   if (sections.length) {
     r.stage("lecture", `Preparing the lecture for Lesson ${l.number}`, step + 3, steps);
     try {
-      writeLecture(path, await planLecture(sections, { onProgress: () => r.tick(1), onModel: r.onModel }));
+      writeLecture(path, await planLecture(sections, await speakerOf(course), { onProgress: () => r.tick(1), onModel: r.onModel }));
     } catch (e) {
       console.error(`The lecture for ${path} was not made:`, (e as Error).message);
     }

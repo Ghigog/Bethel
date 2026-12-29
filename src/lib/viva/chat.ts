@@ -13,6 +13,8 @@ export type VivaView = {
   status: "open" | "done";
   lessonId: string;
   opening: string;
+  /** who examines; absent in older examinations */
+  examiner?: string;
   carried?: { lesson: string; from: string; title: string }[];
   resolved?: { lesson: string; from: string; title: string }[];
   precision: string;
@@ -114,7 +116,7 @@ export function transcript(v: VivaView): ChatItem[] {
   };
   say("examiner", v.opening);
   if (v.tally?.length) out.push({ kind: "tally", rows: v.tally });
-  if (v.carried?.length) out.push({ kind: "aside", text: `The Examiner has your earlier blind spots to hand: ${v.carried.map((b) => b.title).join(", ")}.` });
+  if (v.carried?.length) out.push({ kind: "aside", text: `${v.examiner || "The Examiner"} has your earlier blind spots to hand: ${v.carried.map((b) => b.title).join(", ")}.` });
   const critique = [v.precision?.trim() && labelled("Precision", v.precision), v.deviation?.trim() && labelled("Deviation", v.deviation)].filter(Boolean).join("\n\n");
   // on a board the marks carry the critique, so the full text can stay folded
   if (critique) out.push({ kind: "card", title: "Critique", md: critique, tone: "abstract", folded: !!v.marks?.length });

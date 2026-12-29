@@ -62,7 +62,12 @@ export function exampleVivaFile(): string {
   return read("examples", "viva.md");
 }
 
-/** The teacher at the whiteboard. Bethel's own, with no original in the vault: it writes no teaching, it speaks the lesson's. */
+/** Appointing a course's professor. Bethel's own, with no original in the vault. */
+export function professorPrompt(): string {
+  return `# The professor\n\n${read("adapters", "professor.md")}`;
+}
+
+/** The professor at the whiteboard. Bethel's own, with no original in the vault: it teaches nothing the lesson does not. */
 export function lecturePrompt(): string {
   return `# The lecture\n\n${read("adapters", "lecture.md")}`;
 }

@@ -12,6 +12,7 @@ export const STEP_MODEL = {
   board: "sonnet", // PROTOCOLUS pass 3
   exercise: "sonnet", // EXERCITIUM
   lecture: "opus", // the teacher at the whiteboard: every diagram has to be worked out, and a wrong one teaches something false
+  professor: "opus", // once per course: the character every lecture and examination is then spoken in
   viva: "opus", // VIVA VOCE, the Capstone Defence included: one model for the whole conversation
 } as const satisfies Record<string, Tier>;
 

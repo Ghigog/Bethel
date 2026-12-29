@@ -1195,3 +1195,20 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
   .bot > .side-toggle { position: sticky; top: calc(var(--safe-top) + 12px); margin: -22px 0 -26px calc(12px - var(--gutter)); }
 }
 .writer-view:empty { min-height: 10px; }
+
+/* the professors */
+.professor-face { flex: none; display: block; overflow: visible; }
+.course-sheet .professor { margin-bottom: 12px; align-items: flex-start; }
+.professor-row { display: flex; gap: 18px; align-items: center; width: 100%; }
+.professor-name { font-size: 18px; }
+.professor-hello { margin: 8px 0 10px; font-size: 15px; line-height: 1.5; }
+.professor-other { align-self: flex-end; font-size: 12.5px; }
+.book-professor { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff7ea; display: grid; place-items: center; overflow: hidden; }
+.teacher-face { position: absolute; left: 0; bottom: -4px; width: 104px; height: 104px; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22)); }
+.teacher:has(.teacher-face) { min-height: 100px; justify-content: flex-end; }
+.teacher:has(.teacher-face):not(.narrow) { padding-left: 116px; }
+.teacher.narrow .teacher-face { width: 68px; height: 68px; bottom: 50px; }
+.transcript li details { padding: 0 12px 8px; font-size: 13px; color: var(--ink-3); }
+.transcript li summary { cursor: pointer; }
+.transcript li details p { margin: 4px 0 0; }
+.panel-professor { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }

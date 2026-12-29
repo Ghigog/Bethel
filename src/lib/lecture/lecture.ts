@@ -1,8 +1,11 @@
+import type { Professor } from "../professor";
 import { type Expr, parseExpr } from "./expr";
 
-/* A lecture: what the teacher says over the board, and what their pen draws on which word.
+/* A lecture: what the professor says over the board, and what their pen draws on which word.
    It is written once by Claude, from the lesson's Theoretical Anchor and Practical Logic together, and kept beside the
-   lesson as "Lesson N - Title.lecture.json". What is said is the lesson's own sentences, word for word. */
+   lesson as "Lesson N - Title.lecture.json". The professor explains the lesson in their own words (version 2), and each
+   line names the sentences of the lesson it says, which it is checked against. In the first lectures (version 1) what is
+   said is the lesson's own sentences, word for word. */
 
 export const PAGE_W = 900;
 export const PAGE_H = 700;
@@ -13,17 +16,19 @@ export type Ink = (typeof INKS)[number];
 
 /** As it is kept in the file. */
 export type Lecture = {
-  version: 1;
+  version: 1 | 2;
+  /** the course's professor, who gives it; put in as the file is read, never kept in it */
+  by?: Professor;
   /** how a name is said, where the voice would get it wrong: the word, and a spelling that sounds right */
   say: { word: string; as: string }[];
   /** the slides' titles: slide 1 is the first */
   slides: string[];
   /** named numbers the drawings are worked out from: "dec=12", or "up=dec-lat" from others */
   values: string[];
-  lines: { text: string; slide: number; draw: { on: string; do: string }[] }[];
+  lines: { text: string; /** the lesson's sentences this line says, in version 2 */ from?: string[]; slide: number; draw: { on: string; do: string }[] }[];
 };
 
-const line = { type: "object", additionalProperties: false, required: ["text", "slide", "draw"], properties: { text: { type: "string", description: "One or more whole sentences, copied exactly from the lesson." }, slide: { type: "integer", description: "The slide the teacher works on, from 1." }, draw: { type: "array", items: { type: "object", additionalProperties: false, required: ["on", "do"], properties: { on: { type: "string", description: "The word or words of this line it starts on, or empty to follow straight after the one before." }, do: { type: "string", description: "One drawing command." } } } } } };
+const line = { type: "object", additionalProperties: false, required: ["text", "from", "slide", "draw"], properties: { text: { type: "string", description: "What the professor says: one or two sentences." }, from: { type: "array", items: { type: "integer" }, description: "The numbers of the lesson's sentences this line says. Empty only for a greeting, a goodbye or a passing remark." }, slide: { type: "integer", description: "The slide the professor works on, from 1." }, draw: { type: "array", items: { type: "object", additionalProperties: false, required: ["on", "do"], properties: { on: { type: "string", description: "The word or words of this line it starts on, or empty to follow straight after the one before." }, do: { type: "string", description: "One drawing command." } } } } } };
 export const LECTURE_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
@@ -201,6 +206,9 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 /** The same words, however their quotation marks and dashes were typed. */
 export const same = (s: string) => squash(s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[−–—]/g, "-").replace(/\s*\n\s*/g, " ");
 
+/** A section's sentences, one by one. */
+export const sentences = (text: string) => text.split(/(?<=[.!?:]["”’')\]]*)\s+(?=["“‘'([]*[\p{Lu}\d])/u).map((s) => s.trim()).filter(Boolean);
+
 /* ---------- making one safe ---------- */
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -211,16 +219,17 @@ export function normaliseLecture(raw: unknown): Lecture {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const slides = list(o.slides, 14).map((s) => str(s, 60)).filter(Boolean);
   return {
-    version: 1,
+    version: o.version === 2 ? 2 : 1,
     say: list(o.say, 40).map((x) => ({ word: str((x as { word?: unknown })?.word, 40), as: str((x as { as?: unknown })?.as, 60) })).filter((x) => x.word && x.as),
     slides,
     values: list(o.values, 40).map((s) => str(s, 200)).filter(Boolean),
     lines: slides.length
       ? list(o.lines, 90)
           .map((l) => {
-            const x = (l || {}) as { text?: unknown; slide?: unknown; draw?: unknown };
+            const x = (l || {}) as { text?: unknown; from?: unknown; slide?: unknown; draw?: unknown };
             return {
               text: squash(str(x.text, 900)),
+              ...(o.version === 2 ? { from: list(x.from, 8).map((s) => str(s, 1200)).filter(Boolean) } : {}),
               slide: Math.min(slides.length, Math.max(1, Math.round(Number(x.slide)) || 1)),
               draw: list(x.draw, 24).map((d) => ({ on: str((d as { on?: unknown })?.on, 120), do: str((d as { do?: unknown })?.do, 1200) })).filter((d) => d.do),
             };

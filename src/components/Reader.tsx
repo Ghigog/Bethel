@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import type { VivaView } from "@/lib/viva/chat";
+import { type Professor, shortName } from "@/lib/professor";
 import { NeedsAgent } from "./Agent";
+import { ProfessorFace } from "./Professor";
 import { useBoard } from "./Board";
 import type { Mark } from "@/lib/board/marks";
 import { Typing, useViva, VivaChat } from "./VivaChat";
@@ -17,6 +19,8 @@ type Stage = "read" | "exercise" | "viva" | "done";
 
 export function Reader(props: {
   lessonId: string;
+  /** the course's professor, who examines */
+  by: Professor | null;
   stage: Stage;
   /** the lesson is a board: it is taught and read there, and this is only its Viva Voce, beside it */
   onBoard: boolean;
@@ -39,6 +43,7 @@ export function Reader(props: {
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
 }) {
   const router = useRouter();
+  const who = props.by ? shortName(props.by) : "The Examiner";
   const [stage, setStage] = useState<Stage>(props.stage);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -206,6 +211,7 @@ export function Reader(props: {
     <div className="stack" ref={top}>
       {props.onBoard && props.heading && (
         <div className="lesson-head">
+          {props.by && <div className="panel-professor"><ProfessorFace face={props.by.face} size={72} alive name={props.by.name} /><span className="lbl">{props.by.name}</span></div>}
           <div className="kicker">{props.heading.kicker}</div>
           <b>Viva Voce</b>
         </div>
@@ -261,6 +267,7 @@ export function Reader(props: {
 
       {chatting && (
         <VivaChat
+          who={who}
           chat={chat}
           lesson={{ id: props.lessonId, numeral: props.numeral, number: props.number }}
           onAbandon={startOver}
@@ -284,7 +291,7 @@ export function Reader(props: {
                 <NeedsAgent className="btn small alt" />
               ) : warned ? (
                 <>
-                  <div>The Examiner will see every empty section and unticked box, and will mark them.</div>
+                  <div>{who} will see every empty section and unticked box, and will mark them.</div>
                   <button className="btn small alt" disabled={busy} onClick={handIn}>Hand it in as it is</button>
                 </>
               ) : (
@@ -299,14 +306,14 @@ export function Reader(props: {
         <div className="stack enter">
           {stage === "done" && !chat.busy && (
             <div className="note warm">
-              <b>Passed.</b> {props.verdict} {props.vivaDone && <Link href={`/viva/${props.lessonId}`}>Read the Examiner's notes</Link>}
+              <b>Passed.</b> {props.verdict} {props.vivaDone && <Link href={`/viva/${props.lessonId}`}>Read {props.by ? who : "the Examiner"}'s notes</Link>}
             </div>
           )}
           {props.onBoard ? (
             chat.busy ? (
               <div className="chat">
-                <div className="lbl">The Examiner is reading your board…</div>
-                <Typing />
+                <div className="lbl">{who} is reading your board…</div>
+                <Typing who={who} />
               </div>
             ) : chat.error ? (
               <>
@@ -316,7 +323,7 @@ export function Reader(props: {
             ) : (
               finished && (
                 <>
-                  {stage !== "done" && <div className="note warm"><b>Your board is complete.</b> The Examiner reads it as it stands, with every photo, map and drawing on it, and asks you about it.</div>}
+                  {stage !== "done" && <div className="note warm"><b>Your board is complete.</b> {who} reads it as it stands, with every photo, map and drawing on it, and asks you about it.</div>}
                   {props.hasKey ? <button className={`btn ${stage === "done" ? "alt" : ""}`} disabled={busy} onClick={handIn}>{stage === "done" ? "Sit it again" : "Begin the Viva Voce"}</button> : <NeedsAgent />}
                 </>
               )
@@ -325,11 +332,11 @@ export function Reader(props: {
             <Link className="btn" href={`/viva/${props.lessonId}`}>Go on with the Viva Voce</Link>
           ) : stage === "viva" ? (
             <>
-              <div className="note warm"><b>Ready for the Viva Voce.</b> The Examiner will ask about your work. Bring it with you.</div>
+              <div className="note warm"><b>Ready for the Viva Voce.</b> {who} will ask about your work. Bring it with you.</div>
               <Link className="btn" href={`/viva/${props.lessonId}`}>Enter the Examination Hall</Link>
             </>
           ) : (
-            stage !== "done" && <div className="note">The Viva Voce comes after the exercise. The Examiner reads your work and asks you about it.</div>
+            stage !== "done" && <div className="note">The Viva Voce comes after the exercise. {who} reads your work and asks you about it.</div>
           )}
         </div>
       )}
@@ -356,7 +363,7 @@ export function Reader(props: {
                 <div>{x.text}</div>
               </div>
             ))}
-            <div className="lbl">Kept beside the lesson in your vault. The Examiner reads them at the Viva Voce.</div>
+            <div className="lbl">Kept beside the lesson in your vault. {who} reads them at the Viva Voce.</div>
           </div>
         </details>
       )}

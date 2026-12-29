@@ -2,7 +2,7 @@ import { clockOf, compile, type Item, type Pt, type Scene, shapeOf, textWidth, v
 import { cueOf, EDGE, exprsOf, type Lecture, PAGE_H, PAGE_W, parseOp, parseValues, same, tokens } from "./lecture";
 
 /* Reading a lecture over before it is given. Claude draws without seeing the board, so what can be checked is checked
-   here: every sentence is the lesson's own, every command can be carried out, nothing runs off a slide, no words lie
+   here: nothing is said that the lesson does not say, every command can be carried out, nothing runs off a slide, no words lie
    over other words, and the pen keeps up with the voice. What is found goes back to Claude once, to be put right. */
 
 export const LENGTH = { min: 260, max: 1000 }; // words said: about two to seven minutes
@@ -26,19 +26,10 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
   const texts = sections.map((s) => same(s.text));
   const heard = sections.map(() => 0);
   let place = [0, 0]; // the lecture follows the lesson's order
-  l.lines.forEach((x, i) => {
-    const where = `Line ${i + 1}`;
-    const want = same(x.text);
-    const s = texts.findIndex((t) => t.includes(want));
-    if (s < 0) return void faults.push(`${where} is not in the lesson word for word: "${x.text.slice(0, 90)}". Copy whole sentences exactly.`);
-    const at = texts[s].indexOf(want);
-    if ((at > 0 && !/[.!?:;"')\]]\s*$/.test(texts[s].slice(0, at))) || !/[.!?:;"')\]]$/.test(want)) faults.push(`${where} starts or stops part way through a sentence: "${x.text.slice(0, 60)}…".`);
-    if (s < place[0] || (s === place[0] && at < place[1])) faults.push(`${where} comes earlier in the lesson than the line before it. Keep the lesson's order.`);
-    place = [s, at];
-    const words = tokens(x.text).length;
-    heard[s] += words;
-    if (x.text.length > 420) faults.push(`${where} is very long. Split it at a full stop.`);
-    const draw = x.draw.filter((d, n) => {
+  let chat = 0; // lines that say nothing of the lesson
+  /** the drawings of a line that can be carried out */
+  const usable = (x: Lecture["lines"][number], where: string) =>
+    x.draw.filter((d, n) => {
       const what = `${where}, drawing ${n + 1} (${d.do.slice(0, 70)})`;
       try {
         const op = parseOp(d.do);
@@ -54,7 +45,32 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
         return false;
       }
     });
-    kept.lines.push({ ...x, draw });
+  l.lines.forEach((x, i) => {
+    const where = `Line ${i + 1}`;
+    if (l.version === 2) {
+      const wrong = notInLesson(x.text, x.from || [], texts, l.by?.name || "");
+      if (wrong) return void faults.push(`${where} ("${x.text.slice(0, 60)}…") ${wrong}`);
+      const loose = spelled(x.text).find((n) => !said(x.from || []).has(n));
+      if (loose !== undefined) faults.push(`${where} says the number ${loose} in words, which its lesson sentences do not give. Say only their numbers.`);
+      if (!x.from?.length && ++chat > 3) faults.push(`${where} says nothing of the lesson. Keep to three such lines at most, and give the others the numbers of the sentences they say.`);
+      const at = x.from?.length ? texts.findIndex((t) => t.includes(same(x.from![0]))) : -1;
+      if (at >= 0 && at < place[0]) faults.push(`${where} goes back to "${sections[at].title}" after the next section has begun. Keep the sections in order.`);
+      place = [Math.max(at, place[0]), 0];
+      heard[place[0]] += tokens(x.text).length;
+      if (x.text.length > 420) faults.push(`${where} is very long. Split it at a full stop.`);
+      return void kept.lines.push({ ...x, draw: usable(x, where) });
+    }
+    const want = same(x.text);
+    const s = texts.findIndex((t) => t.includes(want));
+    if (s < 0) return void faults.push(`${where} is not in the lesson word for word: "${x.text.slice(0, 90)}". Copy whole sentences exactly.`);
+    const at = texts[s].indexOf(want);
+    if ((at > 0 && !/[.!?:;"')\]]\s*$/.test(texts[s].slice(0, at))) || !/[.!?:;"')\]]$/.test(want)) faults.push(`${where} starts or stops part way through a sentence: "${x.text.slice(0, 60)}…".`);
+    if (s < place[0] || (s === place[0] && at < place[1])) faults.push(`${where} comes earlier in the lesson than the line before it. Keep the lesson's order.`);
+    place = [s, at];
+    const words = tokens(x.text).length;
+    heard[s] += words;
+    if (x.text.length > 420) faults.push(`${where} is very long. Split it at a full stop.`);
+    kept.lines.push({ ...x, draw: usable(x, where) });
   });
 
   const words = heard.reduce((a, b) => a + b, 0);
@@ -71,6 +87,35 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
   });
   if (kept.lines.length) faults.push(...onTheBoard(kept));
   return { faults, kept, sound: kept.lines.length >= 4 && words >= 120 && kept.lines.some((x) => x.draw.length > 0) };
+}
+
+/* ---------- what may be said in the professor's own words ---------- */
+
+const plainNumber = (s: string) => String(Number(s.replace(/,/g, "")));
+const digits = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(plainNumber);
+const SMALL = "eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+const UNITS = "one two three four five six seven eight nine".split(" ");
+/** The numbers written out in words, from eleven to ninety-nine. Smaller ones are said in passing ("one of them") and prove nothing. */
+function spelled(s: string): string[] {
+  const w = s.toLowerCase().match(/[a-z]+/g) || [];
+  return w.flatMap((x, i) => (SMALL.includes(x) ? [String(11 + SMALL.indexOf(x))] : TENS.includes(x) ? [String(10 * (TENS.indexOf(x) + 2) + UNITS.indexOf(w[i + 1]) + 1)] : []));
+}
+const said = (from: string[]) => new Set(from.flatMap((f) => [...digits(f), ...spelled(f)]));
+
+/** Why a line may not be said, or null: a number its own sentences do not give, or a name or quotation the lesson does not have. */
+function notInLesson(text: string, from: string[], texts: string[], professor: string): string | null {
+  const lesson = texts.join(" ");
+  if (from.some((f) => !lesson.includes(same(f)))) return "is not from this lesson.";
+  const known = said(from);
+  const n = digits(text).find((d) => !known.has(d));
+  if (n !== undefined) return `says ${n}, which the lesson sentences it names do not. Use only their numbers, or name the sentence that gives it.`;
+  const quote = [...same(text).matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/[.,;:!?]+$/, "")).find((q) => tokens(q).length > 2 && !lesson.toLowerCase().includes(q.toLowerCase()));
+  if (quote) return `quotes "${quote.slice(0, 60)}", which is not in the lesson. Quote only the lesson's own quotations, word for word.`;
+  const have = new Set(`${lesson} ${professor}`.toLowerCase().match(/[\p{L}]+/gu) || []);
+  // a capital in the middle of a sentence is a name
+  const name = [...same(text).matchAll(/(?<![.!?:"]\s*)(?<=\s)["'(]*(\p{Lu}\p{Ll}[\p{L}]*)/gu)].map((m) => m[1]).find((w) => !have.has(w.toLowerCase()) && !have.has(w.toLowerCase().replace(/s$/, "")));
+  return name ? `names ${name}, which the lesson does not. Bring in no person, place, book or event of your own.` : null;
 }
 
 type Box = { l: number; t: number; r: number; b: number };

@@ -15,6 +15,8 @@ import { boardToDo, clearMarks, labEvidence, type LabEvidence, readBoard, readMa
 import { writeAhead } from "./ahead";
 import { exampleLesson } from "./generate";
 import { systemPrompt } from "./prompts";
+import { professorBlock, professorOf } from "./professor";
+import { shortName } from "../professor";
 import { nestHeadings } from "../compose";
 import { boardText } from "../board/extract";
 import { cleanMarks, cleanTally, type Mark, MARKS_SCHEMA, type Pen, TALLY_SCHEMA, type TallyRow } from "../board/marks";
@@ -40,6 +42,8 @@ export type VivaState = {
   lessonId: string; // a lesson id, or "<course>/capstone" for a Capstone Defence
   kind?: "lesson" | "capstone";
   evidence: string;
+  /** who examines: "Professor Crook". Absent in examinations from before the courses had professors */
+  examiner?: string;
   /** the work was done on the lesson's board, and read from there */
   onBoard?: boolean;
   /** the Examiner's marks on that board, and one line on each section (lessons with a planned board only) */
@@ -146,8 +150,8 @@ export function vivaSubject(id: string): Subject | null {
   return found ? { kind: "lesson", ...found } : null;
 }
 
-function system() {
-  return systemPrompt("viva");
+function system(course: Course) {
+  return `${systemPrompt("viva")}\n\n${professorBlock(professorOf(course))}`;
 }
 
 function save(id: string, state: VivaState, status: "open" | "done") {
@@ -253,6 +257,8 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
   const { course } = sub;
   const cap = sub.kind === "capstone";
   if (cap && !modulesComplete(course)) throw new Error("The Capstone opens when every module is finished.");
+  // the professor who has taught the course examines it
+  const by = professorOf(course);
   const ex = exampleLesson();
   // a Capstone Defence looks back over the whole course, so it is shown every open blind spot
   const memory = examinerRecord(course, allEvents(), cap ? 12 : undefined);
@@ -320,7 +326,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
   ];
   const r = await generateJSON<{ marks?: unknown; tally?: unknown; opening: string; precision: string; deviation: string; questions: { title: string; text: string }[]; probe: string; blindSpotTitle: string; blindSpot: string }>({
     step: "viva",
-    system: system(),
+    system: system(course),
     content: first,
     schema: openSchema(!!plan),
     effort: "high",
@@ -335,6 +341,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     lessonId,
     kind: sub.kind,
     evidence,
+    ...(by ? { examiner: shortName(by) } : {}),
     onBoard: !!lab,
     ...(plan ? { marks: cleanMarks(r.marks, plan), tally: cleanTally(r.tally, plan) } : {}),
     ...(unfinished ? { unfinished } : {}),
@@ -371,6 +378,8 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
   const row = getViva(id);
   if (!row) throw new Error("This Viva Voce has expired. Start it again.");
   if (row.status === "done") return row;
+  const course = vivaSubject(row.state.lessonId)?.course;
+  if (!course) throw new Error("Lesson not found.");
   const s = row.state;
   const text = answer.trim();
   if (!text) throw new Error("Type an answer first.");
@@ -383,7 +392,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
     const user = `Question ${s.current + 1}${q.followUp ? " (follow-up)" : ""}: ${ask}\n\nThe student's answer:\n${text}\n\nGrade this answer. ${allow ? "If it is thin or misses the mechanism, you may ask one short follow-up." : "No follow-up this time: leave followUp empty."}`;
     const g = await generateJSON<{ feedback: string; mood: Mood; followUp: string }>({
       step: "viva",
-      system: system(),
+      system: system(course),
       history: s.history,
       content: [{ type: "text", text: user }],
       schema: GRADE_SCHEMA,
@@ -403,7 +412,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
   const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
   const c = await generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
     step: "viva",
-    system: system(),
+    system: system(course),
     history: s.history,
     content: [{ type: "text", text: user }],
     schema: CLOSE_SCHEMA,
@@ -453,17 +462,18 @@ function marksMarkdown(s: VivaState, spec: BoardSpec | null): string {
 /** Render the Viva Voce note in the vault's own shape (see 01_Templates/Viva Voce Template.md).
  *  `spec` is the board's plan, which names the sections the marks are on. */
 export function vivaMarkdown(s: VivaState, spec: BoardSpec | null = null): string {
+  const who = s.examiner || "Examiner";
   const qs = s.questions
     .map((q, i) => {
       const lines = [`${i + 1}. **${q.title}:** ${indent(q.text, 1)}`];
       q.turns.forEach((t, k) => {
         if (k === 0) {
           lines.push(`\t1. ${indent(nestHeadings(t.answer), 2)}`);
-          lines.push(`\t\t- ==**Examiner:** ${t.feedback.replace(/\s*\n\s*/g, " ")}==`);
+          lines.push(`\t\t- ==**${who}:** ${t.feedback.replace(/\s*\n\s*/g, " ")}==`);
         } else {
           lines.push(`\t2. **Follow-up:** ${indent(t.ask, 2)}`);
           lines.push(`\t\t1. ${indent(nestHeadings(t.answer), 3)}`);
-          lines.push(`\t\t\t- ==**Examiner:** ${t.feedback.replace(/\s*\n\s*/g, " ")}==`);
+          lines.push(`\t\t\t- ==**${who}:** ${t.feedback.replace(/\s*\n\s*/g, " ")}==`);
         }
       });
       return lines.join("\n");
@@ -514,7 +524,7 @@ ${s.blindSpot.body.trim()}
 
 ${nestHeadings((s.timing.answer || "").trim())}
 
-==**Examiner's Note:** ${(s.timing.note || "").replace(/\s*\n\s*/g, " ")}==
+==**${who}'s Note:** ${(s.timing.note || "").replace(/\s*\n\s*/g, " ")}==
 ${(s.resolved || []).length ? `\n---\n\n# Earlier Blind Spots\n\n> [!success] Resolved in this examination\n${s.resolved!.map((b) => `> - **${b.title}** (${b.from})`).join("\n")}\n` : ""}
 ---
 

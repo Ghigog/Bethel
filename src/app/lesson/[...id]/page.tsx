@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Room } from "@/components/Room";
 import { Board, type BoardNotes } from "@/components/Board";
 import { Reader } from "@/components/Reader";
+import { professorOf } from "@/lib/server/professor";
 import Link from "next/link";
 import { courseHref } from "@/lib/links";
 import { getLesson, isLastLesson, readFile } from "@/lib/server/vault";
@@ -76,6 +77,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const reader = (
     <Reader
       lessonId={lesson.id}
+      by={professorOf(course)}
       stage={stage}
       onBoard={lesson.board}
       numeral={module.numeral}

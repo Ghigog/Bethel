@@ -79,8 +79,8 @@ export function openingSpec(lessonId: string): BoardSpec | null {
     const open = examinerRecord(found.course, allEvents(), 3).open.filter((b) => b.lesson !== found.lesson.id);
     for (const s of spec.sections) {
       if (!s.blindSpot) continue;
-      if (open.length) for (const b of open) s.given.push({ from: `The Examiner's open blind spot · ${b.from}`, text: clip(`${b.title}\n${b.body}`.replace(/\n{2,}/g, "\n"), 900) });
-      else s.given.push({ from: "The Examiner", text: "No blind spot of yours is open on the Examiner's record. Answer the question as it is asked above." });
+      if (open.length) for (const b of open) s.given.push({ from: `Your open blind spot · ${b.from}`, text: clip(`${b.title}\n${b.body}`.replace(/\n{2,}/g, "\n"), 900) });
+      else s.given.push({ from: "Your record", text: "No blind spot of yours is open. Answer the question as it is asked above." });
     }
   }
   return spec;

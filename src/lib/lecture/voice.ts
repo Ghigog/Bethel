@@ -1,21 +1,23 @@
 "use client";
 import { type Lecture, tokens } from "./lecture";
-import { breaths, clauses, spoken, wordTimes } from "./speech";
+import { type Professor, voiceOf } from "../professor";
+import { script, spoken } from "./speech";
+import { loudness, wordTimes } from "./timing";
 
 /* The voice of a lecture, a line at a time. It is made on this computer by a worker, in the order it will be needed,
    and each finished line is kept in the browser, so a lecture heard before starts at once and costs nothing. */
 
-const VERSION = "heart-1"; // changed when the voice or the way it is given its words changes: old lines are made again
+const VERSION = "pocket-1"; // changed when the voices or the way they are given their words change: old lines are made again
 const STORE = "bethel-voice-lines";
 const KEEP = 400; // lines, about eight lectures
 const HZ = 24000;
 
-export type Said = { url: string; words: number[]; length: number };
+export type Said = { url: string; words: number[]; length: number; /** how loud the voice is, 25 times a second, each a digit from 0 to 9: the mouth follows it */ loud: string };
 
 /** A name for what a line sounds like. */
-function nameOf(text: string, say: Lecture["say"]): string {
+function nameOf(text: string, say: Lecture["say"], voice: string): string {
   let [a, b] = [0xdeadbeef, 0x41c6ce57];
-  for (const c of `${VERSION}|${text}|${JSON.stringify(say)}`) {
+  for (const c of `${VERSION}|${voice}|${text}|${JSON.stringify(say)}`) {
     const n = c.codePointAt(0)!;
     a = Math.imul(a ^ n, 2654435761);
     b = Math.imul(b ^ n, 1597334677);
@@ -56,11 +58,11 @@ export async function awake<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** Fetch the voice itself and keep it, so that it is there when the first lecture is. */
-export async function fetchVoice(signal: AbortSignal) {
+export async function fetchVoice(signal: AbortSignal, by?: Professor) {
   const m = new Maker(() => {});
   const stop = () => m.close();
   signal.addEventListener("abort", stop);
-  await m.ask("ready").catch(() => {}); // it is tried again, and said, when there is a line to make
+  await m.ask("ready", { voice: voiceOf(by) }).catch(() => {}); // it is tried again, and said, when there is a line to make
   signal.removeEventListener("abort", stop);
   m.close();
 }
@@ -109,6 +111,7 @@ export class Voice {
   private looked: Promise<void> | null = null;
   private working = false;
   private spent = { work: 0, speech: 0 };
+  private speaker: string;
 
   constructor(
     private lecture: Lecture,
@@ -117,6 +120,7 @@ export class Voice {
     private hands = 2,
   ) {
     this.lines = lecture.lines.map(() => null);
+    this.speaker = voiceOf(lecture.by);
   }
 
   get done() {
@@ -142,7 +146,7 @@ export class Voice {
     if (!r || !words || words.length !== tokens(this.lecture.lines[i].text).length) return false;
     const blob = await r.blob();
     if (this.closed) return false;
-    this.lines[i] = { url: URL.createObjectURL(blob), words, length: Number(r.headers.get("x-length")) };
+    this.lines[i] = { url: URL.createObjectURL(blob), words, length: Number(r.headers.get("x-length")), loud: r.headers.get("x-loud") || "" };
     return true;
   }
 
@@ -160,7 +164,7 @@ export class Voice {
           this.changed();
         });
         this.makers.push(m);
-        await m.ask("ready");
+        await m.ask("ready", { voice: this.speaker });
         this.fetching = null;
         return this.run(m);
       };
@@ -192,7 +196,7 @@ export class Voice {
     for (const l of this.lines) if (l) URL.revokeObjectURL(l.url);
   }
 
-  private key = (i: number) => `/voice-line/${nameOf(this.lecture.lines[i].text, this.lecture.say)}`;
+  private key = (i: number) => `/voice-line/${nameOf(this.lecture.lines[i].text, this.lecture.say, this.speaker)}`;
   private store = async () => (typeof caches === "undefined" ? null : caches.open(STORE).catch(() => null));
   private async after(so: () => boolean) {
     while (!so() && !this.closed && !this.failed) await new Promise((r) => setTimeout(r, 200));
@@ -216,37 +220,39 @@ export class Voice {
       }
       const start = performance.now();
       const s = spoken(this.lecture.lines[i].text, this.lecture.say);
-      const cs = clauses(s);
-      const texts = cs.flatMap((c) => [c.text, ...s.words.slice(c.from, c.to)]);
-      const heard = await m.ask<string[]>("sounds", { texts });
-      let at = 0;
-      const sounds = cs.map((c) => ({ whole: heard[at++], single: heard.slice(at, (at += c.to - c.from)) }));
-      const spans = [];
+      const read = script(s);
+      const said = read.flatMap((w, k) => (w ? [k] : []));
+      const words = new Array<number>(read.length).fill(NaN);
       const pieces: Float32Array[] = [];
-      for (const breath of breaths(s, sounds)) {
-        const r = await m.ask<{ samples: Float32Array; durations: number[] }>("speak", { ids: breath.ids });
-        spans.push({ breath, durations: r.durations, seconds: r.samples.length / HZ });
-        pieces.push(r.samples);
-      }
-      const words = wordTimes(s.words.length, spans);
-      const length = spans.reduce((a, x) => a + x.seconds, 0);
+      let length = 0;
+      if (said.length)
+        for (const b of await m.ask<{ from: number; to: number; samples: Float32Array }[]>("speak", { words: said.map((k) => read[k]), voice: this.speaker })) {
+          const own = said.slice(b.from, b.to);
+          const at = wordTimes(own.map((k) => s.words[k]), own.map((k) => read[k].match(/[.,;:!?…]$/)?.[0] || ""), b.samples, HZ);
+          own.forEach((k, n) => (words[k] = length + at[n]));
+          pieces.push(b.samples);
+          length += b.samples.length / HZ;
+        }
+      // a word that makes no sound starts with the one after it
+      for (let k = words.length - 1, next = length; k >= 0; k--) Number.isNaN(words[k]) ? (words[k] = next) : (next = words[k]);
+      const loud = loudness(pieces, HZ);
       const body = wav(pieces);
       this.busy.delete(i);
       if (this.closed) return;
       this.spent.work += (performance.now() - start) / 1000;
       this.spent.speech += length;
       this.pace = this.spent.work / Math.max(0.1, this.spent.speech) / Math.max(1, this.makers.length);
-      this.lines[i] = { url: URL.createObjectURL(new Blob([body], { type: "audio/wav" })), words, length };
+      this.lines[i] = { url: URL.createObjectURL(new Blob([body], { type: "audio/wav" })), words, length, loud };
       this.changed();
-      void this.keep(i, body, words, length);
+      void this.keep(i, body, words, length, loud);
     }
   }
 
-  private async keep(i: number, body: ArrayBuffer, words: number[], length: number) {
+  private async keep(i: number, body: ArrayBuffer, words: number[], length: number, loud: string) {
     const store = await this.store();
     if (!store) return;
     try {
-      await store.put(this.key(i), new Response(body, { headers: { "Content-Type": "audio/wav", "x-words": JSON.stringify(words.map((w) => Math.round(w * 1000) / 1000)), "x-length": String(length) } }));
+      await store.put(this.key(i), new Response(body, { headers: { "Content-Type": "audio/wav", "x-words": JSON.stringify(words.map((w) => Math.round(w * 1000) / 1000)), "x-length": String(length), "x-loud": loud } }));
       const all = await store.keys();
       for (const old of all.slice(0, Math.max(0, all.length - KEEP))) await store.delete(old);
     } catch {
