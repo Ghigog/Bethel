@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { normaliseSpec } from "@/lib/board/spec";
 
 /* The Examiner marks a lesson's board at the start of its Viva Voce, against a fake `claude` CLI. */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bb-marks-"));
@@ -30,7 +31,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   let s;
   if (/blindSpotTitle/.test(schema)) s = { opening: "Sit.", precision: "p", deviation: "d", questions: [{ title: "A", text: "a?" }, { title: "B", text: "b?" }, { title: "C", text: "c?" }], probe: "why?", blindSpotTitle: "Glaze", blindSpot: "Review it.", marks: ${JSON.stringify(MARKS)}, tally: ${JSON.stringify(TALLY)} };
   else if (/followUp/.test(schema)) s = { feedback: "Sound.", mood: "satisfied", followUp: "" };
-  else s = { verdict: "Re-examine", summary: "The shelf is missing.", closing: "Do it and come back.", resolved: [] };
+  else s = { verdict: "Re-examine", summary: "The shelf is missing.", closing: "Do it and come back.", resolved: [], putRight: fs.existsSync(${JSON.stringify(path.join(tmp, "right.json"))}) ? JSON.parse(fs.readFileSync(${JSON.stringify(path.join(tmp, "right.json"))}, "utf8")) : [] };
   const whole = JSON.stringify(s);
   for (let i = 0; i < whole.length; i += 40) process.stdout.write(JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: i % 80 ? { type: "input_json_delta", partial_json: whole.slice(i, i + 40) } : { type: "text_delta", text: whole.slice(i, i + 40) } } }) + "\\n");
   process.stdout.write(JSON.stringify({ type: "result", subtype: "success", is_error: false, result: JSON.stringify(s), structured_output: s }) + "\\n");
@@ -58,6 +59,11 @@ const board = async (id: string[]) => {
   return (await GET(new Request("http://x/api/board"), { params: Promise.resolve({ id }) })).json();
 };
 
+const PLAN = normaliseSpec({ sections: [
+  { kind: "table", title: "The firing", columns: ["Cone", "Heat"], rows: ["First", "Second"], success: ["Both read"] },
+  { kind: "statement", title: "The shelf" },
+] });
+
 beforeAll(async () => {
   fs.cpSync(path.resolve(__dirname, "fixtures/vault"), path.join(tmp, "vault"), { recursive: true });
   const bin = path.join(tmp, "claude");
@@ -68,11 +74,7 @@ beforeAll(async () => {
   const full = path.join(tmp, "vault", FIRE.path);
   fs.writeFileSync(full, fs.readFileSync(full, "utf8").replace(/^---\n/, "---\nboard: true\n"));
   const { writeSpec } = await import("@/lib/server/board");
-  const { normaliseSpec } = await import("@/lib/board/spec");
-  writeSpec(FIRE.path, normaliseSpec({ sections: [
-    { kind: "table", title: "The firing", columns: ["Cone", "Heat"], rows: ["First", "Second"], success: ["Both read"] },
-    { kind: "statement", title: "The shelf" },
-  ] }));
+  writeSpec(FIRE.path, PLAN);
 });
 
 describe("a board at the Viva Voce", () => {
@@ -242,5 +244,56 @@ describe("marks as they are written", () => {
     expect(live.length).toBeGreaterThan(0);
     expect(live).toEqual(row.state.marks);
     abandonViva(row.id);
+  });
+});
+
+describe("what a Viva finds wrong", () => {
+  it("is tested again in later Vivas until it is put right, and never reaches the lesson writer", async () => {
+    const { examinerRecord, openFaults, recordBlock } = await import("@/lib/server/memory");
+    const { allEvents } = await import("@/lib/server/events");
+    const { getCourse } = await import("@/lib/server/vault");
+    const { getDb } = await import("@/lib/server/db");
+    const { moduleContext } = await import("@/lib/server/generate");
+    const { writeSpec } = await import("@/lib/server/board");
+    const { answerViva, publicState, startViva } = await import("@/lib/server/viva");
+    // one finished Viva of Lesson 2: three red marks, and a last answer that did not convince
+    getDb().prepare(`DELETE FROM viva_sessions`).run();
+    writeSpec(FIRE.path, PLAN);
+    let row = await startViva("pottery/i/2", "", [], { unfinished: true });
+    while (row.status === "open") row = await answerViva(row.id, "An answer.");
+    row.state.questions[1].turns[0].mood = "unconvinced";
+    getDb().prepare(`UPDATE viva_sessions SET state = ? WHERE id = ?`).run(JSON.stringify(row.state), row.id);
+
+    const course = () => getCourse("pottery")!;
+    const faults = openFaults(course(), allEvents());
+    expect(faults.map((f) => [f.title, f.text.split("\n")[0]]).sort()).toEqual([
+      ["B", "Asked: b?"],
+      ["The firing (First, Heat)", "Cone 6 is not 900."],
+      ["The firing", "Against its KPI: 0/1. Not ticked."],
+      ["The shelf", "This has not been started. What happened?"],
+    ]);
+
+    // a later Viva is shown them, and settles the one it names; an id it was never shown counts for nothing
+    fs.writeFileSync(path.join(tmp, "right.json"), JSON.stringify([faults[0].id, "made-up"]));
+    let next = await startViva("pottery/i/1", "I built a wall.", []);
+    expect(asked().input).toContain(`<fault id="${faults[0].id}" from="Module I, Lesson 2: Fire">`);
+    expect(asked().input).toContain("test the most serious one");
+    expect(publicState(next)).not.toHaveProperty("faults");
+    while (next.status === "open") next = await answerViva(next.id, "An answer.");
+    expect(next.state.putRight!.map((f) => f.id)).toEqual([faults[0].id]);
+    expect(openFaults(course(), allEvents()).map((f) => f.id)).toEqual(faults.slice(1).map((f) => f.id));
+
+    const { context } = await moduleContext(course(), course().modules[1]);
+    for (const text of [JSON.stringify(context), recordBlock(examinerRecord(course(), allEvents()))]) {
+      expect(text).not.toContain("open_faults");
+      expect(text).not.toContain("Cone 6 is not 900");
+    }
+  });
+
+  it("names a new blind spot when a lesson is examined again, open until a later Viva resolves it", async () => {
+    const { resolvedLessons } = await import("@/lib/server/memory");
+    const viva = (lesson: string, resolved: string[] = []) => ({ id: 1, ts: "", type: "viva" as const, course: "P", lesson, xp: 0, meta: { resolved } });
+    expect([...resolvedLessons([viva("a"), viva("b", ["a"])])]).toEqual(["a"]);
+    expect([...resolvedLessons([viva("a"), viva("b", ["a"]), viva("a", ["a"])])]).toEqual([]);
   });
 });

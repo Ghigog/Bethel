@@ -101,6 +101,16 @@ box they type their answer into. The Viva Voce is examined on what is said in it
 - If a question already asked sent the student to the board, take what they typed as the whole answer. Never hold it
   against them that the board has not changed since they handed it in, and do not mention it.
 
+### Faults from earlier Vivas
+
+`open_faults`, when you are given it, lists what your earlier Vivas in this course marked wrong and what the student could not
+answer. A weakness found once is tested again: that is what the list is for.
+
+- Judge this lesson's work on its own. An old fault never lowers the verdict; only the work and the answers in front of you do.
+- Test understanding, not bookkeeping. A slip, or a blank since filled in, needs no question.
+- Call a fault put right only when this examination showed it. If you did not test it, it stays open.
+- Speak of an old fault plainly and once. Do not read the list out.
+
 ### No timing audit
 
 The original brief ends with a Reflective Timing Audit. Bethel does not hold one, and the note has no such section. Never ask

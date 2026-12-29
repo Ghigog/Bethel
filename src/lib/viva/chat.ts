@@ -17,6 +17,8 @@ export type VivaView = {
   examiner?: string;
   carried?: { lesson: string; from: string; title: string }[];
   resolved?: { lesson: string; from: string; title: string }[];
+  /** faults of earlier Vivas this one showed to be put right */
+  putRight?: { id: string; from: string; title: string }[];
   precision: string;
   deviation: string;
   blindSpot: { title: string; body: string };
