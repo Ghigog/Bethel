@@ -20,7 +20,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   let s;
   if (/blindSpotTitle/.test(schema)) s = { opening: "Sit.", precision: "p", deviation: "d", questions: [{ title: "A", text: "a?" }, { title: "B", text: "b?" }, { title: "C", text: "c?" }], probe: "why?", blindSpotTitle: "Annealing", blindSpot: "Review cooling curves." };
   else if (/followUp/.test(schema)) s = { feedback: "Sound.", mood: "satisfied", followUp: "" };
-  else s = { timingNote: "On time.", timeRatio: 1, verdict: fs.readFileSync(${JSON.stringify(verdictFile)}, "utf8"), summary: "Judged.", closing: "Go.", resolved: [] };
+  else s = { verdict: fs.readFileSync(${JSON.stringify(verdictFile)}, "utf8"), summary: "Judged.", closing: "Go.", resolved: [] };
   process.stdout.write(JSON.stringify({ type: "result", subtype: "success", is_error: false, result: JSON.stringify(s), structured_output: s }) + "\\n");
 });
 `;
@@ -70,7 +70,7 @@ async function sit(id: string, verdict: string) {
   fs.writeFileSync(verdictFile, verdict);
   const before = fs.existsSync(log) ? calls().length : 0;
   let row = await viva.startViva(id, "Here is my work.", []);
-  for (let i = 0; i < 5; i++) row = await viva.answerViva(row.id, "My answer.");
+  for (let i = 0; i < 4; i++) row = await viva.answerViva(row.id, "My answer.");
   return { row, opened: calls()[before].input };
 }
 

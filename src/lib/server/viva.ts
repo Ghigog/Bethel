@@ -10,7 +10,7 @@ import { parseDoc } from "./frontmatter";
 import { safeName, safeVaultPath } from "./paths";
 import { CAPSTONE_NOTE, Course, getCourse, getLesson, isLastLesson, Lesson, Module, moduleFinished, readFile, updateLessonField, Verdict, writeFile } from "./vault";
 import { countFor } from "./usage";
-import { capstoneHours, capstoneId, modulesComplete } from "./plan";
+import { capstoneId, modulesComplete } from "./plan";
 import { CLOSING_QUESTION, lessonReflections } from "./reflections";
 import { boardToDo, clearMarks, labEvidence, type LabEvidence, readBoard, readMarks, readSpec, writeMarks } from "./board";
 import { writeAhead } from "./ahead";
@@ -26,7 +26,7 @@ import { itemsSoFar } from "../viva/partial";
 
 /* The Examination Hall. A Viva Voce is a typed conversation:
    critique and questions first, then one answer at a time with inline feedback
-   (and at most one follow-up per question), the timing audit, then the verdict.
+   (and at most one follow-up per question), then the verdict, which follows the last answer by itself.
    The result is written to the vault in the same shape as the Obsidian notes. */
 
 export type Mood = "impressed" | "satisfied" | "unconvinced";
@@ -58,8 +58,7 @@ export type VivaState = {
   deviation: string;
   blindSpot: { title: string; body: string };
   questions: VivaQuestion[];
-  current: number; // index into questions; == questions.length means timing audit
-  timing: { ask: string; answer: string | null; note: string | null };
+  current: number; // index into questions; == questions.length means every answer is in and the verdict is due
   verdict: Verdict | null;
   summary: string | null;
   closing: string | null;
@@ -67,7 +66,6 @@ export type VivaState = {
   carried?: { lesson: string; from: string; title: string }[];
   /** Those of them this examination showed to be resolved. */
   resolved?: { lesson: string; from: string; title: string }[];
-  timeRatio?: number | null;
   history: Anthropic.Beta.Messages.BetaMessageParam[];
 };
 
@@ -123,10 +121,8 @@ const GRADE_SCHEMA = {
 const CLOSE_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["timingNote", "timeRatio", "verdict", "summary", "closing", "resolved"],
+  required: ["verdict", "summary", "closing", "resolved"],
   properties: {
-    timingNote: { type: "string", description: "One or two sentences on the timing answer only, to calibrate future estimates. Any other feedback on the course is not repeated here." },
-    timeRatio: { type: "number", description: "The student's actual time divided by the estimate, as best the timing answer allows (1.5 means half as long again). Use 0 if the answer does not say how long it took." },
     resolved: {
       type: "array",
       description: "The lesson attribute of each open blind spot in your examiner_record that this examination showed the student has now resolved. Empty if none, or if there was no record.",
@@ -134,7 +130,7 @@ const CLOSE_SCHEMA = {
     },
     verdict: { type: "string", enum: ["Pass with Distinction", "Pass", "Re-examine"] },
     summary: { type: "string", description: "One or two sentences: the qualitative reason for the mark." },
-    closing: { type: "string", description: "One or two short spoken lines to end the exam, in character. If the student gave feedback on the course, acknowledge it here." },
+    closing: { type: "string", description: "One short spoken line to end the exam, in character." },
   },
 };
 
@@ -268,9 +264,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
   let lab: LabEvidence | null = null;
   let plan: BoardSpec | null = null; // the board's sections, when there is a board to mark
   let unfinished = false;
-  let hours: number;
   if (cap) {
-    hours = capstoneHours(course);
     const challenges = course.modules.map((m) => `<grand_challenge module="${m.numeral}" title="${m.title}">\n${m.challenge || "(none written)"}\n</grand_challenge>`).join("\n");
     subject = `<final_capstone course="${course.name}">\n${course.capstone}\n</final_capstone>\n${challenges}`;
     begin =
@@ -279,7 +273,6 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
       "Write the critique, the three stress-test questions, the Socratic probe and the blind spot.";
   } else {
     const { lesson, module } = sub;
-    hours = lesson.hours;
     const last = isLastLesson(module, lesson);
     subject =
       `<lesson course="${course.name}" module="${lesson.numeral}" number="${lesson.number}" estimate_hours="${lesson.hours}">\n${parseDoc(readFile(lesson.path)).body}\n</lesson>` +
@@ -320,7 +313,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
   const first: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
     ...(ex?.viva ? [{ type: "text" as const, text: `<example_viva note="a finished Viva Voce from another lesson; match its rigour, not its content">\n${ex.viva}\n</example_viva>` }] : []),
     { type: "text", text: subject },
-    ...(memory.open.length || memory.timing.length ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
+    ...(memory.open.length ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
     ...(lab?.images || []).flatMap((im) => [{ type: "text" as const, text: `${im.name}:` }, { type: "image" as const, source: { type: "base64" as const, media_type: im.type, data: im.data } }]),
     ...attachmentBlocks(attachments),
     { type: "text", text: `<evidence_of_work>\n${evidence || (lab ? "(The student wrote no summary; their work is on the Lab board above.)" : "(The student attached files instead of writing a summary.)")}\n</evidence_of_work>\n\n${begin}` },
@@ -353,17 +346,11 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     blindSpot: { title: r.blindSpotTitle, body: r.blindSpot },
     questions,
     current: 0,
-    timing: {
-      ask: `How did your actual time compare to the ${hours}-hour estimate? If it took much longer, was the friction the apparatus (tools) or the conceptual load (theory)? And let me know any other feedback you have about this course.`,
-      answer: null,
-      note: null,
-    },
     verdict: null,
     summary: null,
     closing: null,
     carried: memory.open.map((b) => ({ lesson: b.lesson, from: b.from, title: b.title })),
     resolved: [],
-    timeRatio: null,
     history: [
       { role: "user", content: first },
       { role: "assistant", content: [{ type: "text", text: JSON.stringify(r) }] },
@@ -375,17 +362,18 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
   return { id, status: "open", state };
 }
 
-export async function answerViva(id: string, answer: string): Promise<VivaRow> {
+/** Grade one answer. The last one is followed by the verdict at once: `onGraded` is told in between, with the feedback on it.
+ *  If the verdict fails the answers are kept, and calling this again, with no answer, asks for the verdict alone. */
+export async function answerViva(id: string, answer = "", onGraded?: (row: VivaRow) => void): Promise<VivaRow> {
   const row = getViva(id);
   if (!row) throw new Error("This Viva Voce has expired. Start it again.");
   if (row.status === "done") return row;
   const course = vivaSubject(row.state.lessonId)?.course;
   if (!course) throw new Error("Lesson not found.");
   const s = row.state;
-  const text = answer.trim();
-  if (!text) throw new Error("Type an answer first.");
-
   if (s.current < s.questions.length) {
+    const text = answer.trim();
+    if (!text) throw new Error("Type an answer first.");
     const q = s.questions[s.current];
     const ask = q.followUp || q.text;
     const followUpsSoFar = s.questions.reduce((a, x) => a + Math.max(0, x.turns.length - 1), 0);
@@ -405,13 +393,31 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
     q.followUp = allow && g.followUp.trim() ? g.followUp.trim() : null;
     if (!q.followUp) s.current++;
     save(id, s, "open");
-    return { id, status: "open", state: s };
+    if (s.current < s.questions.length) return { id, status: "open", state: s };
+    onGraded?.({ id, status: "open", state: s });
   }
+  return conclude(id);
+}
 
-  // timing audit, then the verdict
-  s.timing.answer = text;
-  const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination. What the student says here about the time or the course is feedback, not part of the work: it never counts for or against them in the verdict.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
-  const c = await countFor(s.lessonId, () => generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
+/** One verdict to an examination: a page reloaded while the Examiner is weighing it up gets the verdict on its way. */
+const concluding = new Map<string, Promise<VivaRow>>();
+function conclude(id: string): Promise<VivaRow> {
+  const going = concluding.get(id);
+  if (going) return going;
+  const p = giveVerdict(id).finally(() => concluding.delete(id));
+  concluding.set(id, p);
+  return p;
+}
+
+async function giveVerdict(id: string): Promise<VivaRow> {
+  const row = getViva(id);
+  if (!row) throw new Error("This Viva Voce has expired. Start it again.");
+  if (row.status === "done") return row;
+  const s = row.state;
+  const course = vivaSubject(s.lessonId)?.course;
+  if (!course) throw new Error("Lesson not found.");
+  const user = `That was the last answer. Now give the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
+  const c = await countFor(s.lessonId, () => generateJSON<{ verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
     step: "viva",
     system: system(course),
     history: s.history,
@@ -420,12 +426,11 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
     effort: "high",
     maxTokens: 8000,
   }));
+  if (!getViva(id)) throw new Error("This Viva Voce was started over."); // while the verdict was being weighed
   s.history.push({ role: "user", content: [{ type: "text", text: user }] }, { role: "assistant", content: [{ type: "text", text: JSON.stringify(c) }] });
-  s.timing.note = c.timingNote;
   s.verdict = c.verdict;
   s.summary = c.summary;
   s.closing = c.closing;
-  s.timeRatio = typeof c.timeRatio === "number" && c.timeRatio > 0 ? +Math.min(5, c.timeRatio).toFixed(2) : null;
   // only blind spots the Examiner was actually shown can be resolved
   const named = new Set((c.resolved || []).map(String));
   s.resolved = (s.carried || []).filter((b) => named.has(b.lesson));
@@ -515,17 +520,6 @@ ${qs}
 > **${s.blindSpot.title}**
 
 ${s.blindSpot.body.trim()}
-
----
-
-# Reflective Timing Audit
-
-> [!question] For Your Records
-> ${s.timing.ask}
-
-${nestHeadings((s.timing.answer || "").trim())}
-
-==**${who}'s Note:** ${(s.timing.note || "").replace(/\s*\n\s*/g, " ")}==
 ${(s.resolved || []).length ? `\n---\n\n# Earlier Blind Spots\n\n> [!success] Resolved in this examination\n${s.resolved!.map((b) => `> - **${b.title}** (${b.from})`).join("\n")}\n` : ""}
 ---
 
@@ -552,8 +546,7 @@ function writeNote(dir: string, base: string, md: string) {
 function finishViva(id: string, s: VivaState) {
   const sub = vivaSubject(s.lessonId);
   if (!sub) return;
-  // the last answer is kept word for word; the event gives it its date, course and lesson
-  const meta = { verdict: s.verdict, ...(s.timing.answer ? { feedback: s.timing.answer } : {}), ...(s.timeRatio ? { timeRatio: s.timeRatio } : {}), ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}) };
+  const meta = { verdict: s.verdict, ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}) };
   if (sub.kind === "capstone") {
     // the Capstone Defence: the course is complete only when this is passed
     writeNote(sub.course.dir, CAPSTONE_NOTE.replace(/\.md$/, ""), vivaMarkdown(s));

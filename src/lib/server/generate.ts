@@ -10,7 +10,7 @@ import { toRoman } from "./roman";
 import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, listDir, Module, readFile, readOutline, removePath, renamePath, slugify, writeFile, writeOutline } from "./vault";
 import { COURSES } from "./paths";
 import { allEvents, record } from "./events";
-import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
+import { examinerRecord, recordBlock } from "./memory";
 import { addSections, type BoardSpec, normaliseSpec, SPEC_SCHEMA } from "../board/spec";
 import { writeSpec } from "./board";
 import { lectureSections, planLecture, speakerOf, writeLecture } from "./lecture";
@@ -25,7 +25,8 @@ export function exampleLesson(): { main: string; exercise: string | null; viva: 
   return {
     main,
     exercise: exercises[0] ? `# ${exercises[0].title}\n\n${exercises[0].md}` : null,
-    viva: exampleVivaFile(),
+    // Bethel holds no timing audit, so the example, which ends with one, is shown without it
+    viva: exampleVivaFile().replace(/\n---\s*\n+# Reflective Timing Audit[\s\S]*$/, "").trim(),
   };
 }
 
@@ -165,9 +166,7 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
   const modName = `Module ${mod.numeral}: ${mod.title}${mod.subtitle ? ` (${mod.subtitle})` : ""}`;
   // what the Examiner learned about this student so far: VIVA VOCE says to use it for the next Module
   const memory = examinerRecord(course, allEvents());
-  const remember = recordIsEmpty(memory)
-    ? ""
-    : " The examiner_record holds the Examiner's notes on this student. As VIVA VOCE directs, use its timing audits to set each Temporal Weight by the student's real pace, and where a lesson touches an open blind spot, build its review into that lesson.";
+  const remember = memory.open.length ? " The examiner_record holds the Examiner's notes on this student. Where a lesson touches an open blind spot, build its review into that lesson." : "";
   // for one lesson of an outline: its hours are already set, but blind spots found since then can still be reviewed in it
   const review = memory.open.length ? " The examiner_record holds the Examiner's notes on this student. Where this lesson touches an open blind spot, build its review into the lesson. Keep the Temporal Weight the lesson_map gives it." : "";
   const context = [

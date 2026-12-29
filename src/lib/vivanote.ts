@@ -1,8 +1,7 @@
-/* Read back what the Examiner wrote in a Viva Voce note: the blind spot and the timing audit.
-   The Examiner is the course's professor, whose name stands in the note (in older ones it says "Examiner").
+/* Read back what the Examiner wrote in a Viva Voce note: the blind spot.
    Works on notes the app wrote and on notes from the original Obsidian vault. Pure. */
 
-export type VivaNote = { blindTitle: string | null; blindBody: string | null; timingAnswer: string | null; timingNote: string | null };
+export type VivaNote = { blindTitle: string | null; blindBody: string | null };
 
 function section(md: string, heading: RegExp): string | null {
   const lines = md.split(/\r?\n/);
@@ -19,7 +18,7 @@ function section(md: string, heading: RegExp): string | null {
 }
 
 export function parseVivaNote(md: string): VivaNote {
-  const out: VivaNote = { blindTitle: null, blindBody: null, timingAnswer: null, timingNote: null };
+  const out: VivaNote = { blindTitle: null, blindBody: null };
   const blind = section(md, /^#\s+Blind Spot/i);
   if (blind) {
     const lines = blind.split(/\r?\n/).filter((l) => !/^\s*---\s*$/.test(l));
@@ -31,17 +30,6 @@ export function parseVivaNote(md: string): VivaNote {
       .join("\n")
       .trim();
     out.blindBody = body ? body.slice(0, 1500) : null;
-  }
-  const timing = section(md, /^#\s+Reflective Timing Audit/i);
-  if (timing) {
-    const note = timing.match(/==\s*\*\*[^*\n]*?'?s Note:?\*\*:?\s*([\s\S]*?)==/i);
-    out.timingNote = note ? note[1].trim() : null;
-    const answer = timing
-      .split(/\r?\n/)
-      .filter((l) => !/^\s*>/.test(l) && !/^\s*==\s*\*\*[^*\n]+\*\*/.test(l) && !/^\s*---\s*$/.test(l))
-      .join("\n")
-      .trim();
-    out.timingAnswer = answer ? answer.slice(0, 800) : null;
   }
   return out;
 }

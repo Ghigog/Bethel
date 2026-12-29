@@ -5,13 +5,15 @@ import { fail, ndjson } from "@/lib/server/http";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = (await params).id;
-  if (!getViva(id)) return fail("This Viva Voce has expired. Start it again.", 404);
+  const open = getViva(id);
+  if (!open) return fail("This Viva Voce has expired. Start it again.", 404);
   const { answer } = (await req.json().catch(() => ({}))) as { answer?: string };
   const text = String(answer || "").slice(0, 20000);
-  if (!text.trim()) return fail("Type an answer first.");
-  return ndjson(async () => {
+  // with every answer in, only the verdict is left to ask for
+  if (!text.trim() && open.state.current < open.state.questions.length) return fail("Type an answer first.");
+  return ndjson(async (send) => {
     const before = profile(getSettings().studyDays);
-    const row = await answerViva(id, text);
+    const row = await answerViva(id, text, (graded) => send({ type: "graded", viva: publicState(graded) }));
     const after = profile(getSettings().studyDays);
     const newSeals = [...after.seals].filter((s) => !before.seals.has(s));
     const newRank = after.rank.index > before.rank.index ? after.rank.rank : null;

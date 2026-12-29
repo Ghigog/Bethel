@@ -17,7 +17,7 @@ const md = (s: string) => ({ __html: renderMarkdown(s || "") });
 /** One key for each thing asked, so a half-written answer is kept with its own question. */
 const draftOf = (v: VivaView) => {
   const q = v.questions[v.current];
-  return `viva:${v.id}:${v.current}:${q?.followUp ? "f" : q ? q.turns.length : "t"}`;
+  return `viva:${v.id}:${v.current}:${q?.followUp ? "f" : q ? q.turns.length : "v"}`;
 };
 
 /** The examination itself: begin it, answer, start over. The one place that talks to the server about it. */
@@ -61,16 +61,25 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
     }
   }
 
+  /** Send the answer; the last one brings the verdict with it. With every answer already in, ask for the verdict alone. */
   async function send() {
-    const text = answer.trim();
-    if (!viva || !text || busy) return;
+    const due = !!viva && viva.current >= viva.questions.length;
+    const text = due ? "" : answer.trim();
+    if (!viva || (!text && !due) || busy) return;
+    let kept = false; // the answer has been graded and saved, so it is not given back if the verdict fails
     setBusy("answer");
     setError(null);
-    setPending(text);
+    setPending(text || null);
     setAnswer("");
     play("tap");
     try {
-      const r = await streamPost(`/api/viva/${viva.id}/answer`, { answer: text }, () => {});
+      const r = await streamPost(`/api/viva/${viva.id}/answer`, { answer: text }, (e) => {
+        if (e.type !== "graded") return;
+        // the feedback on the last answer, ahead of the verdict
+        kept = true;
+        setPending(null);
+        setViva(e.viva as VivaView);
+      });
       if (!r.viva) throw new Error("No answer came back. Send it again.");
       const v = r.viva as VivaView;
       setViva(v);
@@ -95,7 +104,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
       router.refresh();
     } catch (e) {
       setError((e as Error).message);
-      setAnswer(text);
+      if (!kept) setAnswer(text);
     } finally {
       setPending(null);
       setBusy(null);
@@ -151,6 +160,7 @@ export function VivaChat({
 }) {
   const { viva, busy, pending } = chat;
   const done = viva?.status === "done";
+  const due = !!viva && !done && viva.current >= viva.questions.length;
   const end = useRef<HTMLDivElement>(null);
   const verdict = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -183,6 +193,14 @@ export function VivaChat({
       {!done && (
         <div className="composer">
           {chat.error && <div className="note err" role="alert">{chat.error}</div>}
+          {due ? (
+            !busy && (
+              <div className="stack">
+                <div className="lbl">Every answer is in. Only the verdict is left.</div>
+                <button className="btn small" onClick={chat.send}>Ask for the verdict</button>
+              </div>
+            )
+          ) : (
           <Writer
             label="Your answer"
             boxRef={box}
@@ -195,6 +213,7 @@ export function VivaChat({
             placeholder={busy ? `${who} is reading…` : "Your answer"}
             footer={<button className="btn small" disabled={!!busy || !chat.answer.trim()} onClick={chat.send}>Send</button>}
           />
+          )}
           <StartOver onAbandon={onAbandon} disabled={!!busy} />
         </div>
       )}
@@ -305,7 +324,7 @@ function Attachment({ title, text, tone = "", icon, folded = false }: { title: s
 
 /** The last thing said: the seal, the mark for each question, and the way on. */
 function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after, who }: { who: string; viva: VivaView; lesson: { id: string; numeral: string; number: number }; capstone: { back: string } | null; onBoard: boolean; stamped: React.RefObject<string>; after?: React.ReactNode }) {
-  const n = viva.questions.length + 1;
+  const n = viva.questions.length;
   const [fresh] = useState(stamped.current !== viva.id);
   const [rows, setRows] = useState(fresh ? 0 : n);
   // the dotted-leader tally fills in one row at a time
@@ -345,7 +364,6 @@ function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after, who }: {
             </div>
           );
         })}
-        <div className={`trow ${rows >= n ? "in" : ""}`}><span>Timing</span><span className="lead" /><span>Noted</span></div>
       </div>
       {(viva.resolved || []).map((b) => (
         <div key={b.lesson} className="note warm"><b>Blind spot resolved:</b> {b.title}. It was named in {b.from}.</div>

@@ -22,7 +22,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   let s = null, text = "## Scholar's Library\\n\\n---\\n\\n# Lesson\\n\\n### 7. Recovery Period\\n48 hours.";
   if (/blindSpotTitle/.test(schema)) s = { opening: "Sit.", precision: "p", deviation: "d", questions: [{ title: "A", text: "a?" }, { title: "B", text: "b?" }, { title: "C", text: "c?" }], probe: "why?", blindSpotTitle: "Glaze chemistry", blindSpot: "Review fluxes." };
   else if (/followUp/.test(schema)) s = { feedback: "Sound.", mood: "satisfied", followUp: "" };
-  else if (/timingNote/.test(schema)) s = { timingNote: "Half as long again; the kiln was the friction.", timeRatio: 1.5, verdict: "Pass", summary: "Sound work.", closing: "Go.", resolved: ["pottery/i/1", "not/a/lesson"] };
+  else if (/"verdict"/.test(schema)) s = fs.existsSync(${JSON.stringify(path.join(tmp, "no-verdict"))}) ? null : { verdict: "Pass", summary: "Sound work.", closing: "Go.", resolved: ["pottery/i/1", "not/a/lesson"] };
   else if (/lessons/.test(schema)) s = { lessons: [{ title: "Centre the Clay", hours: 2, tags: ["wheel"], focus: "f" }] };
   else if (/Pass 3/.test(input)) s = { sections: [{ kind: "slots", title: "Facts", instructions: "Three facts.", items: ["1", "2", "3"] }] };
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\nDo it.";
@@ -86,13 +86,11 @@ describe("the Recovery Period", () => {
 });
 
 describe("the Examiner's memory", () => {
-  it("reads the blind spot and timing note back out of a note", () => {
+  it("reads the blind spot back out of a note", () => {
     const n = parseVivaNote(fs.readFileSync(path.join(tmp, "vault", L1_VIVA), "utf8"));
     expect(n.blindTitle).toBe("Curing");
     expect(n.blindBody).toContain("Review drying times");
     expect(n.blindBody).not.toContain("[!tip]");
-    expect(n.timingAnswer).toBe("Four hours, not two.");
-    expect(n.timingNote).toContain("Twice the estimate");
     const house = parseVivaNote(fs.readFileSync(path.resolve(__dirname, "../prompts/examples/viva.md"), "utf8"));
     expect(house.blindTitle).toContain("Secondary Products Revolution");
   });
@@ -124,30 +122,37 @@ describe("the Examiner's memory", () => {
     expect(opened).toContain("<examiner_record");
     expect(opened).toContain('<blind_spot lesson="pottery/i/1"');
     expect(opened).toContain("Review drying times");
-    expect(opened).toContain("Twice the estimate");
+    expect(opened).not.toContain("Twice the estimate"); // the timing in an older note is never read
+    expect(opened).not.toMatch(/actual time spent compare to the 2-hour/);
     expect(opened).toContain("still open");
     expect(row.state.carried).toEqual([{ lesson: "pottery/i/1", from: "Module I, Lesson 1: Clay", title: "Curing" }]);
 
-    for (let i = 0; i < 4; i++) row = await viva.answerViva(row.id, "My answer.");
-    // the last question asks for the time and for anything else about the course, and the verdict waits for it
+    for (let i = 0; i < 3; i++) row = await viva.answerViva(row.id, "My answer.");
     expect(row.status).toBe("open");
-    expect(row.state.timing.ask).toContain("any other feedback you have about this course");
-    const said = "Three hours; the kiln held me up.\n\n# Also\nMore drawings, please.";
-    row = await viva.answerViva(row.id, said);
+    // the last answer brings the verdict by itself; if that fails, the answer is kept and only the verdict is asked for again
+    fs.writeFileSync(path.join(tmp, "no-verdict"), "");
+    const graded: number[] = [];
+    await expect(viva.answerViva(row.id, "My last answer.", (r) => graded.push(r.state.current))).rejects.toThrow();
+    expect(graded).toEqual([4]);
+    expect(viva.getViva(row.id)).toMatchObject({ status: "open", state: { current: 4 } });
+    fs.rmSync(path.join(tmp, "no-verdict"));
+    const [one, two] = await Promise.all([viva.answerViva(row.id), viva.answerViva(row.id)]);
+    expect(two).toBe(one); // asked twice, given once
+    row = one;
     expect(row.status).toBe("done");
+    expect(row.state.questions[3].turns).toHaveLength(1);
+    expect(allEvents().filter((x) => x.type === "viva")).toHaveLength(1);
     // only a blind spot the Examiner was shown can be resolved
     expect(row.state.resolved!.map((b) => b.lesson)).toEqual(["pottery/i/1"]);
     const e = allEvents().filter((x) => x.type === "viva").pop()!;
-    expect(e).toMatchObject({ course: "Pottery", lesson: "pottery/i/2", meta: { feedback: said } }); // word for word, with its date in e.ts
-    expect(e.ts).toMatch(/^\d{4}-\d\d-\d\dT/);
-    expect(e.meta).toMatchObject({ verdict: "Pass", timeRatio: 1.5, resolved: ["pottery/i/1"] });
+    expect(e.meta).toMatchObject({ verdict: "Pass", resolved: ["pottery/i/1"] });
+    expect(e.meta).not.toHaveProperty("timeRatio");
     expect(profile([1, 3, 6]).seals.has("conversion")).toBe(true);
     expect(readFile("03_Courses/Pottery/Module I/Lesson 2 - Viva Voce.md")).toContain("> - **Curing** (Module I, Lesson 1: Clay)");
 
     const rec = examinerRecord(getCourse("pottery")!, allEvents());
     expect(rec.open.map((b) => b.lesson)).toEqual(["pottery/i/2"]); // the old one is closed, the new one is open
     expect(rec.open[0].title).toBe("Glaze chemistry");
-    expect(rec.pace).toBe(1.5);
   });
 
   it("hands the record to PROTOCOLUS when the next module is unlocked, and reads the new lesson's Recovery Period", async () => {
@@ -158,8 +163,7 @@ describe("the Examiner's memory", () => {
     const mine = calls().slice(before);
     expect(mine[0].input).toContain("<examiner_record");
     expect(mine[0].input).toContain("Glaze chemistry");
-    expect(mine[0].input).toContain("about 1.5 times the estimates");
-    expect(mine[0].input).toContain("set each Temporal Weight by the student's real pace");
+    expect(mine[0].input).not.toMatch(/real pace|timing audits/i);
     expect(mine[1].input).toContain("<examiner_record");
     const lesson = getCourse("pottery")!.modules[1].lessons[0];
     expect(lesson.recoveryHours).toBe(48);

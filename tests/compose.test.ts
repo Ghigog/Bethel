@@ -50,12 +50,4 @@ describe("student headings in the Viva note", () => {
   it("keeps them below the note's own sections", () => {
     expect(nestHeadings("# Plan\n## Steps\n### Fine\n```\n# code\n```")).toBe("### Plan\n### Steps\n### Fine\n```\n# code\n```");
   });
-
-  it("does not let a timing answer with a heading split the note", () => {
-    const answer = nestHeadings("# Time\nAbout three hours.");
-    const note = `# Reflective Timing Audit\n\n> [!question] For Your Records\n> How long?\n\n${answer}\n\n==**Examiner's Note:** Close to the estimate.==\n\n---\n\n# Next`;
-    const v = parseVivaNote(note);
-    expect(v.timingNote).toBe("Close to the estimate.");
-    expect(v.timingAnswer).toContain("About three hours.");
-  });
 });

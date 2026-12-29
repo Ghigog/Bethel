@@ -58,11 +58,12 @@ describe("the vault", () => {
       lessonId: "pottery/i/1", evidence: "I built a clay wall.", attachments: [], opening: "Sit.", precision: "Good mix.", deviation: "Skipped drying.",
       blindSpot: { title: "Curing", body: "Review drying times." },
       questions: [{ title: "Load", text: "Why does it crack?", kind: "stress", turns: [{ ask: "Why does it crack?", answer: "Shrinkage.", feedback: "Right.", mood: "satisfied" }], followUp: null }],
-      current: 1, timing: { ask: "How long?", answer: "3 hours", note: "Fair." }, verdict: "Pass", summary: "Sound.", closing: "Go.", history: [],
+      current: 1, verdict: "Pass", summary: "Sound.", closing: "Go.", history: [],
     });
     expect(mod.vault.parseVerdict(md)).toBe("Pass");
     expect(md).toContain("Why does it crack?");
     expect(md).toContain("Curing");
+    expect(md).not.toMatch(/Timing/);
   });
 
   it("exports a zip that holds the courses", async () => {
