@@ -28,6 +28,20 @@ export function viewOf(box: Box, p: Pane, whole = false): View {
   return { zoom, scrollX: (p.side + (w - box.width * zoom) / 2) / zoom - box.x, scrollY: (p.top + spare / 2) / zoom - box.y };
 }
 
+/** Whether a part of the board is all to be seen, clear of the tools. */
+export function inView(v: View, b: Box, p: Pane): boolean {
+  const [x, y] = [(b.x + v.scrollX) * v.zoom, (b.y + v.scrollY) * v.zoom];
+  return x >= p.side - 8 && y >= p.top - 8 && x + b.width * v.zoom <= p.width - p.side + 8 && y + b.height * v.zoom <= p.height - p.foot + 8;
+}
+
+/** The view of a box too tall for the window, moved down it to where `on` is, but no further than its foot. */
+export function downTo(v: View, box: Box, on: Box, p: Pane): View {
+  if (inView(v, on, p)) return v;
+  const middle = (p.top + (p.height - p.foot)) / 2 / v.zoom - (on.y + on.height / 2);
+  const foot = (p.height - p.foot) / v.zoom - (box.y + box.height);
+  return { ...v, scrollY: Math.min(v.scrollY, Math.max(middle, foot)) };
+}
+
 /** Part of the way (0 to 1) from one view to another. The middle of the window travels in a straight line while the
  *  size changes, so the eye can follow it. */
 export function between(from: View, to: View, t: number, p: Pick<Pane, "width" | "height">): View {

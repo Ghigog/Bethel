@@ -25,6 +25,8 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
   const time = useRef<HTMLSpanElement>(null);
   const heard = useRef(t.heard);
   heard.current = t.heard;
+  const away = useRef(held);
+  away.current = held;
 
   useEffect(() => {
     setRoot(host.current?.querySelector(".excalidraw") || null);
@@ -69,7 +71,7 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
       if (!c) return;
       const now = p.begun ? p.now : p.length;
       const z = a.zoom.value;
-      const key = [a.scrollX, a.scrollY, z, a.width, a.height, now, p.begun, p.length, heard.current].join();
+      const key = [a.scrollX, a.scrollY, z, a.width, a.height, now, p.begun, p.length, heard.current, away.current].join();
       if (key === last) return;
       last = key;
       const dpr = Math.min(2.5, window.devicePixelRatio || 1);
@@ -86,6 +88,8 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
       g.setTransform(dpr * z, 0, 0, dpr * z, dpr * x, dpr * y);
       const tip = paint(g, p.scene, count, now);
       const laser = p.begun ? laserAt(p.scene, count, now) : null;
+      // while the board is being marked their pen is down there, not here
+      if (away.current) return;
       if (laser) shine(g, laser.at, laser.light, z);
       // one hand holds the pen or the pointer, never both
       else if (tip && p.begun) holdPen(g, tip, z, name, by ? COLOURS[by.face.colour] : "#0f5e8c");

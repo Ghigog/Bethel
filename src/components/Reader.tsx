@@ -9,7 +9,7 @@ import { type Professor, shortName } from "@/lib/professor";
 import { NeedsAgent } from "./Agent";
 import { ProfessorFace } from "./Professor";
 import { useBoard } from "./Board";
-import type { Mark } from "@/lib/board/marks";
+import type { Mark, TallyRow } from "@/lib/board/marks";
 import { useViva, VivaChat } from "./VivaChat";
 
 /** May a board be handed in with work still to do on it? The Examiner marks what is missing. */
@@ -72,7 +72,7 @@ export function Reader(props: {
   // the board follows the examination: it shows the marks, and stays with the Examiner until the verdict
   useEffect(() => {
     if (!viva || !board) return;
-    board.setMarks(viva.marks ?? null);
+    board.setMarks(viva.marks ?? null, viva.tally);
     board.setHeld(viva.status === "open");
     if (viva.status === "done") setStage(viva.verdict === "Re-examine" ? "exercise" : "done");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,8 +173,8 @@ export function Reader(props: {
 
   /** The marks kept beside the board: those of the last examination that was finished, if there was one. */
   async function marksBack() {
-    const kept = await fetch(`/api/board/${props.lessonId}?marks=1`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ marks: { marks: Mark[] } | null }>) : null)).catch(() => null);
-    board!.setMarks(kept?.marks?.marks?.length ? kept.marks.marks : null);
+    const kept = await fetch(`/api/board/${props.lessonId}?marks=1`, { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<{ marks: { marks: Mark[]; tally?: TallyRow[] } | null }>) : null)).catch(() => null);
+    board!.setMarks(kept?.marks?.marks?.length ? kept.marks.marks : null, kept?.marks?.tally);
   }
 
   async function startOver() {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type Controls, type Mark, MARK_LINE, type MarkMeasure, marksInWords, PEN_COLOURS, type Placed, placeOnBoard, strokesOf } from "@/lib/board/marks";
 import type { BoardSpec } from "@/lib/board/spec";
+import { type Marking, MarkingPen } from "./MarkingPen";
 import { type Api, live } from "./scene";
 
 const HAND = "Excalifont, Xiaolai, cursive";
@@ -98,12 +99,13 @@ const keyOf = (p: Placed) => `${p.index}:${p.mark.section}:${p.mark.where}:${p.m
 /** The Examiner's marks, written over the board. They are a layer of the page and never elements of the drawing: the student's
  *  work, its file and the pictures of it do not know of them. The layer stands inside the sheet that holds the board's controls,
  *  which already follows every scroll and zoom, so the marks and the controls they speak of can never drift apart. */
-export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec; marks: Mark[]; rev: number }) {
+export function MarkLayer({ api, spec, marks, rev, marking }: { api: Api; spec: BoardSpec; marks: Mark[]; rev: number; /** they are being written now, by the professor's pen; null when they only stand there */ marking: Marking | null }) {
+  const [, again] = useState(0);
+  const byPen = !!marking;
   const [sheet, setSheet] = useState<Element | null>(null);
   const [ready, setReady] = useState<Mark[] | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
-  // each mark is drawn on once, when it first appears: at once if it came alone (the Examiner is writing now), one after
-  // another if a whole board of them came together
+  // marks that were on the board already when it was opened are drawn on once, quickly one after another
   const turns = useRef(new Map<string, number>());
 
   // the controls come up a moment after the board does
@@ -133,7 +135,7 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
       const next = placeNow(api, spec, marks);
       const fresh = next.filter((p) => !drawn.has(keyOf(p)));
       fresh.forEach((p, i) => {
-        turns.current.set(keyOf(p), i);
+        if (!byPen) turns.current.set(keyOf(p), i);
         drawn.add(keyOf(p));
       });
       setPlaced((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
@@ -142,16 +144,18 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
     // and once more when the controls have settled into the room kept for them
     const later = setTimeout(place, 600);
     return () => clearTimeout(later);
-  }, [api, spec, marks, rev, sheet, ready]);
+  }, [api, spec, marks, rev, sheet, ready, byPen]);
 
   // (while a new mark's letters load, the ones already there stay)
   if (!sheet || !placed.length) return null;
-  return createPortal(
+  return (
+    <>
+    {createPortal(
     <svg className="mark-layer" width={1} height={1} role="img" aria-label={marksInWords(marks, spec)}>
       {placed.map((p) => {
         const t = p.text;
         return (
-          <g key={keyOf(p)} className={turns.current.has(keyOf(p)) ? "fresh" : undefined} color={PEN_COLOURS[p.mark.pen]} style={{ "--turn": turns.current.get(keyOf(p)) ?? 0 } as React.CSSProperties} data-mark={p.index} data-section={p.mark.section} data-how={p.how}>
+          <g key={keyOf(p)} className={marking && !marking.written.has(keyOf(p)) ? "unwritten" : turns.current.has(keyOf(p)) ? "fresh" : undefined} color={PEN_COLOURS[p.mark.pen]} style={{ "--turn": turns.current.get(keyOf(p)) ?? 0 } as React.CSSProperties} data-mark={p.index} data-section={p.mark.section} data-how={p.how}>
             {/* every halo before any ink, so one stroke's halo does not cut the stroke it crosses */}
             {strokesOf(p).map((s, i) => !s.bare && <path key={`h${i}`} className="mark-halo" d={s.d} strokeWidth={s.width + 4} pathLength={1} />)}
             {strokesOf(p).map((s, i) => <path key={i} d={s.d} strokeWidth={s.width} pathLength={1} />)}
@@ -165,5 +169,8 @@ export function MarkLayer({ api, spec, marks, rev }: { api: Api; spec: BoardSpec
       })}
     </svg>,
     sheet,
+    )}
+    {marking && <MarkingPen api={api} spec={spec} sheet={sheet} placed={placed} keyOf={keyOf} marking={marking} wrote={() => again((n) => n + 1)} />}
+    </>
   );
 }

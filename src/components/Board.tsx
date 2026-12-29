@@ -1,14 +1,17 @@
 "use client";
 import dynamic from "next/dynamic";
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { ToDo } from "@/lib/board/extract";
-import type { Mark } from "@/lib/board/marks";
+import type { Mark, TallyRow } from "@/lib/board/marks";
+import type { Professor } from "@/lib/professor";
 import { Hinge } from "./Hinge";
 
 /** The exercise as notes on the board: the Briefing above the work, each Troubleshooting item beside its section, the Socratic Friction below. HTML. */
 export type BoardNotes = { title: string; briefing: string; troubles: { title: string; html: string; section: string }[]; friction: string };
-export type BoardProps = { lessonId: string; title: string; kicker: string; fileName: string; exercise: string | null; /** the exercise pinned beside the work, in place of `exercise` */ notes?: BoardNotes | null; back: string; /** the whole lesson, to be read beside the board */ reading: React.ReactNode; /** not yet read or heard to its end */ unread: boolean; /** a lesson without a lecture has one planned as it opens */ teach: boolean; /** a Viva Voce is open: the board is with the Examiner */ held?: boolean };
-export type CanvasProps = Omit<BoardProps, "held"> & { /** the Viva Voce stands open beside the board */ panel: boolean; setPanel: (open: boolean) => void; door: Door; setTodo: (t: ToDo) => void; hand: React.RefObject<Hand | null>; /** the Examiner's marks, drawn over the board; null for none */ marks: Mark[] | null; setMarks: (m: Mark[] | null) => void; /** with the Examiner: nothing on it can be changed */ held: boolean };
+export type BoardProps = { lessonId: string; /** the course's professor, who marks it */ by: Professor | null; title: string; kicker: string; fileName: string; exercise: string | null; /** the exercise pinned beside the work, in place of `exercise` */ notes?: BoardNotes | null; back: string; /** the whole lesson, to be read beside the board */ reading: React.ReactNode; /** not yet read or heard to its end */ unread: boolean; /** a lesson without a lecture has one planned as it opens */ teach: boolean; /** a Viva Voce is open: the board is with the Examiner */ held?: boolean };
+/** The marks on the board, with the summary that goes with them once it is written. */
+export type SetMarks = (m: Mark[] | null, tally?: TallyRow[]) => void;
+export type CanvasProps = Omit<BoardProps, "held"> & { /** the Viva Voce stands open beside the board */ panel: boolean; setPanel: (open: boolean) => void; door: Door; setTodo: (t: ToDo) => void; hand: React.RefObject<Hand | null>; /** the Examiner's marks, drawn over the board; null for none */ marks: Mark[] | null; /** what he found in each section, in a few words */ tally: TallyRow[]; setMarks: SetMarks; /** with the Examiner: nothing on it can be changed */ held: boolean };
 /** The Viva Voce as its button shows it: shut until the board is done, ready to begin, under way (or being asked for), passed. */
 export type Door = "shut" | "ready" | "open" | "past";
 /** What the canvas can be asked to do from outside it. */
@@ -22,7 +25,7 @@ export const BoardContext = createContext<{
   handIn: Hand["handIn"];
   /** the Examiner's marks on the board (null for none); the canvas loads the ones kept beside the board, and the Viva sets new ones */
   marks: Mark[] | null;
-  setMarks: (m: Mark[] | null) => void;
+  setMarks: SetMarks;
   /** the board is with the Examiner while a Viva Voce is open, and cannot be changed */
   held: boolean;
   setHeld: (held: boolean) => void;
@@ -40,7 +43,12 @@ export function Board({ children, held: heldAtFirst = false, ...props }: BoardPr
   const [panel, setPanel] = useState(heldAtFirst);
   const [door, setDoor] = useState<Door>("shut");
   const [todo, setTodo] = useState<ToDo | null>(null);
-  const [marks, setMarks] = useState<Mark[] | null>(null);
+  const [marks, putMarks] = useState<Mark[] | null>(null);
+  const [tally, setTally] = useState<TallyRow[]>([]);
+  const setMarks = useCallback<SetMarks>((m, t = []) => {
+    putMarks(m);
+    setTally(t);
+  }, []);
   const [held, setHeld] = useState(heldAtFirst);
   const hand = useRef<Hand | null>(null);
   const board = useMemo(
@@ -58,7 +66,7 @@ export function Board({ children, held: heldAtFirst = false, ...props }: BoardPr
       panel,
       setDoor,
     }),
-    [todo, marks, held, panel],
+    [todo, marks, setMarks, held, panel],
   );
   return (
     <div className="board">
@@ -68,7 +76,7 @@ export function Board({ children, held: heldAtFirst = false, ...props }: BoardPr
       </aside>
       {panel && <Hinge />}
       <div className="board-work">
-        <BoardCanvas {...props} panel={panel} setPanel={setPanel} door={door} setTodo={setTodo} hand={hand} marks={marks} setMarks={setMarks} held={held} />
+        <BoardCanvas {...props} panel={panel} setPanel={setPanel} door={door} setTodo={setTodo} hand={hand} marks={marks} tally={tally} setMarks={setMarks} held={held} />
       </div>
     </div>
   );
