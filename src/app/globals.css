@@ -1061,6 +1061,10 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .tick:hover { background: rgba(90, 170, 220, 0.14); }
 .slot-photo { display: grid; place-items: center; pointer-events: none; }
 .slot-photo.has { place-items: end; padding: 4px; opacity: 0.85; }
+.slot-photo-add { display: grid; justify-items: inherit; gap: 4px; }
+.slot-photo-add [role="alert"] { padding: 2px 8px; border-radius: 8px; background: #fff; color: var(--warm); font-size: 12px; }
+.slot-photo-x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(40, 50, 60, 0.6); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.slot-photo-x:hover { background: rgba(40, 50, 60, 0.9); }
 .watch { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; height: 32px; }
 .watch-clock { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--blue); }
 .watch-clock.run { color: var(--warm); }

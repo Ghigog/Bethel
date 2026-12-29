@@ -68,7 +68,7 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         unshot++;
         gaps.push({ key, name });
       }
-      return got.length ? "photograph attached" : "no photograph";
+      return got.length > 1 ? `${got.length} photographs attached` : got.length ? "photograph attached" : "no photograph";
     };
 
     switch (s.kind) {
