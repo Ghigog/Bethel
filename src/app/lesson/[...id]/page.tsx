@@ -128,7 +128,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         }
       : null;
     return (
-      <Board held={!!viva} reading={reading} unread={stage === "read"} teach={stage !== "done" && claudeReady()} exercise={text && !pinned ? r(text) : null} notes={pinned} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+      <Board by={professorOf(course)} held={!!viva} reading={reading} unread={stage === "read"} teach={stage !== "done" && claudeReady()} exercise={text && !pinned ? r(text) : null} notes={pinned} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}
       </Board>
     );

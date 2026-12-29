@@ -3,18 +3,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import type { BoardSpec } from "@/lib/board/spec";
-import type { Mark } from "@/lib/board/marks";
+import { type Mark, penOf, type TallyRow } from "@/lib/board/marks";
 import { readBoard } from "@/lib/board/extract";
-import { between, type Box, boxBetween, union, type View, viewOf } from "@/lib/board/slides";
+import { between, type Box, boxBetween, downTo, type Pane, union, type View, viewOf } from "@/lib/board/slides";
 import { type Api, byId, live } from "./scene";
 import { lectureId, lectureSlides, NARROW_BAR, type Teacher } from "./useLecture";
 
 /** What is being looked at: a slide by its id (a section's, or one of the notes below), or null for the whole board.
  *  A new object each time it is asked for, so asking for the slide already open brings it back into view. */
-export type Slide = { id: string | null; /** carried there by the teacher: an easier pace */ slow?: boolean };
+export type Slide = { id: string | null; /** carried there by the teacher: an easier pace */ slow?: boolean; /** the part of it to have in view, when it is too tall to be seen whole */ on?: Box };
 /** The notes that have a slide of their own: the exercise's Briefing (or, on older boards, its full text) and its last questions. */
 export type NoteSlide = "briefing" | "exercise" | "friction";
-type Dot = { id: string; name: string; state: "teach" | "note" | "empty" | "half" | "done" | "wrong" };
+type Dot = { id: string; name: string; state: "teach" | "note" | "empty" | "half" | "done" | "wrong" | "mixed" };
 
 const GLIDE_MS = 520;
 const SLOW_MS = 1000;
@@ -27,6 +27,16 @@ const NOTES: Record<NoteSlide, { name: string; at: string; /** it hangs upwards 
 };
 const noteOf = (id: string) => (id in NOTES ? NOTES[id as NoteSlide] : null);
 const find = (at: string) => document.querySelector<HTMLElement>(`.board-canvas .on-board ${at}`);
+
+/** The board's window, and the room its tools take. (Measured here: Excalidraw is a moment late to learn that a panel has opened beside it.) */
+export function paneOf(api: Api, held: boolean, lesson = false): Pane {
+  const a = api.getAppState();
+  const el = document.querySelector<HTMLElement>(".board-canvas");
+  const [width, height] = [el?.clientWidth || a.width, el?.clientHeight || a.height];
+  const phone = width < 700;
+  // the drawing tools lie along the top, except with the Examiner
+  return { width, height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: (phone ? 90 : 62) + (lesson && width < NARROW_BAR ? 46 : 0) };
+}
 
 /** The part of the board a slide shows: a section with its name, or a note, and the Examiner's marks there.
  *  `first`: this slide also has his remarks on the board as a whole, which stand at the top of it. */
@@ -51,23 +61,23 @@ function boxOf(api: Api, id: string, first: boolean, teacher: Teacher | null): B
 }
 
 /** The bar under the board that goes from one section to the next, and the paling of everything round the one shown. */
-export function Slides({ api, spec, rev, held, marks, before, after, slide, go, teacher, viva }: { api: Api; spec: BoardSpec; rev: number; held: boolean; /** the Examiner's marks, when they are shown: the dots then say what he found */ marks: Mark[] | null; before: NoteSlide | null; after: NoteSlide | null; slide: Slide; go: (id: string | null) => void; /** the lecture, whose slides come first */ teacher: Teacher | null; /** on the last slide, Next becomes the Viva Voce: pressing it does what the button at the top does */ viva?: { open: boolean; toggle: () => void } }) {
+export function Slides({ api, spec, rev, held, marks, tally, before, after, slide, go, teacher, wander, viva }: { /** the student moved the board themselves */ wander: () => void; api: Api; spec: BoardSpec; rev: number; held: boolean; /** the Examiner's marks, when they are shown: the dots then say what he found */ marks: Mark[] | null; /** and what he said of each section as a whole */ tally: TallyRow[]; before: NoteSlide | null; after: NoteSlide | null; slide: Slide; go: (id: string | null) => void; /** the lecture, whose slides come first */ teacher: Teacher | null; /** on the last slide, Next becomes the Viva Voce: pressing it does what the button at the top does */ viva?: { open: boolean; toggle: () => void } }) {
   const dots: Dot[] = useMemo(() => {
     const work = readBoard(spec, { elements: live(api) });
-    const found = (id: string) => {
-      const pens = (marks || []).filter((m) => m.section === id).map((m) => m.pen);
-      return pens.includes("red") ? ("wrong" as const) : pens.includes("green") ? ("done" as const) : null;
+    const found = (s: BoardSpec["sections"][number]) => {
+      const pen = marks && penOf(s, spec, marks, tally);
+      return pen && ({ red: "wrong", green: "done", blue: "mixed" } as const)[pen];
     };
     const done = (n: number) => (spec.sections[n].kind === "instruction" ? ("note" as const) : !work[n].missing.length ? ("done" as const) : work[n].empty ? ("empty" as const) : ("half" as const));
     return [
       ...(teacher?.lecture.slides || []).map((title, n) => ({ id: lectureId([n + 1]), name: title, state: "teach" as const })),
       ...(before ? [{ id: before, name: NOTES[before].name, state: "note" as const }] : []),
-      ...spec.sections.map((s, n) => ({ id: s.id, name: `${n + 1} · ${s.title}`, state: found(s.id) ?? done(n) })),
+      ...spec.sections.map((s, n) => ({ id: s.id, name: `${n + 1} · ${s.title}`, state: found(s) ?? done(n) })),
       ...(after ? [{ id: after, name: NOTES[after].name, state: "note" as const }] : []),
     ];
     // read again whenever the board changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, spec, before, after, marks, rev, teacher?.lecture]);
+  }, [api, spec, before, after, marks, tally, rev, teacher?.lecture]);
   const ids = dots.map((d) => d.id).join();
   // (a slide remembered from before may be gone from the board)
   // (nor is it one of the dots when the teacher shows two slides at once)
@@ -110,13 +120,9 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
       const b = box();
       if (!b) return;
       const a = api.getAppState();
-      // (measured here: Excalidraw is a moment late to learn that a panel has opened beside it)
-      const el = document.querySelector<HTMLElement>(".board-canvas");
-      const [width, height] = [el?.clientWidth || a.width, el?.clientHeight || a.height];
-      const phone = width < 700;
-      // the drawing tools lie along the top, except with the Examiner
-      const pane = { width, height, side: phone ? 10 : 34, top: held ? 58 : phone ? 60 : 84, foot: (phone ? 90 : 62) + (lectureSlides(at) ? (width < NARROW_BAR ? 46 : 0) : 0) };
-      const to = viewOf(b, pane, !at);
+      const pane = paneOf(api, held, !!lectureSlides(at));
+      const whole = viewOf(b, pane, !at);
+      const to = slide.on ? downTo(whole, b, slide.on, pane) : whole;
       const put = (v: View, more = {}) => (placed.current = v) && api.updateScene({ appState: { ...more, zoom: { value: v.zoom }, scrollX: v.scrollX, scrollY: v.scrollY } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
       cancelAnimationFrame(raf.current);
       if (!glide || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -141,7 +147,7 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
       };
       raf.current = requestAnimationFrame(step);
     },
-    [api, at, held, box, clear, settle],
+    [api, at, held, slide.on, box, clear, settle],
   );
   const now = useRef({ look, settle });
   now.current = { look, settle };
@@ -199,7 +205,10 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
     return () => watch.disconnect();
   }, [sheet]);
   const moved = useRef<() => void>(() => {});
-  moved.current = () => teacher?.wander();
+  moved.current = () => {
+    teacher?.wander();
+    wander();
+  };
   useEffect(
     () =>
       api.onScrollChange((scrollX, scrollY, zoom) => {
@@ -245,4 +254,4 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
   );
 }
 
-const SAID: Record<Dot["state"], string> = { teach: ", in the lecture", note: "", empty: ", not started", half: ", started", done: ", complete", wrong: ", marked in red" };
+const SAID: Record<Dot["state"], string> = { teach: ", in the lecture", note: "", empty: ", not started", half: ", started", done: ", complete", wrong: ", marked in red", mixed: ", marked in blue" };

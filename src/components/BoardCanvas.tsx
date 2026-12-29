@@ -12,7 +12,10 @@ import { mend } from "@/lib/board/mend";
 import type { MarksFile, Placed } from "@/lib/board/marks";
 import { type MapActions, type MapMode, OnBoard, Sections } from "./board/OnBoard";
 import { MarkLayer, marksBounds, marksForPicture, paintMarks } from "./board/MarkLayer";
+import type { Marking } from "./board/MarkingPen";
 import { type Slide, Slides } from "./board/Slides";
+import { COLOURS, shortName } from "@/lib/professor";
+import type { Box } from "@/lib/board/slides";
 import { Teacher, Transcript } from "./board/Teacher";
 import { lectureId, lectureSlides, useLecture } from "./board/useLecture";
 import type { Lecture } from "@/lib/lecture/lecture";
@@ -93,7 +96,7 @@ function mendBoard(api: Api, spec: BoardSpec) {
   api.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.NEVER });
 }
 
-export default function BoardCanvas({ lessonId, fileName, title, kicker, exercise, notes, back, reading, unread, teach, panel, setPanel, door, setTodo, hand, marks, setMarks, held }: CanvasProps) {
+export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exercise, notes, back, reading, unread, teach, panel, setPanel, door, setTodo, hand, marks, tally, setMarks, held }: CanvasProps) {
   const url = `/api/board/${lessonId}`;
   const [menu, setMenu] = useState(false);
   const [format, setFormat] = useState<"png" | "svg" | "excalidraw">("png");
@@ -111,8 +114,8 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
   const slideKey = `bethel:slide:${lessonId}`;
   const [slide, setSlide] = useState<Slide>(() => ({ id: window.localStorage.getItem(slideKey) || before || "s1" }));
   const go = useCallback(
-    (id: string | null, slow = false) => {
-      setSlide({ id, slow });
+    (id: string | null, slow = false, on?: Box) => {
+      setSlide({ id, slow, on });
       const lesson = lectureSlides(id);
       if (id) window.localStorage.setItem(slideKey, lesson ? lectureId([lesson[0]]) : id);
     },
@@ -200,7 +203,7 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
             else void prepare();
           }
         }
-        setMarks(file?.marks?.length ? file.marks : null);
+        setMarks(file?.marks?.length ? file.marks : null, file?.tally);
         setSpec(spec);
         // a board opened for the first time is laid out from the lesson's plan
         // (or one left with nothing on it: a planned board always has its furniture)
@@ -226,10 +229,43 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
   // marks hidden earlier are shown again while the board is with the Examiner: he is writing on it now
   useEffect(() => {
     // the whole board comes into view as it is handed over, so the marks are seen arriving on it
-    if (held && !wasHeld.current) go(null);
+    if (held && !wasHeld.current) {
+      go(null);
+      handed.current = true;
+    }
+    if (!held) handed.current = false;
     wasHeld.current = held;
     if (held) setMarksOn(true);
   }, [held, go]);
+  /* A board handed in just now is marked before the student's eyes: from when it lies clean before the professor, every mark on it
+     is written by their pen. One opened with its marks on it only shows them. */
+  const handed = useRef(false);
+  const [written, setWritten] = useState<Set<string> | null>(null);
+  const [following, setFollowing] = useState(true);
+  useEffect(() => {
+    if (!held) setWritten(null);
+    else if (handed.current && !marks?.length) {
+      setWritten(new Set());
+      setFollowing(true);
+    }
+  }, [held, marks]);
+  const byHand = useCallback(
+    (id: string | null) => {
+      setFollowing(false);
+      pick(id);
+    },
+    [pick],
+  );
+  const marking: Marking | null = written && {
+    written,
+    name: by ? shortName(by) : "The Examiner",
+    colour: by ? COLOURS[by.face.colour] : "#0f5e8c",
+    slide: slide.id,
+    first: before || spec?.sections[0]?.id || "s1",
+    following,
+    follow: () => setFollowing(true),
+    go: (id, on) => go(id, true, on),
+  };
   useEffect(() => setMarksOn(window.localStorage.getItem(MARKS_KEY) !== "hidden"), []);
   function showMarks(on: boolean) {
     setMarksOn(on);
@@ -505,11 +541,11 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
   }, [api, save, print, spec, keepPicture, sendable, url]);
 
   useEffect(() => {
-    hand.current = { leave: () => void keepPicture(true), show: (id) => { pick(id); if (id) setPointed(id); }, handIn };
+    hand.current = { leave: () => void keepPicture(true), show: (id) => { byHand(id); if (id) setPointed(id); }, handIn };
     return () => {
       hand.current = null;
     };
-  }, [hand, pick, keepPicture, handIn]);
+  }, [hand, byHand, keepPicture, handIn]);
 
   function download(b: Blob, name: string) {
     const a = document.createElement("a");
@@ -605,7 +641,7 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
         <button className={`btn small ${script ? "" : "alt"}`} onClick={() => setScript(!script)} aria-pressed={script}>Transcript</button>
         {arrived && teacher && !held && !lectureSlides(slide.id) && <button className="btn small" onClick={() => { setArrived(false); pick(lectureId([1])); }}>The lecture is ready</button>}
         {!teacher && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}
-        {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={pick} />}
+        {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={byHand} />}
         <button className={`btn small viva-door ${door} ${panel || door === "ready" ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-expanded={panel} title={door === "shut" ? "Opens when everything on the board is done. Press to see what is left" : undefined}>{door === "past" ? "✓ " : ""}Viva Voce</button>
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
@@ -630,11 +666,11 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
           )}
         </div>
         {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marks={marksOn && marks?.length ? marks : null} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
-        {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} />}
+        {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} marking={marking} />}
         {initial && api && teacher && <Teacher t={teacher} api={api} host={host} here={!!lectureSlides(slide.id)} held={!!held} />}
         {script && <Transcript t={teacher} reading={reading} atEnd={read} close={() => setScript(false)} />}
       </div>
-      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={pick} teacher={teacher} viva={{ open: panel, toggle: () => setPanel(!panel) }} />}
+      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} tally={tally} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={byHand} teacher={teacher} wander={() => setFollowing(false)} viva={{ open: panel, toggle: () => setPanel(!panel) }} />}
     </>
   );
 }

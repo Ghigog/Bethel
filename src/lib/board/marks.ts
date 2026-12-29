@@ -161,6 +161,8 @@ export type PlaceInput = {
   marks: { mark: Mark; anchor: Box | null }[];
   /** what should stay readable: the student's work, Bethel's words, the controls */
   things?: Box[];
+  /** the places an answer goes in, filled or not: a comment on one of them is never written in another */
+  answers?: Box[];
   measure: MarkMeasure;
 };
 
@@ -283,7 +285,7 @@ function greedy(text: string, size: number, max: number, measure: MarkMeasure): 
 
 /** Decide where every mark is written. Same input, same answer. The marks of a section are taken from the top of it down,
  *  those beside the same thing in the order the Examiner made them. */
-export function placeMarks({ frames, marks, things = [], measure }: PlaceInput): Placed[] {
+export function placeMarks({ frames, marks, things = [], answers = [], measure }: PlaceInput): Placed[] {
   const out: Placed[] = [];
   const written: Box[] = []; // comments already placed: never written over
   const walls = frames.map((f) => ({ x: f.x, y: f.y - NAME, width: f.width, height: f.height + NAME }));
@@ -428,10 +430,24 @@ export function placeMarks({ frames, marks, things = [], measure }: PlaceInput):
     const inside = { x: f.x + 12, y: work.y, width: f.width - 24, height: bottom(f) - 10 - work.y };
     // (a cell is kept clear; a whole row or card may be written in where it is empty)
     const cell = m.where === "item" && m.column >= 0;
-    const row = m.where === "item" && a.height < 90;
+    const row = m.where === "item" && (a.height < 90 || cell);
+    // written in another answer's place, a comment would be taken for one on that answer
+    const others = whole ? [] : answers.filter((t) => hit(t, f) && !hit(t, a, -2));
     const keepOff = cell ? [...near, a] : near;
     // beside another row a comment would seem to speak of that one: on its own row first, then further off, joined to it by a line
-    for (const [reach, beside] of row ? [[170, true], [420, false]] as const : [[170, false]] as const)
+    for (const [reach, beside] of row ? [[170, true], [0, true], [420, false]] as const : [[170, false], [0, true]] as const) {
+      if (!reach) {
+        // (or level with it in the margin on the left, when nothing stands there)
+        if (m.where !== "item" || frames.some((g) => g !== f && Math.abs(g.y - f.y) < 5 && g.x < f.x)) continue;
+        const b = block(m, size, max);
+        const at = { x: f.x - 20 - b.width, y: Math.max(f.y, start(b.height)), width: b.width, height: b.height };
+        const from = at.y;
+        const clear = () => free(at, walls, 4) && free(at, written, APART) && free(at, things, 4);
+        while (at.y - from <= 260 && !clear()) at.y += 6;
+        if (!clear()) continue;
+        put(i, "margin", b, at.x, at.y);
+        continue next;
+      }
       for (const w of [max, max * 0.75, max * 0.55]) {
         const b = block(m, size, w);
         let best: { x: number; y: number; cost: number } | null = null;
@@ -442,13 +458,14 @@ export function placeMarks({ frames, marks, things = [], measure }: PlaceInput):
             if (off > reach || (beside && !level(at, a))) continue;
             const cost = whole ? y - work.y + (x - work.x) * 0.3 : off + Math.abs(y - start(b.height)) + (x - inside.x) * 0.05;
             if (best && cost >= best.cost) continue;
-            if (free(at, keepOff, 5) && free(at, ringed, 4) && free(at, written, APART)) best = { x, y, cost };
+            if (free(at, keepOff, 5) && free(at, others) && free(at, ringed, 4) && free(at, written, APART)) best = { x, y, cost };
           }
         if (best) {
           put(i, "inside", b, best.x, best.y);
           continue next;
         }
       }
+    }
 
     // (c) the gap under the section
     for (const w of [max, f.width - 60]) {
@@ -473,7 +490,7 @@ export function placeMarks({ frames, marks, things = [], measure }: PlaceInput):
       for (let x = inside.x; x + b.width <= right(inside); x += 12) {
         const at = { x, y, width: b.width, height: b.height };
         const own = m.where === "item" ? shared(at, a) * 2 : 0;
-        const covered = near.reduce((n, t) => n + shared(at, t), own) / (b.width * b.height);
+        const covered = others.reduce((n, t) => n + shared(at, t) * 3, near.reduce((n, t) => n + shared(at, t), own)) / (b.width * b.height);
         const cost = covered * 1500 + (whole ? y - work.y + (x - work.x) * 0.3 : gap(at, a) + (row && !level(at, a) ? 60 : 0));
         if ((!best || cost < best.cost) && free(at, written, APART)) best = { x, y, cost };
       }
@@ -528,9 +545,11 @@ export function placeOnBoard(spec: BoardSpec, elements: readonly BoardEl[], mark
   };
   const byId = new Map(live.map((e) => [e.id as string, e]));
   const things: Box[] = [];
+  const answers: Box[] = [];
   for (const e of live) {
     const tag = e.customData?.bethel;
     const k = String(tag?.k ?? "");
+    if (e.type === "rectangle" && /^(slot|cell|note|photo|card):/.test(k)) answers.push(boxOf(e));
     // empty places, cards and windows are room to write in; words, and whatever the student made, are not
     if (e.type !== "frame" && (e.type === "text" || !tag?.own || /^(do$|notes$|given:|head:|row:|pin:)/.test(k))) things.push(boxOf(e));
   }
@@ -558,6 +577,7 @@ export function placeOnBoard(spec: BoardSpec, elements: readonly BoardEl[], mark
   const find = (id: string) => (byId.has(id) ? boxOf(byId.get(id)!) : null);
   return placeMarks({
     frames,
+    answers,
     things,
     measure,
     marks: marks.map((mark) => {
@@ -607,6 +627,25 @@ export function strokesOf(p: Placed): Stroke[] {
     out.push({ d: `M ${n1(x1)} ${n1(y1)} Q ${n1((x1 + x2) / 2 + (x1 === x2 ? 4 : 0))} ${n1((y1 + y2) / 2 + (x1 === x2 ? 0 : sag))} ${n1(x2)} ${n1(y2)}`, width: 2.4, bare: true });
   }
   return out;
+}
+
+/** The mark the pen goes to next: what is left in the section it is in, then the sections in the board's order. */
+export function nextMark(waiting: Placed[], spec: BoardSpec, section: string | null): Placed | undefined {
+  const here = waiting.filter((p) => p.mark.section === section);
+  if (here.length) return here[0];
+  const place = (p: Placed) => spec.sections.findIndex((s) => s.id === p.mark.section); // -1, and so first: the whole board
+  return waiting.reduce<Placed | undefined>((best, p) => (!best || place(p) < place(best) ? p : best), undefined);
+}
+
+/** The pen a section was marked in as a whole: as the professor sums it up, once they have; until then as their marks on it say.
+ *  Good work with a fault in it is blue, as it is in the summary: only work with nothing sound in it is red. */
+export function penOf(section: Section, spec: BoardSpec, marks: Mark[], tally: TallyRow[]): Pen | null {
+  const same = spec.sections.filter((s) => s.title === section.title);
+  const rows = tally.filter((r) => r.title === section.title);
+  // (two sections may bear one title; a line that cannot be told apart is not used)
+  if (rows.length && rows.length === same.length) return rows[same.indexOf(section)].pen;
+  const pens = marks.filter((m) => m.section === section.id).map((m) => m.pen);
+  return pens.includes("red") ? (pens.includes("green") ? "blue" : "red") : pens.includes("green") ? "green" : null;
 }
 
 /** The marks in words, for those who cannot see them. */

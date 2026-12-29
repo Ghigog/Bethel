@@ -977,6 +977,12 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .mark-layer path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .mark-layer .mark-halo { stroke: #fff; }
 .mark-words { font-family: Excalifont, Xiaolai, cursive; fill: currentColor; stroke: #fff; stroke-linejoin: round; paint-order: stroke; white-space: pre; }
+.mark-layer .unwritten path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.mark-layer .unwritten .mark-words { visibility: hidden; }
+.marking-pen { position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; user-select: none; }
+.marking-pen > g { transition: opacity 0.4s; }
+.marking-pen text { font: 700 15px var(--font), system-ui, sans-serif; }
+.marking-follow { position: absolute; left: 50%; bottom: 16px; z-index: 5; transform: translateX(-50%); }
 .mark-layer .fresh path { stroke-dasharray: 1; animation: mark-draw 0.4s ease-out calc(var(--turn) * 320ms) backwards; }
 .mark-layer .fresh .mark-words { animation: mark-write 0.45s ease-out calc(var(--turn) * 320ms + 220ms) backwards; }
 @keyframes mark-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
@@ -996,6 +1002,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .slides-dot.half::before { border-color: #e0a526; background: linear-gradient(90deg, #e0a526 50%, transparent 50%); }
 .slides-dot.done::before { border-color: #3c9a63; background: #3c9a63; }
 .slides-dot.wrong::before { border-color: #cf2a2a; background: #cf2a2a; }
+.slides-dot.mixed::before { border-color: #1d5fd0; background: #1d5fd0; }
 .slides-dot[aria-current]::before { width: 20px; outline: 2px solid var(--blue); outline-offset: 2px; }
 .slides-more { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--blue); font: inherit; font-size: 13.5px; font-weight: 800; padding: 6px 14px; box-shadow: var(--shadow); cursor: pointer; }
 /* the teacher at the board: their ink lies over the board like glass, under Bethel's own controls */

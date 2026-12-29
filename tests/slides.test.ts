@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { between, boxBetween, LARGE, READ, union, viewOf } from "@/lib/board/slides";
+import { between, boxBetween, downTo, inView, LARGE, READ, union, viewOf } from "@/lib/board/slides";
 
 const pane = { width: 1000, height: 800, top: 84, foot: 62, side: 34 };
 /** Where a box lands in the window. */
@@ -43,5 +43,23 @@ describe("the board as slides", () => {
     expect(mid).toBeLessThan(Math.max(a.zoom, b.zoom));
     expect(boxBetween({ x: 0, y: 0, width: 10, height: 10 }, { x: 10, y: 20, width: 30, height: 10 }, 0.5)).toEqual({ x: 5, y: 10, width: 20, height: 10 });
     expect(union({ x: 0, y: 0, width: 10, height: 10 }, { x: 5, y: -5, width: 10, height: 10 })).toEqual({ x: 0, y: -5, width: 15, height: 15 });
+  });
+});
+
+describe("going down a tall slide to what is being marked", () => {
+  const tall = { x: 0, y: 0, width: 900, height: 3000 };
+  const v = viewOf(tall, pane);
+  const at = (y: number) => ({ x: 100, y, width: 300, height: 60 });
+  it("stays where it is while the mark is in view already", () => {
+    expect(downTo(v, tall, at(200), pane)).toBe(v);
+  });
+  it("puts a mark further down in the middle, and never goes past the foot", () => {
+    const mid = downTo(v, tall, at(1500), pane);
+    expect(inView(mid, at(1500), pane)).toBe(true);
+    const s = seen(at(1500), mid);
+    expect((s.top + s.bottom) / 2).toBeCloseTo((84 + 738) / 2);
+    const end = downTo(v, tall, at(2900), pane);
+    expect(inView(end, at(2900), pane)).toBe(true);
+    expect(seen(tall, end).bottom).toBeCloseTo(738);
   });
 });

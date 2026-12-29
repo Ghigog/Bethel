@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { layout } from "@/lib/board/layout";
-import { anchorBox, anchorIds, type Mark, type MarkMeasure, type Placed, placeMarks, placeOnBoard, strokesOf } from "@/lib/board/marks";
+import { anchorBox, anchorIds, type Mark, type MarkMeasure, nextMark, penOf, type Placed, placeMarks, placeOnBoard, strokesOf } from "@/lib/board/marks";
 import { type BoardSpec, normaliseSpec, type Section } from "@/lib/board/spec";
 
 const NAMES = ["alchemy-1", "civilization-i-2", "civilization-ii-1", "hierology-2"];
@@ -206,5 +206,52 @@ describe("a full table with a neighbour", () => {
     expect(cell.leader).not.toBeNull();
     expect(inside(kpi.box, done)).toBe(true);
     expect(overlap(kpi.box, label)).toBe(false);
+  });
+});
+
+describe("the order the pen goes in", () => {
+  it("finishes a section before it leaves it, then takes the sections in the board's order, the whole board first", () => {
+    const spec = plan("alchemy-1");
+    const marks = ["s3", "s1", "", "s3", "s2", "s1"].map((section, i) => mark({ section, text: `n${i}` }));
+    let waiting = placeOnBoard(spec, layout(spec), marks, measure);
+    const order: string[] = [];
+    for (let at: string | null = "s3", p = nextMark(waiting, spec, at); p; p = nextMark(waiting, spec, at)) {
+      order.push(p.mark.text);
+      at = p.mark.section;
+      waiting = waiting.filter((x) => x !== p);
+    }
+    expect(order).toEqual(["n0", "n3", "n2", "n1", "n5", "n4"]);
+  });
+});
+
+describe("a comment on one answer among others", () => {
+  // a full table of tall rows with a section beside it: Byzantine History, Lesson 1, "Locked Predictions"
+  const spec = normaliseSpec({ sections: [{ kind: "table", title: "Locked Predictions", columns: ["Genre", "Reason", "Confidence"], rows: ["a", "b", "c", "d", "e"] }, { kind: "photos", title: "Zotero", items: ["pane"] }] });
+  const tall = layout(spec).map((e) => {
+    const [, k, r] = /:(cell|row):(\d+)/.exec(e.id) || [];
+    return k ? { ...e, y: (e.y as number) + Number(r) * 90, height: 154 } : e.id === "s1" ? { ...e, height: (e.height as number) + 450 } : e;
+  });
+  const cells = tall.filter((e) => /^s1:cell:/.test(e.id)) as unknown as (B & { id: string })[];
+  const typed = cells.map((c) => ({ id: `${c.id}:t`, type: "text", text: "Church history", fontSize: 20, x: c.x + 20, y: c.y + 65, width: 130, height: 25, customData: { bethel: { s: "s1" } } }));
+  it("is never written in another answer's place, even where that is empty", () => {
+    for (const els of [tall, [...tall, ...typed]])
+      for (let item = 0; item < 5; item++)
+        for (let column = 0; column < 3; column++) {
+          const [p] = placeOnBoard(spec, els, [mark({ where: "item", item, column, sign: "circle", text: "Lesson's panegyric is praise to a living ruler. Constantine is dead." })], measure);
+          for (const c of cells) if (!c.id.startsWith(`s1:cell:${item}:`)) expect(overlap(p.box, c), `${item}:${column} on ${c.id} (${p.how})`).toBe(false);
+        }
+  });
+});
+
+describe("the colour of a section as a whole", () => {
+  const spec = normaliseSpec({ sections: [{ kind: "table", title: "Annotation", columns: ["a", "b"], rows: ["x"] }, { kind: "drawing", title: "Sketch" }, { kind: "drawing", title: "Sketch" }] });
+  const [a, b, c] = spec.sections;
+  const marks = [mark({ section: "s1", pen: "green" }), mark({ section: "s1", pen: "red" }), mark({ section: "s2", pen: "red" }), mark({ section: "s3", pen: "blue" })];
+  it("is what the summary says, whatever single marks say", () => {
+    expect(penOf(a, spec, marks, [{ title: "Annotation", finding: "7 rows, KPI met", pen: "green" }])).toBe("green");
+  });
+  it("comes from the marks until there is a summary, or when a line of it could be about either of two sections", () => {
+    expect([a, b, c].map((s) => penOf(s, spec, marks, []))).toEqual(["blue", "red", null]);
+    expect(penOf(b, spec, marks, [{ title: "Sketch", finding: "Fine", pen: "green" }])).toBe("red");
   });
 });
