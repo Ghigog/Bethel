@@ -61,7 +61,7 @@ const q = (n: number, over: Partial<VivaView["questions"][number]> = {}) => ({ t
 const view = (over: Partial<VivaView> = {}): VivaView => ({
   id: "v", status: "open", lessonId: "l", opening: "opening", precision: "precise", deviation: "deviant",
   blindSpot: { title: "Signs", body: "the blind spot" }, questions: [q(1), q(2), q(3)], current: 0,
-  timing: { ask: "how long?", answer: null, note: null }, verdict: null, summary: null, closing: null, attachments: [], ...over,
+  verdict: null, summary: null, closing: null, attachments: [], ...over,
 });
 const flat = (items: ChatItem[]) => items.map((i) => (i.kind === "say" ? `${i.from === "student" ? "me" : "ex"}${i.tone ? `(${i.tone})` : ""}: ${i.md}` : i.kind === "card" ? `card: ${i.title}` : i.kind));
 
@@ -87,8 +87,7 @@ describe("the Viva Voce as a chat", () => {
       const said = JSON.stringify(transcript(view({ questions, current })));
       for (const n of [1, 2, 3]) expect(said.includes(`question ${n}`)).toBe(n <= current + 1);
       expect(said.includes("Title")).toBe(false);
-      expect(said.includes("the blind spot")).toBe(current === 3);
-      expect(said.includes("how long?")).toBe(current === 3);
+      expect(said.includes("the blind spot")).toBe(false); // it comes with the verdict
     }
   });
   it("runs a follow-up: pending first, then asked, answered and followed by the next question", () => {
@@ -98,10 +97,10 @@ describe("the Viva Voce as a chat", () => {
     const answered = flat(transcript(view({ current: 1, questions: [q(1, { turns: [first, turn("and why?", "a2", "f2", "impressed")] }), q(2)] })));
     expect(answered.slice(2)).toEqual(["ex: question 1", "me: a1", "ex(meh): f1", "ex: and why?", "me: a2", "ex(ok): f2", "ex: question 2"]);
   });
-  it("ends with the blind spot, the timing and the verdict", () => {
+  it("ends with the blind spot and the verdict", () => {
     const questions = [q(1, { turns: [turn("question 1", "a1", "f1")] })];
-    const end = transcript(view({ status: "done", questions, current: 1, verdict: "Pass", timing: { ask: "how long?", answer: "two hours", note: "noted" } }));
-    expect(flat(end).slice(5)).toEqual(["card: Signs", "ex: how long?", "me: two hours", "ex: noted", "verdict"]);
+    const end = transcript(view({ status: "done", questions, current: 1, verdict: "Pass" }));
+    expect(flat(end).slice(5)).toEqual(["card: Signs", "verdict"]);
     expect(end[5]).toMatchObject({ tone: "tip", folded: false, md: "the blind spot" });
   });
   it("only ever adds to the end as the examination goes on", () => {

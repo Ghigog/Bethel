@@ -22,7 +22,6 @@ export type VivaView = {
   blindSpot: { title: string; body: string };
   questions: { title: string; text: string; kind: "stress" | "probe"; turns: { ask: string; answer: string; feedback: string; mood: Mood }[]; followUp: string | null }[];
   current: number;
-  timing: { ask: string; answer: string | null; note: string | null };
   verdict: Verdict | null;
   summary: string | null;
   closing: string | null;
@@ -129,12 +128,10 @@ export function transcript(v: VivaView): ChatItem[] {
     });
     say("examiner", q.followUp);
   }
-  if (v.current >= v.questions.length) {
+  // what to review comes with the verdict: it is for after the examination
+  if (v.status === "done") {
     out.push({ kind: "card", title: v.blindSpot.title, md: v.blindSpot.body, tone: "tip", folded: false });
-    say("examiner", v.timing.ask);
-    say("student", v.timing.answer);
-    say("examiner", v.timing.note);
+    out.push({ kind: "verdict" });
   }
-  if (v.status === "done") out.push({ kind: "verdict" });
   return out;
 }

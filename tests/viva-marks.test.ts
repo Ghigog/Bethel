@@ -30,7 +30,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   let s;
   if (/blindSpotTitle/.test(schema)) s = { opening: "Sit.", precision: "p", deviation: "d", questions: [{ title: "A", text: "a?" }, { title: "B", text: "b?" }, { title: "C", text: "c?" }], probe: "why?", blindSpotTitle: "Glaze", blindSpot: "Review it.", marks: ${JSON.stringify(MARKS)}, tally: ${JSON.stringify(TALLY)} };
   else if (/followUp/.test(schema)) s = { feedback: "Sound.", mood: "satisfied", followUp: "" };
-  else s = { timingNote: "On time.", timeRatio: 1, verdict: "Re-examine", summary: "The shelf is missing.", closing: "Do it and come back.", resolved: [] };
+  else s = { verdict: "Re-examine", summary: "The shelf is missing.", closing: "Do it and come back.", resolved: [] };
   const whole = JSON.stringify(s);
   for (let i = 0; i < whole.length; i += 40) process.stdout.write(JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: i % 80 ? { type: "input_json_delta", partial_json: whole.slice(i, i + 40) } : { type: "text_delta", text: whole.slice(i, i + 40) } } }) + "\\n");
   process.stdout.write(JSON.stringify({ type: "result", subtype: "success", is_error: false, result: JSON.stringify(s), structured_output: s }) + "\\n");
@@ -145,7 +145,7 @@ describe("a board at the Viva Voce", () => {
     const { parseVivaNote } = await import("@/lib/vivanote");
     const viva = await import("@/lib/server/viva");
     let row = await viva.startViva("pottery/i/2", "", [], { unfinished: true });
-    for (let i = 0; i < 5; i++) row = await viva.answerViva(row.id, "My answer.");
+    for (let i = 0; i < 4; i++) row = await viva.answerViva(row.id, "My answer.");
     expect(row.status).toBe("done");
     expect(readMarks(FIRE)).toMatchObject({ viva: row.id, verdict: "Re-examine" });
     viva.abandonViva(row.id); // a finished examination cannot be abandoned
@@ -167,7 +167,7 @@ describe("a board at the Viva Voce", () => {
 
 # Questions`);
     expect(note.indexOf("# Academic Critique")).toBeLessThan(note.indexOf("# On the Board"));
-    expect(parseVivaNote(note)).toMatchObject({ blindTitle: "Glaze", timingAnswer: "My answer.", timingNote: "On time." });
+    expect(parseVivaNote(note)).toMatchObject({ blindTitle: "Glaze" });
     expect(viva.vivaMarkdown({ ...row.state, marks: [] })).not.toContain("On the Board");
   });
 

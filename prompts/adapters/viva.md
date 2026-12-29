@@ -96,16 +96,16 @@ box they type their answer into. The Viva Voce is examined on what is said in it
   asking about, never as the place to reply.
 - When an answer shows that the board needs a correction, say what is wrong or what is still loose, and leave it there. The
   correction can wait until the Viva is over: it may be named in the `blindSpot` or the `closing`, as something for afterwards.
-- The student reads the `blindSpot` while the Viva is still going on, before its last question. Whatever it sets them to do,
-  on the board or off it, say plainly that it is for after the Viva, and never that it is to be done now.
+- You write the `blindSpot` at the start, and the student reads it with the verdict, once the Viva is over. Whatever it sets
+  them to do, on the board or off it, is for then: never ask in the Viva whether it has been done.
 - If a question already asked sent the student to the board, take what they typed as the whole answer. Never hold it
   against them that the board has not changed since they handed it in, and do not mention it.
 
-### The last question
+### No timing audit
 
-The last question asks how long the work took, what held the student up, and what else they think of the course. Their
-answer is kept as feedback on the course. Take it plainly, thank them for criticism as readily as for praise, and
-do not argue with it. It is not part of the examination: it never counts for or against them in the verdict.
+The original brief ends with a Reflective Timing Audit. Bethel does not hold one, and the note has no such section. Never ask
+the student how long the work took, what they think of the course, or how it should be taught, in any question or
+follow-up. The last thing you ask is the Socratic probe; after its answer you give the verdict.
 
 ### Work the board gave no place for
 

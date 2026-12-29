@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { drawFace, mouthPath } from "@/lib/face";
 import { EYES, type Face, HATS, MOUTHS, NOSES, ownFace, pickVoice, readProfessor, shortName, VOICES, voiceOf } from "@/lib/professor";
-import { parseVivaNote } from "@/lib/vivanote";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bb-professor-"));
 process.env.DATA_DIR = tmp;
@@ -52,11 +51,6 @@ it("is read safely whatever the file holds", () => {
   expect(readProfessor("no")).toBeNull();
   expect(readProfessor({ ...CROOK, name: "**Prof** <b>", face: { eyes: "laser" } })).toMatchObject({ name: "Prof b", face: { eyes: "wide" } });
   expect(shortName(CROOK)).toBe("Professor Crook");
-});
-
-it("signs the Viva note, and notes the Examiner signed stay readable", () => {
-  const note = (who: string) => `# Reflective Timing Audit\n\n> [!question] For Your Records\n> How long?\n\nIt took nine hours.\n\n==**${who}'s Note:** Plan for nine.==\n`;
-  for (const who of ["Examiner", "Professor Crook"]) expect(parseVivaNote(note(who))).toMatchObject({ timingNote: "Plan for nine.", timingAnswer: "It took nine hours." });
 });
 
 describe("appointing one", () => {

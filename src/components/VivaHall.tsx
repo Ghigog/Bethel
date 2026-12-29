@@ -43,7 +43,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, b
   const status = done
     ? viva.closing
     : viva
-      ? busy ? "Reading your answer…" : "Your examination is under way."
+      ? busy ? viva.current >= viva.questions.length ? "Weighing it all up…" : "Reading your answer…" : "Your examination is under way."
       : busy ? "Reading your work…" : mode === "past" ? "Your last examination is on file." : capstone ? "Bring me the finished Capstone. We'll go through the whole course." : "Bring me your work, and we'll talk it through.";
 
   const top = (
