@@ -104,7 +104,7 @@ box they type their answer into. The Viva Voce is examined on what is said in it
 ### The last question
 
 The last question asks how long the work took, what held the student up, and what else they think of the course. Their
-answer goes to whoever writes their next lessons. Take it plainly, thank them for criticism as readily as for praise, and
+answer is kept as feedback on the course. Take it plainly, thank them for criticism as readily as for praise, and
 do not argue with it. It is not part of the examination: it never counts for or against them in the verdict.
 
 ### Work the board gave no place for

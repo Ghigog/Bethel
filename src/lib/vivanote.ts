@@ -41,7 +41,7 @@ export function parseVivaNote(md: string): VivaNote {
       .filter((l) => !/^\s*>/.test(l) && !/^\s*==\s*\*\*[^*\n]+\*\*/.test(l) && !/^\s*---\s*$/.test(l))
       .join("\n")
       .trim();
-    out.timingAnswer = answer ? answer.slice(0, 1500) : null;
+    out.timingAnswer = answer ? answer.slice(0, 800) : null;
   }
   return out;
 }

@@ -125,7 +125,7 @@ const CLOSE_SCHEMA = {
   additionalProperties: false,
   required: ["timingNote", "timeRatio", "verdict", "summary", "closing", "resolved"],
   properties: {
-    timingNote: { type: "string", description: "One to three sentences: what the timing answer says, to calibrate future estimates, and, if the student gave feedback on the course, a plain acknowledgement of it." },
+    timingNote: { type: "string", description: "One or two sentences on the timing answer only, to calibrate future estimates. Any other feedback on the course is not repeated here." },
     timeRatio: { type: "number", description: "The student's actual time divided by the estimate, as best the timing answer allows (1.5 means half as long again). Use 0 if the answer does not say how long it took." },
     resolved: {
       type: "array",
@@ -134,7 +134,7 @@ const CLOSE_SCHEMA = {
     },
     verdict: { type: "string", enum: ["Pass with Distinction", "Pass", "Re-examine"] },
     summary: { type: "string", description: "One or two sentences: the qualitative reason for the mark." },
-    closing: { type: "string", description: "One short spoken line to end the exam, in character." },
+    closing: { type: "string", description: "One or two short spoken lines to end the exam, in character. If the student gave feedback on the course, acknowledge it here." },
   },
 };
 
@@ -410,7 +410,7 @@ export async function answerViva(id: string, answer: string): Promise<VivaRow> {
 
   // timing audit, then the verdict
   s.timing.answer = text;
-  const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination. What the student says here about the time or the course is feedback for the writer of the lessons, not part of the work: it never counts for or against them in the verdict.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
+  const user = `Timing audit. ${s.timing.ask}\n\nThe student's answer:\n${text}\n\nNow give the timing note and the Final Verdict for the whole examination. What the student says here about the time or the course is feedback, not part of the work: it never counts for or against them in the verdict.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
   const c = await countFor(s.lessonId, () => generateJSON<{ timingNote: string; timeRatio?: number; verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
     step: "viva",
     system: system(course),
@@ -552,7 +552,8 @@ function writeNote(dir: string, base: string, md: string) {
 function finishViva(id: string, s: VivaState) {
   const sub = vivaSubject(s.lessonId);
   if (!sub) return;
-  const meta = { verdict: s.verdict, ...(s.timeRatio ? { timeRatio: s.timeRatio } : {}), ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}) };
+  // the last answer is kept word for word; the event gives it its date, course and lesson
+  const meta = { verdict: s.verdict, ...(s.timing.answer ? { feedback: s.timing.answer } : {}), ...(s.timeRatio ? { timeRatio: s.timeRatio } : {}), ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}) };
   if (sub.kind === "capstone") {
     // the Capstone Defence: the course is complete only when this is passed
     writeNote(sub.course.dir, CAPSTONE_NOTE.replace(/\.md$/, ""), vivaMarkdown(s));

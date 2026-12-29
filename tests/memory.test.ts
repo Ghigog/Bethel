@@ -132,11 +132,14 @@ describe("the Examiner's memory", () => {
     // the last question asks for the time and for anything else about the course, and the verdict waits for it
     expect(row.status).toBe("open");
     expect(row.state.timing.ask).toContain("any other feedback you have about this course");
-    row = await viva.answerViva(row.id, "Three hours; the kiln held me up.\n\nAlso, I'd like more drawings.");
+    const said = "Three hours; the kiln held me up.\n\n# Also\nMore drawings, please.";
+    row = await viva.answerViva(row.id, said);
     expect(row.status).toBe("done");
     // only a blind spot the Examiner was shown can be resolved
     expect(row.state.resolved!.map((b) => b.lesson)).toEqual(["pottery/i/1"]);
     const e = allEvents().filter((x) => x.type === "viva").pop()!;
+    expect(e).toMatchObject({ course: "Pottery", lesson: "pottery/i/2", meta: { feedback: said } }); // word for word, with its date in e.ts
+    expect(e.ts).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(e.meta).toMatchObject({ verdict: "Pass", timeRatio: 1.5, resolved: ["pottery/i/1"] });
     expect(profile([1, 3, 6]).seals.has("conversion")).toBe(true);
     expect(readFile("03_Courses/Pottery/Module I/Lesson 2 - Viva Voce.md")).toContain("> - **Curing** (Module I, Lesson 1: Clay)");
@@ -158,39 +161,7 @@ describe("the Examiner's memory", () => {
     expect(mine[0].input).toContain("about 1.5 times the estimates");
     expect(mine[0].input).toContain("set each Temporal Weight by the student's real pace");
     expect(mine[1].input).toContain("<examiner_record");
-    // the student's own words reach the plan, the lesson and its exercise, from this module's first lesson on
-    const written = [mine[0], mine[1], mine.find((c) => /Exercise I for this lesson/.test(c.input))!];
-    for (const c of written) {
-      expect(c.input).toContain("<student_feedback");
-      expect(c.input).toContain("Also, I'd like more drawings.");
-      expect(c.input).toContain("follow any other wish about how the course is written");
-    }
     const lesson = getCourse("pottery")!.modules[1].lessons[0];
     expect(lesson.recoveryHours).toBe(48);
   });
-
-  it("shapes the next lesson of the same module: the answer is saved before that lesson is written", async () => {
-    const viva = await import("@/lib/server/viva");
-    const { examinerRecord } = await import("@/lib/server/memory");
-    const { allEvents } = await import("@/lib/server/events");
-    const { getCourse, writeOutline } = await import("@/lib/server/vault");
-    const mod = () => getCourse("pottery")!.modules[1];
-    // Lesson 1 is there to be passed and two more are planned
-    writeOutline(mod().dir!, ["Centre the Clay", "Pull the Wall", "Trim the Foot"].map((title) => ({ title, hours: 2, tags: [], focus: "f", brief: "" })));
-    const before = calls().length;
-    const examine = async (last: string) => {
-      let row = await viva.startViva("pottery/ii/1", "I centred ten balls.", []);
-      while (row.status === "open") row = await viva.answerViva(row.id, row.state.current < row.state.questions.length ? "My answer." : last);
-    };
-    await examine("Twenty minutes. Fewer formulas, please.");
-    await expect.poll(() => mod().lessons.length, { timeout: 20000 }).toBe(3);
-    const lessons = calls().slice(before).filter((c) => /Pass 2\. Write the complete file/.test(c.input));
-    expect(lessons.length).toBe(2);
-    for (const c of lessons) expect(c.input).toContain("Fewer formulas, please.");
-
-    // examined again, the first answer still counts
-    await examine("Better this time.");
-    const said = examinerRecord(getCourse("pottery")!, allEvents()).feedback.map((f) => f.text);
-    expect(said).toEqual(["Four hours, not two.", "Three hours; the kiln held me up.\n\nAlso, I'd like more drawings.", "Twenty minutes. Fewer formulas, please.", "Better this time."]);
-  }, 30000);
 });
