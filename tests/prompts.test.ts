@@ -54,6 +54,7 @@ describe("teaching prompts", () => {
     const s = systemPrompt("viva");
     expect(s).toContain("Never ask, tell or invite the student to write, add, correct, fill in, move or redraw anything on the board");
     expect(s).toContain("take what they typed as the whole answer");
+    expect(s).toContain("say plainly that it is for after the Viva");
   });
   it("the Examiner marks the board in three pens, by number, in few words", () => {
     const s = systemPrompt("viva");

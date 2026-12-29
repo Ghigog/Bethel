@@ -90,7 +90,7 @@ const OPEN_SCHEMA = {
     },
     probe: { type: "string", description: "The Socratic probe on the lesson's Practical Logic, to be answered in words here in the Viva, never by changing the board." },
     blindSpotTitle: { type: "string" },
-    blindSpot: { type: "string", description: "Markdown. The blind spot and exactly what to review." },
+    blindSpot: { type: "string", description: "Markdown. The blind spot and exactly what to review once the Viva is over. Any task in it is said to be for after the Viva." },
   },
 };
 
