@@ -41,6 +41,10 @@ The References the syllabus gives each module, and any other book its lessons qu
 
 Unlocking a module plans all of it, then writes its first lesson. The outline is kept as `Lesson Map.json` beside the lessons, and the rest are written from it one at a time, so that two lessons you haven't passed are always ready: passing Lesson 1 has Lesson 3 written, passing Lesson 2 has Lesson 4. Lessons not written yet show on the course by title, greyed out, and have their hours in the plan. Each one is written with the blind spots still open at that point, and a course you leave part way costs nothing more. The next module opens once every lesson of this one is written. Modules written before this keep the lessons they have.
 
+## Reporting a problem
+
+The flag (beside Settings, under the way out of a lesson or Viva, on the board's top bar) opens a short form. What is written is kept in `app.db` with the lesson, the page, what was open on it and the errors of the last half hour, and the form shows those errors before anything is sent. Settings > Reported problems lists them, to read and mark as dealt with. Reports stay on the server, are part of the export, and are never put in a prompt: they do not change how a course is taught.
+
 ## Pausing a course
 
 Any number of courses can be open, and the plan shares your hours between them. A paused course is kept whole, leaves the plan, and can be reopened. To pause or reopen, hover a course's icon, title or subtitle in the open course (or the course on the shelf) and click the book: it closes when the course is paused and opens again when it is reopened. Nothing is ever deleted, and starting a course earns nothing.

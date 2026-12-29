@@ -19,6 +19,8 @@ import type { Box } from "@/lib/board/slides";
 import { Teacher, Transcript } from "./board/Teacher";
 import { lectureId, lectureSlides, useLecture } from "./board/useLecture";
 import type { Lecture } from "@/lib/lecture/lecture";
+import { ReportButton } from "./ReportProblem";
+import { noteSlip } from "@/lib/client/slips";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
 import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, holdPlaces, letWrite, measure, retext, settleTyped, showView, tagNewMarks, tagOf } from "./board/scene";
 
@@ -128,6 +130,8 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
     else setArrived(true);
   };
   const { teacher, setLecture, pick, prepare, preparing, error: lectureErr, setError } = useLecture({ lessonId, api, ready: !!initial && !!spec, held: !!held, go, came });
+  // (one that failed before this page was opened comes with the board, not from a request)
+  useEffect(() => { if (lectureErr) noteSlip(lectureErr, `/api/lecture/${lessonId}`); }, [lectureErr, lessonId]);
   const [script, setScript] = useState(false);
   const router = useRouter();
   // the lesson counts as read once it has been heard, or read, to its end (the hand-in records it too)
@@ -217,7 +221,11 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         if (spec?.sections.some((s) => s.kind === "map")) appState.viewBackgroundColor = "transparent";
         setInitial({ elements, appState, files: (scene?.files || {}) as Initial extends { files?: infer F } ? F : never, scrollToContent: scrollX === undefined } as Initial);
       })
-      .catch((e) => !gone && setLoadErr((e as Error).message));
+      .catch((e) => {
+        if (gone) return;
+        noteSlip(e, url);
+        setLoadErr((e as Error).message);
+      });
     return () => {
       gone = true;
     };
@@ -431,6 +439,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         setSaved(print() === now ? "saved" : "unsaved");
         if (!leaving) void keepPicture();
       } catch (e) {
+        noteSlip(e, url);
         setSaveErr((e as Error).message);
         setSaved("failed");
       } finally {
@@ -643,6 +652,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         {!teacher && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}
         {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={byHand} />}
         <button className={`btn small viva-door ${door} ${panel || door === "ready" ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-expanded={panel} title={door === "shut" ? "Opens when everything on the board is done. Press to see what is left" : undefined}>{door === "past" ? "✓ " : ""}Viva Voce</button>
+        <ReportButton className="btn small alt report-flag" view={[`Slide: ${spec?.sections.find((s) => s.id === slide.id)?.title || slide.id || "the whole board"}`, panel && "Viva Voce open"].filter(Boolean).join(", ")} />
       </header>
       {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
       <div className="board-main">

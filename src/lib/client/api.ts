@@ -1,9 +1,24 @@
 "use client";
+import { noteSlip } from "./slips";
 
 export type StreamEvent = { type: string; [k: string]: unknown };
 
+/** Runs a request, and remembers what went wrong with it in case the student reports a problem. */
+async function noting<T>(url: string, work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (e) {
+    noteSlip(e, url);
+    throw e;
+  }
+}
+
 /** POST and read an NDJSON stream, calling onEvent for each line. Resolves with the final "done" event. */
-export async function streamPost(url: string, body: BodyInit | object | null, onEvent: (e: StreamEvent) => void, opts: { method?: string; signal?: AbortSignal } = {}): Promise<StreamEvent> {
+export function streamPost(url: string, body: BodyInit | object | null, onEvent: (e: StreamEvent) => void, opts: { method?: string; signal?: AbortSignal } = {}): Promise<StreamEvent> {
+  return noting(url, stream(url, body, onEvent, opts));
+}
+
+async function stream(url: string, body: BodyInit | object | null, onEvent: (e: StreamEvent) => void, opts: { method?: string; signal?: AbortSignal }): Promise<StreamEvent> {
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const res = await fetch(url, {
     method: opts.method || "POST",
@@ -40,7 +55,11 @@ export async function streamPost(url: string, body: BodyInit | object | null, on
   return last;
 }
 
-export async function api<T = Record<string, unknown>>(url: string, method = "POST", body?: object | FormData): Promise<T> {
+export function api<T = Record<string, unknown>>(url: string, method = "POST", body?: object | FormData): Promise<T> {
+  return noting(url, ask<T>(url, method, body));
+}
+
+async function ask<T>(url: string, method: string, body?: object | FormData): Promise<T> {
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const res = await fetch(url, {
     method,
