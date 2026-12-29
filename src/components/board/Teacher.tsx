@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { paint, type Pt, sheetSize } from "@/lib/lecture/draw";
+import { laserAt, paint, type Pt, sheetSize } from "@/lib/lecture/draw";
 import { drawFace, pose } from "@/lib/face";
 import { COLOURS, shortName } from "@/lib/professor";
 import type { Api } from "./scene";
@@ -85,8 +85,12 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
       el.style.opacity = p.begun || heard.current ? "1" : "0.35";
       g.setTransform(dpr * z, 0, 0, dpr * z, dpr * x, dpr * y);
       const tip = paint(g, p.scene, count, now);
-      if (tip && p.begun) holdPen(g, tip, z, name, by ? COLOURS[by.face.colour] : "#0f5e8c");
-      if (tip) pen = { x: x + tip[0] * z, y: y + tip[1] * z, when };
+      const laser = p.begun ? laserAt(p.scene, count, now) : null;
+      if (laser) shine(g, laser.at, laser.light, z);
+      // one hand holds the pen or the pointer, never both
+      else if (tip && p.begun) holdPen(g, tip, z, name, by ? COLOURS[by.face.colour] : "#0f5e8c");
+      if (laser) pen = { x: x + laser.at[0] * z, y: y + laser.at[1] * z, when };
+      else if (tip) pen = { x: x + tip[0] * z, y: y + tip[1] * z, when };
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -193,6 +197,30 @@ function Lines({ t }: { t: T }) {
       ))}
     </ol>
   );
+}
+
+/** The laser pointer's red spot, the same size however far away the board is. */
+function shine(g: CanvasRenderingContext2D, [x, y]: Pt, light: number, zoom: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(1 / zoom, 1 / zoom);
+  g.globalAlpha = Math.max(0, light);
+  const glow = g.createRadialGradient(0, 0, 3, 0, 0, 22);
+  glow.addColorStop(0, "rgba(255, 30, 30, 0.6)");
+  glow.addColorStop(1, "rgba(255, 30, 30, 0)");
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(0, 0, 22, 0, 7);
+  g.fill();
+  g.fillStyle = "#ff1f1f";
+  g.beginPath();
+  g.arc(0, 0, 6.5, 0, 7);
+  g.fill();
+  g.fillStyle = "#ffd9d9";
+  g.beginPath();
+  g.arc(0, 0, 2.4, 0, 7);
+  g.fill();
+  g.restore();
 }
 
 /** The professor's pen, with their name on it, near enough the same size however far away the board is. */

@@ -1,4 +1,4 @@
-import { clockOf, compile, type Item, type Pt, type Scene, shapeOf, textWidth, valuesAt } from "./draw";
+import { type Item, type Pt, type Scene, shapeOf, textWidth, timeline, valuesAt } from "./draw";
 import { cueOf, EDGE, exprsOf, type Lecture, PAGE_H, PAGE_W, parseOp, parseValues, same, tokens } from "./lecture";
 
 /* Reading a lecture over before it is given. Claude draws without seeing the board, so what can be checked is checked
@@ -34,11 +34,12 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
       try {
         const op = parseOp(d.do);
         if (cueOf(x.text, d.on) === null) faults.push(`${what}: "${d.on}" is not said in this line.`);
-        const names = op.kind === "set" ? [op.name, ...op.to.uses] : op.kind === "look" || op.kind === "rub" ? [] : exprsOf(op).flatMap((e) => e.uses).filter((u) => u !== op.runs?.name);
+        const names = op.kind === "set" ? [op.name, ...op.to.uses] : op.kind === "look" || op.kind === "rub" ? [] : op.kind === "point" ? [...op.points.flat(), ...(op.round ? [op.round] : [])].flatMap((e) => e.uses) : exprsOf(op).flatMap((e) => e.uses).filter((u) => u !== op.runs?.name);
         const unknown = names.find((u) => !base.some((b) => b.name === u));
         if (unknown) throw new Error(`${unknown} is not among the values`);
         if (op.kind === "set" && base.find((b) => b.name === op.name)!.expr.uses.length) throw new Error(`${op.name} is worked out from other values, so it cannot be set; set one of those`);
         if (op.kind === "look" && op.slides.some((n) => n > l.slides.length)) throw new Error("there is no such slide");
+        if (op.kind === "point" && op.slide > l.slides.length) throw new Error("there is no such slide");
         return true;
       } catch (e) {
         faults.push(`${what}: ${(e as Error).message}.`);
@@ -125,7 +126,7 @@ const name = (it: Item) => (it.op.kind === "write" ? `the words "${it.op.text}"`
 const moments = (s: Scene, it: Item) => [it.t1, ...(it.fixed ? [] : s.sets.filter((m) => m.t1 > it.t1 && m.t1 < it.gone).flatMap((m) => [(m.t0 + m.t1) / 2, m.t1]))].slice(0, 30);
 
 function onTheBoard(l: Lecture): string[] {
-  const s = compile(l, clockOf(l, l.lines.map(() => null)));
+  const { scene: s } = timeline(l, l.lines.map(() => null));
   const out: string[] = [];
   const drawn = s.items.map((it) => ({
     it,
@@ -152,6 +153,13 @@ function onTheBoard(l: Lecture): string[] {
     if (off) out.push(`${place(it)}: ${name(it)} runs off the slide: it reaches from ${r(off.box!.l)},${r(off.box!.t)} to ${r(off.box!.r)},${r(off.box!.b)}, and a slide is ${PAGE_W} by ${PAGE_H}.`);
     if (it.op.kind === "write" && at[0].q.size < 22) out.push(`${place(it)}: ${name(it)} is too small to read. Use 26 or more.`);
     if (it.late > LATE) out.push(`${place(it)}: the pen reaches ${name(it)} ${r(it.late)} seconds after its word. Draw less in this line, or start it sooner.`);
+  }
+  for (const z of s.lasers) {
+    const where = `Line ${z.line + 1}, slide ${z.slide}: the laser pointer`;
+    const v = valuesAt(s, z.t0);
+    const r0 = z.op.round ? Math.abs(z.op.round.at(v)) : 0;
+    if (z.op.points.some(([x, y]) => !(x.at(v) - r0 >= EDGE && x.at(v) + r0 <= PAGE_W - EDGE && y.at(v) - r0 >= EDGE && y.at(v) + r0 <= PAGE_H - EDGE))) out.push(`${where} runs off the slide, which is ${PAGE_W} by ${PAGE_H}.`);
+    if (z.late > LATE) out.push(`${where} is lit ${r(z.late)} seconds after its word. Draw less before it, or start it sooner.`);
   }
   // words over words, and lines through words
   const writes = drawn.filter((d) => d.it.op.kind === "write" && d.at.every((a) => a.box));

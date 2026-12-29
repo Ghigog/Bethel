@@ -58,7 +58,17 @@ together wait their turn. Commands, with points as x,y and no space around the c
 - after any of them: a colour (`ink`, `blue`, `gold`, `green`, `red`, `grey`), `thick` or `thin`, `dash`, `wide` (a broad pale
   marker, to pick something out), `over=2` (seconds it takes), `as=name` (a name to rub it out by)
 - `rub name` wipes away what was drawn with that name
-- `look 1 3` shows two slides side by side, to say that two drawings are the same thing; `look 1` goes back to one for a moment
+- `look 1 3` shows two slides side by side, to say that two drawings are the same thing; `look 1` glances back at an earlier one, and
+  `look all` shows the whole lecture. A glance lasts a few seconds and then the view comes back to the line's slide by itself. Use
+  it on the word that makes the comparison, and leave the line's `slide` as the one being worked on: change `slide` only to
+  work somewhere else for good.
+- `point 300,360` lights a red laser pointer on something already drawn and leaves no mark. With more points it runs along them
+  (`point 200,500 400,420 600,300`), and with a number it goes round a spot at that distance (`point 300,360 60`). `over=3` keeps it lit
+  for three seconds. After a `look` at one other slide it points there; after `look 1 3`, say which with `slide=1`
+
+Use the pen for what the student should keep, and the laser pointer for "this one here": to come back to a part of a drawing as
+you talk about it, to follow a path, or to pick out something on an earlier slide. Never circle, underline or go over with the pen what
+only needs pointing at. Most lectures want the pointer four to ten times.
 
 ## Drawings that move
 

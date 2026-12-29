@@ -10,14 +10,19 @@ type PenOp = Extract<Op, { kind: Pen }>;
 /** When a line is said, and each word of it, in seconds from the start. */
 export type LineTime = { start: number; words: number[]; end: number };
 export type Item = { op: PenOp; slide: number; line: number; t0: number; t1: number; gone: number; /** how long after its word the pen got to it */ late: number; seed: number; fixed: Shape | null };
-export type Scene = { items: Item[]; sets: { name: string; t0: number; t1: number; from: number; to: number }[]; looks: { t: number; slides: number[] }[]; base: { name: string; expr: Expr }[]; end: number };
+export type Scene = { items: Item[]; sets: { name: string; t0: number; t1: number; from: number; to: number }[]; looks: { t: number; slides: number[] }[]; /** the laser pointer, each time it is lit */ lasers: Laser[]; /** for each line, when the board is done with it: the last thing drawn, and a glance elsewhere long enough to be seen */ done: { drawn: number; seen: number }[]; base: { name: string; expr: Expr }[]; end: number };
+export type Laser = { op: Extract<Op, { kind: "point" }>; slide: number; line: number; t0: number; t1: number; late: number };
 export type Shape = { strokes: Pt[][]; fill: Pt[] | null; sun: { at: Pt; r: number } | null; width: number; /** letters the pen has no strokes for */ odd: { c: string; at: Pt }[]; size: number };
 
 const G = GLYPHS as unknown as { adv: Record<string, number>; g: Record<string, Pt[][]> };
 export const TEXT = 32;
 const TITLE_GAP = 0.9;
-/** The silence between two lines, longer where the teacher moves to another slide. */
-export const pause = (l: Lecture, i: number) => (i === 0 ? 0.6 : l.lines[i].slide !== l.lines[i - 1].slide ? 1.1 : 0.4);
+/** The rest at the end of a section, with everything said and drawn, before the professor moves on to the next. */
+export const REST = 2.5;
+/** The same before going back to a slide already given. */
+const TURN = 1;
+/** A glance at other slides lasts at least this long, and no longer than that unless something is going on there. */
+const GLANCE = { least: 2.2, most: 6 };
 
 export const textWidth = (text: string, size: number) => [...text].reduce((w, c) => w + (G.adv[c] ?? 0.58), 0) * size;
 export const number = (n: number) => (Number.isFinite(n) ? (Math.abs(n) < 0.05 ? "0" : String(Math.round(n * 10) / 10)).replace("-", "−") : "");
@@ -36,12 +41,34 @@ export function guessWords(text: string): { words: number[]; length: number } {
   return { words, length: t };
 }
 
-/** The whole lecture on one clock, from how long each line takes (null where that is not known yet). */
-export function clockOf(l: Lecture, spoken: ({ words: number[]; length: number } | null)[]): LineTime[] {
+type Spoken = ({ words: number[]; length: number } | null)[];
+
+/** The whole lecture worked out: when each line is said and when everything is drawn. The silence before a line is long
+ *  enough for the board to be finished with the one before; where a section ends, it is then left to rest a moment. */
+export function timeline(l: Lecture, spoken: Spoken): { times: LineTime[]; scene: Scene } {
+  const first = clockOf(l, spoken);
+  const { done } = compile(l, first);
+  const times = clockOf(
+    l,
+    spoken,
+    l.lines.map((x, i) => {
+      if (!i) return 0.6;
+      const after = (t: number) => Math.max(0, t - first[i - 1].end);
+      const { drawn, seen } = done[i - 1];
+      if (x.slide === l.lines[i - 1].slide) return Math.max(0.4, seen ? after(seen) + 0.5 : 0);
+      const fresh = !l.lines.slice(0, i).some((y) => y.slide === x.slide);
+      return after(Math.max(drawn, seen)) + (fresh ? REST : TURN) + TITLE_GAP;
+    }),
+  );
+  return { times, scene: compile(l, times) };
+}
+
+/** Every line on one clock, from how long each takes (null where that is not known yet) and the silence before it. */
+function clockOf(l: Lecture, spoken: Spoken, gaps: number[] = l.lines.map((_, i) => (i ? 0.4 : 0.6))): LineTime[] {
   let t = 0;
   return l.lines.map((x, i) => {
     const s = spoken[i] || guessWords(x.text);
-    const start = t + pause(l, i);
+    const start = t + gaps[i];
     t = start + s.length;
     return { start, words: s.words.map((w) => start + w), end: t };
   });
@@ -60,8 +87,8 @@ export function valuesAt(s: Scene, t: number): Values {
 }
 
 /** Work out when everything happens. The pen does one thing at a time, so a drawing whose word comes too soon waits its turn. */
-export function compile(l: Lecture, times: LineTime[]): Scene {
-  const s: Scene = { items: [], sets: [], looks: [], base: parseValues(l.values), end: 0 };
+function compile(l: Lecture, times: LineTime[]): Scene {
+  const s: Scene = { items: [], sets: [], looks: [], lasers: [], done: [], base: parseValues(l.values), end: 0 };
   const changes = new Set(l.lines.flatMap((x) => x.draw.map((d) => parseOp(d.do))).flatMap((o) => (o.kind === "set" ? [o.name] : [])));
   // names that move, and those worked out from them
   for (const b of s.base) if (b.expr.uses.some((u) => changes.has(u))) changes.add(b.name);
@@ -87,17 +114,26 @@ export function compile(l: Lecture, times: LineTime[]): Scene {
   const look = (t: number, slides: number[]) => {
     if (slides.join() === view) return;
     view = slides.join();
-    s.looks.push({ t, slides });
+    s.looks.push({ t: Math.max(t, s.looks[s.looks.length - 1]?.t ?? 0), slides });
   };
 
+  let glance: { at: number; /** when what is pointed at there is over */ busy: number } | null = null;
   l.lines.forEach((x, i) => {
     const time = times[i];
+    /** From a glance elsewhere back to the slide being worked on. */
+    const back = (t: number) => {
+      look(t, [x.slide]);
+      free = Math.max(free, t + 0.75);
+      glance = null;
+    };
     if (view !== String(x.slide)) {
-      const t = i ? Math.max(times[i - 1].end + 0.1, time.start - TITLE_GAP) : 0;
+      const t = i ? Math.max(times[i - 1].end + 0.1, s.done[i - 1].seen, time.start - TITLE_GAP) : 0;
+      glance = null;
       look(t, [x.slide]);
       free = Math.max(free, t + (i ? 0.75 : 0.1));
     }
     last = Math.max(last, time.start);
+    const sets = s.sets.length;
     if (!titled.has(x.slide)) {
       titled.add(x.slide);
       const title = l.slides[x.slide - 1].replace(/["{}]/g, "");
@@ -110,8 +146,21 @@ export function compile(l: Lecture, times: LineTime[]): Scene {
       const cue = cueOf(x.text, d.on) ?? -1;
       const t = cue < 0 ? last : Math.max(0, time.words[cue] - 0.12);
       if (op.kind === "look") {
-        look(t, op.slides.length ? op.slides.filter((n) => n <= l.slides.length) : l.slides.map((_, n) => n + 1));
-        last = Math.max(last, t);
+        // what is being drawn is finished first, in full view
+        const at = Math.max(t, free - 0.09);
+        look(at, op.slides.length ? op.slides.filter((n) => n <= l.slides.length) : l.slides.map((_, n) => n + 1));
+        glance = view === String(x.slide) ? null : { at, busy: at };
+        last = Math.max(last, at);
+      } else if (op.kind === "point") {
+        const seen = view.split(",").map(Number);
+        const slide = op.slide && op.slide <= l.slides.length ? op.slide : seen.includes(x.slide) ? x.slide : seen[0];
+        if (!seen.includes(slide)) slide === x.slide ? back(Math.max(t - 0.75, glance ? glance.at + GLANCE.least : 0)) : (look(Math.max(t, free - 0.09), [slide]), (glance = { at: Math.max(t, free - 0.09), busy: 0 }));
+        const t0 = Math.max(t, free, seen.includes(slide) ? 0 : s.looks[s.looks.length - 1].t + 0.6);
+        const t1 = t0 + (op.over || (op.round ? 2.2 : Math.min(5, Math.max(1.6, lengthOf(wayOf(op, valuesAt(s, t))) / 320))));
+        s.lasers.push({ op, slide, line: i, t0, t1, late: t0 - t });
+        if (glance) glance.busy = t1 + 0.3;
+        free = t1 + 0.09;
+        last = t1;
       } else if (op.kind === "rub") {
         for (const it of s.items) if (it.op.as === op.as && it.gone > t) it.gone = Math.max(t, it.t1);
         last = Math.max(last, t);
@@ -120,13 +169,27 @@ export function compile(l: Lecture, times: LineTime[]): Scene {
         // a move cut short by the next starts from where it had got to
         s.sets.push({ name: op.name, t0: t, t1: t + op.over, from: v[op.name], to: op.to.at(v) });
         last = t + op.over;
-      } else pen(op, x.slide, i, t);
+      } else {
+        // nothing is drawn where it cannot be seen
+        if (glance && !view.split(",").includes(String(x.slide))) back(Math.max(t - 0.75, glance.at + GLANCE.least, glance.busy));
+        pen(op, x.slide, i, t);
+      }
     }
+    const drawn = Math.max(0, ...s.items.filter((it) => it.line === i).map((it) => it.t1), ...s.lasers.filter((z) => z.line === i).map((z) => z.t1), ...s.sets.slice(sets).map((m) => m.t1));
+    // a glance is over once its point is made, though the line goes on
+    const g = glance as { at: number; busy: number } | null;
+    let seen = 0;
+    if (g) {
+      const over = Math.max(g.at + GLANCE.most, g.busy, drawn);
+      if (over < time.end - 1) back(over);
+      else seen = Math.max(g.at + GLANCE.least, g.busy);
+    }
+    s.done.push({ drawn, seen });
   });
   const spoken = times.length ? times[times.length - 1].end : 0;
-  const drawn = Math.max(spoken, ...s.items.map((x) => x.t1), ...s.sets.map((x) => x.t1));
-  if (l.slides.length > 1) look(drawn + 0.6, l.slides.map((_, n) => n + 1));
-  s.end = drawn + 1.6;
+  const drawn = Math.max(spoken, ...s.items.map((x) => x.t1), ...s.sets.map((x) => x.t1), ...s.lasers.map((x) => x.t1));
+  if (l.slides.length > 1) look(drawn + REST, l.slides.map((_, n) => n + 1));
+  s.end = drawn + REST + (l.slides.length > 1 ? 1.4 : 0);
   return s;
 }
 
@@ -285,6 +348,25 @@ export function shapeOf(op: PenOp, v: Values, seed: number): Shape {
   }
   out.strokes = op.dash ? lines.flatMap(dashed) : lines;
   return out;
+}
+
+/** The way the laser pointer goes. */
+function wayOf(op: Laser["op"], v: Values): Pt[] {
+  const p = op.points.map(([x, y]) => [x.at(v), y.at(v)] as Pt);
+  const r = op.round && Math.abs(op.round.at(v));
+  return r ? arcOf(p[0][0], p[0][1], r, r, 90, -630) : p;
+}
+
+/** Where the laser pointer is on the whole sheet, and how bright; null when it is not lit. */
+export function laserAt(s: Scene, count: number, t: number): { at: Pt; light: number } | null {
+  const z = s.lasers.find((x) => t >= x.t0 && t <= x.t1);
+  if (!z) return null;
+  const way = wayOf(z.op, valuesAt(s, t));
+  if (!sound(way)) return null;
+  const [x, y] = way.length > 1 ? part(way, lengthOf(way) * ease((t - z.t0) / (z.t1 - z.t0))).slice(-1)[0] : way[0];
+  // a hand is never quite still
+  const [ox, oy] = slideAt(z.slide, count);
+  return { at: [x + ox + 1.6 * Math.sin(t * 7), y + oy + 1.6 * Math.cos(t * 5.3)], light: Math.min(1, (t - z.t0) / 0.18, (z.t1 - t) / 0.25) };
 }
 
 /* ---------- putting it on a canvas ---------- */

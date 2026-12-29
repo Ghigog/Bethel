@@ -212,6 +212,10 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
   );
 
   const n = dots.findIndex((d) => d.id === last.current);
+  // a lecture that has been given ends on a view of all its slides: from there the way on is to the exercise, wherever
+  // in the lecture the professor stood last
+  const given = teacher?.player.phase === "over" && !!lectureSlides(at) && work > 0;
+  const [prev, next] = given ? [work - 1, work] : [n - 1, n + 1];
   const down = () => {
     const a = api.getAppState();
     api.updateScene({ appState: { scrollY: a.scrollY - (a.height * 0.6) / a.zoom.value } as unknown as Parameters<Api["updateScene"]>[0]["appState"], captureUpdate: CaptureUpdateAction.NEVER });
@@ -230,8 +234,8 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
             ))}
           </span>
         </div>
-        <button className="btn small alt" disabled={!at || n <= 0} onClick={() => go(dots[n - 1].id)}>‹ Back</button>
-        <button className="btn small" disabled={!at || n >= dots.length - 1} onClick={() => go(dots[n + 1].id)}>Next ›</button>
+        <button className="btn small alt" disabled={!at || prev < 0} onClick={() => go(dots[prev].id)}>‹ Back</button>
+        <button className="btn small" disabled={!at || next >= dots.length} onClick={() => go(dots[next].id)}>Next ›</button>
       </nav>
     </>
   );
