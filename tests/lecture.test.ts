@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseExpr } from "@/lib/lecture/expr";
 import { cueOf, type Lecture, normaliseLecture, parseOp, plainLesson } from "@/lib/lecture/lecture";
-import { clockOf, compile, shapeOf, slideAt, valuesAt } from "@/lib/lecture/draw";
+import { laserAt, shapeOf, slideAt, timeline, valuesAt } from "@/lib/lecture/draw";
 import { review } from "@/lib/lecture/review";
 import { lessonPages } from "@/lib/markdown";
 
@@ -75,7 +75,7 @@ describe("reading a lecture over", () => {
     l.lines[1].draw[0].do = "nonsense";
     const { kept } = review(l, LESSON);
     expect([kept.lines.length, kept.lines[0].draw.length]).toEqual([lecture().lines.length - 1, 2]);
-    expect(() => compile(kept, clockOf(kept, []))).not.toThrow();
+    expect(() => timeline(kept, [])).not.toThrow();
   });
   it("takes anything at all without falling over", () => {
     for (const raw of [null, "x", {}, { slides: [1], lines: [null, { text: 3 }] }, { slides: ["a"], lines: [{ text: "x", slide: "9", draw: [{}] }] }]) expect(() => review(normaliseLecture(raw), LESSON)).not.toThrow();
@@ -84,8 +84,7 @@ describe("reading a lecture over", () => {
 
 describe("a lecture over time", () => {
   const l = lecture();
-  const times = clockOf(l, []);
-  const s = compile(l, times);
+  const { times, scene: s } = timeline(l, []);
   it("has one pen, which does one thing at a time and never before its word", () => {
     for (let i = 1; i < s.items.length; i++) expect(s.items[i].t0).toBeGreaterThan(s.items[i - 1].t1);
     const june = s.items.find((x) => x.op.text.startsWith("June,"))!;
@@ -104,6 +103,77 @@ describe("a lecture over time", () => {
     expect(s.looks.map((k) => k.slides.join())).toEqual(["1", "2", "1,2", "2", "3", "4", "1,2,3,4"]);
   });
   it("lays the slides out in rows", () => expect([slideAt(1, 4), slideAt(4, 4), slideAt(4, 5)]).toEqual([[0, 0], [1000, 800], [0, 800]]));
+});
+
+describe("moving between slides", () => {
+  const run = (change: (l: Lecture) => void) => {
+    const l = lecture();
+    change(l);
+    return { l, ...timeline(l, []) };
+  };
+  const seen = (s: ReturnType<typeof run>["scene"], t: number) => s.looks.filter((k) => k.t <= t + 1e-6).at(-1)!.slides.join();
+  it("rests once a section has been said and drawn, before the next one begins", () => {
+    const { l, times, scene } = run((l) => void l.lines[2].draw.push({ on: "", do: "line 700,600 800,600 over=6" }));
+    const next = l.lines.findIndex((x) => x.slide === 2);
+    const over = Math.max(times[next - 1].end, ...scene.items.filter((it) => it.line < next).map((it) => it.t1));
+    const move = scene.looks.find((k) => k.slides.join() === "2")!.t;
+    expect(over).toBeGreaterThan(times[next - 1].end);
+    expect(move - over).toBeCloseTo(2.5);
+    expect(times[next].start).toBeGreaterThan(move);
+    expect(scene.looks.at(-1)!.t - Math.max(times.at(-1)!.end, ...scene.items.map((it) => it.t1))).toBeCloseTo(2.5);
+  });
+  it("comes back from a glance before anything is drawn on the slide being worked on", () => {
+    const { scene } = run((l) => (l.lines[3].draw = [{ on: "Your", do: "look 1" }, { on: "", do: "line 500,600 700,600" }]));
+    const line = scene.items.find((it) => it.line === 3 && it.op.points.length === 2 && it.op.ink === "ink")!;
+    expect(scene.looks.some((k) => k.slides.join() === "1" && k.t > 1)).toBe(true);
+    expect(seen(scene, line.t0)).toBe(String(line.slide));
+  });
+  it("comes back from a glance though the line goes on", () => {
+    const { times, scene } = run((l) => {
+      l.lines[3].text = `Look back. ${l.lines[3].text} ${l.lines[3].text} ${l.lines[3].text}`;
+      l.lines[3].draw = [{ on: "Look", do: "look all" }];
+    });
+    const at = scene.looks.find((k) => k.slides.length === 4)!.t;
+    expect(seen(scene, at + 5.9)).toBe("1,2,3,4");
+    expect(seen(scene, at + 6.1)).toBe("2");
+    expect(at + 6.1).toBeLessThan(times[3].end);
+  });
+  it("gives a glance at the very end of a line time to be seen", () => {
+    const { times, scene } = run((l) => (l.lines[3].draw = [{ on: "latitude", do: "look 1" }]));
+    const i = scene.looks.findIndex((k) => k.slides.join() === "1" && k.t > 1);
+    expect(scene.looks[i + 1].slides).toEqual([2]);
+    expect(scene.looks[i + 1].t - scene.looks[i].t).toBeGreaterThanOrEqual(2.19);
+    expect(times[4].start).toBeGreaterThan(scene.looks[i + 1].t);
+  });
+});
+
+describe("the laser pointer", () => {
+  const lit = (...draw: string[]) => {
+    const l = lecture();
+    l.lines[3].draw = draw.map((d, i) => ({ on: i ? "" : "Your", do: d }));
+    return { l, scene: timeline(l, []).scene };
+  };
+  it("runs along its way, and leaves nothing behind", () => {
+    const { scene } = lit("point 200,300 600,300 over=2");
+    const [z] = scene.lasers;
+    const x = (k: number) => laserAt(scene, 4, z.t0 + k * (z.t1 - z.t0))!.at[0] - slideAt(2, 4)[0];
+    expect([x(0.01), x(0.5), x(0.99)].map((n) => Math.round(n / 10))).toEqual([20, 40, 60]);
+    expect(laserAt(scene, 4, z.t1 + 0.1)).toBeNull();
+    expect(scene.items.some((it) => it.line === 3 && it.op.points.length === 2 && it.op.ink === "ink")).toBe(false);
+  });
+  it("points at the slide being glanced at, which stays in view until it is done", () => {
+    const { scene } = lit("look 1", "point 300,380 60 over=7");
+    const [z] = scene.lasers;
+    expect(z.slide).toBe(1);
+    expect(scene.looks.find((k) => k.t > z.t0)!.t).toBeGreaterThanOrEqual(z.t1);
+  });
+  it.each([["point", /1 to 12 points/], ["point 1,2 3,4 50", /not both/], ["point 1,2 slide=x", /number of a slide/]])("refuses %s", (text, why) => expect(() => parseOp(text)).toThrow(why));
+  it("is read over like a drawing", () => {
+    const { l } = lit("point 890,380 60");
+    expect(review(l, LESSON).faults.join("\n")).toMatch(/laser pointer runs off the slide/);
+    expect(review(lit("point 300,nowhere").l, LESSON).faults.join("\n")).toMatch(/nowhere is not among the values/);
+    expect(review(lit("point 300,300 slide=9").l, LESSON).faults.join("\n")).toMatch(/no such slide/);
+  });
 });
 
 describe("a lecture in the professor's own words", () => {

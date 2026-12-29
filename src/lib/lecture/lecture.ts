@@ -50,7 +50,9 @@ export type Op =
   | { kind: Pen; points: Point[]; numbers: Expr[]; text: string; /** for graph: the name that runs, and its range */ runs: { name: string; from: Expr; to: Expr } | null; ink: Ink; thick: number; dash: boolean; wide: boolean; align: "left" | "center" | "right"; as: string; over: number }
   | { kind: "set"; name: string; to: Expr; over: number }
   | { kind: "look"; slides: number[] }
-  | { kind: "rub"; as: string };
+  | { kind: "rub"; as: string }
+  /** the laser pointer: it rests on a spot, runs along a way, or goes round a spot (`round` away from it), and leaves nothing behind */
+  | { kind: "point"; points: Point[]; round: Expr | null; /** the slide it points at; 0 for the one being looked at */ slide: number; over: number };
 
 /** Split on spaces, but not inside quotes or brackets. */
 function words(s: string): string[] {
@@ -126,6 +128,25 @@ export function parseOp(text: string): Op {
     const left = rest.filter((t) => !t.startsWith("over=") || void seconds(t));
     if (left.length !== 2 || !/^[A-Za-z_]\w*$/.test(left[0])) throw new Error("set takes a name and a number, such as: set dec 23.44 over=1.5");
     return { kind, name: left[0], to: parseExpr(left[1]), over: over || 1 };
+  }
+  if (kind === "point") {
+    const op = { kind, points: [] as Point[], round: null as Expr | null, slide: 0, over: 0 } as Extract<Op, { kind: "point" }>;
+    for (const t of rest) {
+      if (t.startsWith("over=")) seconds(t);
+      else if (t.startsWith("slide=")) {
+        op.slide = Number(t.slice(6));
+        if (!Number.isInteger(op.slide) || op.slide < 1) throw new Error("slide= takes the number of a slide");
+      } else {
+        const h = halves(t);
+        if (h.length === 2) op.points.push([parseExpr(h[0]), parseExpr(h[1])]);
+        else if (h.length === 1 && !op.round) op.round = parseExpr(h[0]);
+        else throw new Error(`"${t}" is not a point`);
+      }
+    }
+    op.over = over;
+    if (!op.points.length || op.points.length > 12) throw new Error("point takes 1 to 12 points (x,y with no space)");
+    if (op.round && op.points.length > 1) throw new Error("point goes round one spot, or along several, not both");
+    return op;
   }
   if (!(PENS as readonly string[]).includes(kind)) throw new Error(`there is no command "${kind}"`);
   const op = { kind: kind as Pen, points: [] as Point[], numbers: [] as Expr[], text: "", runs: null as { name: string; from: Expr; to: Expr } | null, ink: (kind === "sun" ? "gold" : "ink") as Ink, thick: 1, dash: false, wide: false, align: "left" as "left" | "center" | "right", as: "", over: 0 };

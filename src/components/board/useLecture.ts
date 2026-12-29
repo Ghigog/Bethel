@@ -53,7 +53,7 @@ export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lec
   goRef.current = go;
   const cameRef = useRef(came);
   cameRef.current = came;
-  const now = useRef({ following: true, at: "" });
+  const now = useRef({ following: true, at: "", /** where the view was last sent */ sent: "" });
   now.current.following = following;
 
   useEffect(() => setHeard(window.localStorage.getItem(HEARD) === "yes"), [HEARD]);
@@ -65,7 +65,11 @@ export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lec
       const at = lectureId(p.slides);
       const moved = at !== now.current.at;
       now.current.at = at;
-      if (moved && now.current.following && p.phase === "playing") goRef.current(at, true);
+      // (also while they wait for their voice: a move missed then would not be made up for until the next one)
+      if (at !== now.current.sent && now.current.following && (p.phase === "playing" || p.phase === "waiting")) {
+        now.current.sent = at;
+        goRef.current(at, true);
+      }
       if (p.phase === "over") {
         window.localStorage.setItem(HEARD, "yes");
         setHeard(true);
@@ -109,7 +113,8 @@ export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lec
     if (!lecture || !player) return null;
     const follow = () => {
       setFollowing(true);
-      goRef.current(lectureId(player.slides), true);
+      now.current.sent = lectureId(player.slides);
+      goRef.current(now.current.sent, true);
     };
     return {
       lecture,
@@ -153,6 +158,7 @@ export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lec
         setFollowing(true);
       } else if (!to && id) player?.pause();
       else setFollowing(false);
+      now.current.sent = id || "";
       goRef.current(id);
     },
     [player],

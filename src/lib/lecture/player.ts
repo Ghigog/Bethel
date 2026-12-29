@@ -1,5 +1,5 @@
 "use client";
-import { clockOf, compile, type LineTime, pause, type Scene } from "./draw";
+import { type LineTime, type Scene, timeline } from "./draw";
 import type { Lecture } from "./lecture";
 import { Voice } from "./voice";
 
@@ -39,14 +39,15 @@ export class Player {
       if (this.phase === "waiting") this.step();
       this.changed(true);
     });
-    this.off = -pause(lecture, 0);
     this.retime();
+    this.off = -this.gap(0);
   }
 
   private retime() {
-    this.times = clockOf(this.lecture, this.voice.lines);
-    this.scene = compile(this.lecture, this.times);
+    ({ times: this.times, scene: this.scene } = timeline(this.lecture, this.voice.lines));
   }
+  /** The silence before a line. */
+  private gap = (i: number) => this.times[i].start - (i ? this.times[i - 1].end : 0);
 
   get now() {
     return Math.max(0, this.times[this.line].start + this.off);
@@ -87,7 +88,7 @@ export class Player {
 
   play() {
     if (this.phase === "playing" || this.phase === "waiting") return;
-    if (this.phase === "over") this.place(0, -pause(this.lecture, 0));
+    if (this.phase === "over") this.place(0, -this.gap(0));
     this.begun = true;
     if (!this.audio) {
       this.audio = new Audio(SILENCE);
@@ -128,7 +129,7 @@ export class Player {
   seek(t: number) {
     const i = this.times.findIndex((x) => t < x.end);
     if (i < 0) this.place(this.times.length - 1, Math.min(t, this.scene.end) - this.times[this.times.length - 1].start);
-    else this.place(i, Math.max(t - this.times[i].start, -pause(this.lecture, i)));
+    else this.place(i, Math.max(t - this.times[i].start, -this.gap(i)));
     this.changed(true);
   }
   /** Go to where the teacher first turns to a slide. */
@@ -137,7 +138,7 @@ export class Player {
     if (i >= 0) this.toLine(i);
   }
   toLine(i: number) {
-    this.place(i, i ? -0.35 : -pause(this.lecture, 0));
+    this.place(i, i ? -0.35 : -this.gap(0));
     this.changed(true);
   }
 
@@ -187,7 +188,7 @@ export class Player {
       }
     } else if (!last) {
       this.line++;
-      this.off = -pause(this.lecture, this.line) + Math.min(dt, 0.1);
+      this.off = -this.gap(this.line) + Math.min(dt, 0.1);
     } else {
       this.off += dt;
       if (this.now >= this.scene.end) return this.pause("over");
