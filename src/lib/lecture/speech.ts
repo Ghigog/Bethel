@@ -1,9 +1,7 @@
 import { tokens } from "./lecture";
-import VOCAB from "./phonemes.json";
 
-/* From a sentence as it is written to the sounds the voice is given, keeping track of which sound belongs to which
-   word: that is how the pen knows when a word is said. The sounds themselves come from eSpeak and the voice from Kokoro,
-   both in the browser (public/voice/worker.mjs). */
+/* From a sentence as it is written to the words that are said, keeping one entry for every written word: that is how the
+   pen knows when a word is said. The voice (public/voice/) is given only words, so numbers and signs are spelled out. */
 
 const UNITS: Record<string, [string, string]> = {
   "°": ["degree", "degrees"], "°c": ["degree Celsius", "degrees Celsius"], "°f": ["degree Fahrenheit", "degrees Fahrenheit"], "%": ["percent", "percent"],
@@ -44,7 +42,7 @@ export function spoken(text: string, say: { word: string; as: string }[] = []): 
     else if (/^[^\d]/.test(w) && UNITS[w.toLowerCase()] && w !== "S" && w !== "H" && /^[^A-Za-z]*\d[\d.,]*$/.test(before)) w = UNITS[w.toLowerCase()][/^1$/.test(before) ? 0 : 1];
     else if (/\d/.test(w)) w = numeral(w, all[i + 1] || "");
     else w = w.replace(/[_*|~^\\]/g, " ").replace(/\//g, " ").replace(/’/g, "'");
-    out.words.push(w.trim());
+    out.words.push(w.trim().replace(/\d[\d,]*(?:\.\d+)?/g, digits));
     out.stops.push(stop);
   });
   return out;
@@ -63,114 +61,36 @@ function numeral(w: string, next: string): string {
   return `${m[1] ? "minus " : ""}${bare ? year(n) : n}${unit ? ` ${unit[n === "1" ? 0 : 1]}` : m[3].replace(/−/g, " minus ")}`;
 }
 
-/* ---------- sounds ---------- */
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "- - twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 
-/** The stretches between pauses, each spoken in one breath. */
-export function clauses(s: Spoken): { from: number; to: number; text: string; stop: string }[] {
-  const out: { from: number; to: number; text: string; stop: string }[] = [];
-  let from = 0;
-  s.words.forEach((_, i) => {
-    if (!s.stops[i] && i < s.words.length - 1) return;
-    const text = s.words.slice(from, i + 1).filter(Boolean).join(" ");
-    if (text) out.push({ from, to: i + 1, text, stop: s.stops[i] });
-    else if (out.length && s.stops[i]) out[out.length - 1].stop = s.stops[i];
-    from = i + 1;
+function whole(n: number): string {
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : "");
+  for (const [size, name] of [[1e12, "trillion"], [1e9, "billion"], [1e6, "million"], [1000, "thousand"], [100, "hundred"]] as const) {
+    if (n < size) continue;
+    const rest = n % size;
+    return `${whole(Math.floor(n / size))} ${name}${rest ? ` ${rest < 100 ? "and " : ""}${whole(rest)}` : ""}`;
+  }
+  return "";
+}
+
+/** A number in words: "23.44" is "twenty-three point four four". */
+function digits(n: string): string {
+  const [a, b] = n.replace(/,/g, "").split(".");
+  const front = a.length > 15 || (a.length > 1 && a[0] === "0") ? [...a].map((d) => ONES[Number(d)]).join(" ") : whole(Number(a));
+  return front + (b ? ` point ${[...b].map((d) => ONES[Number(d)]).join(" ")}` : "");
+}
+
+/** What the voice is given to read: each word with the stop that follows it. "" where nothing is said. */
+export function script(s: Spoken): string[] {
+  const out = s.words.map((w, i) => (w ? w + s.stops[i].replace("—", ",") : ""));
+  // a stop after a word that is not said belongs to the word before it
+  s.words.forEach((w, i) => {
+    if (w || !s.stops[i]) return;
+    let k = i - 1;
+    while (k >= 0 && !out[k]) k--;
+    if (k >= 0 && !/[.,;:!?…]$/.test(out[k])) out[k] += s.stops[i].replace("—", ",");
   });
   return out;
-}
-
-/** eSpeak's American English in the letters Kokoro learned from. */
-export function toKokoro(p: string): string {
-  return p
-    .replace(/(?<=nˈaɪn)ti(?!ː)/g, "di")
-    .replace(/ z(?=\s|$)/g, "z")
-    // small words run together are given back their space, and "three hundred" too
-    .replace(/(?<=[^\s])(?=ðə(?:\s|$))/g, " ")
-    .replace(/(?<=[^\sˈˌ])(?=hˈʌndɹɪd)/g, " ")
-    .replace(/ðɪ(?=\s|$)/g, "ði")
-    .replace(/ɾ(?=\s|$)/g, "t")
-    .replace(/[\u0303\u0329\u200d͡^_-]/g, "")
-    .replace(/eɪ/g, "A").replace(/aɪ/g, "I").replace(/aʊ/g, "W").replace(/oʊ/g, "O").replace(/ɔɪ/g, "Y")
-    .replace(/dʒ/g, "ʤ").replace(/tʃ/g, "ʧ")
-    .replace(/ɚ/g, "əɹ").replace(/ɜːɹ|ɜː|ɝ/g, "ɜɹ").replace(/ɪə/g, "iə").replace(/əl(?=\s|$)/g, "ᵊl")
-    .replace(/ʲ/g, "").replace(/[xç]/g, "k").replace(/ɬ/g, "l").replace(/r/g, "ɹ").replace(/ɐ/g, "ə").replace(/ɾ/g, "T").replace(/ʔ/g, "t")
-    .replace(/ɹ+(?=ɹ)/g, "")
-    .replace(/ː/g, "").replace(/e/g, "A").replace(/o/g, "ɔ").replace(/g/g, "ɡ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** Which word each sound of a clause belongs to. eSpeak runs small words together ("does not" comes out as one), so
- *  the clause is laid against its words said one at a time, and each sound goes with the one it matches best. */
-export function owners(whole: string, single: string[]): number[] {
-  const a = [...whole];
-  const b: string[] = [];
-  const of: number[] = [];
-  single.forEach((w, i) => [...w].filter((c) => !/[\sˈˌ]/.test(c)).forEach((c) => (b.push(c), of.push(i))));
-  const sounds = a.map((c, i) => ({ c, i })).filter((x) => !/[\sˈˌ]/.test(x.c));
-  const [n, m] = [sounds.length, b.length];
-  const vowel = (c: string) => /[AIOWYaeiouæɑɔəɛɜɪʊʌᵊᵻ]/.test(c);
-  const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
-  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
-    if (!i || !j) cost[i][j] = (i + j) * 0.9;
-    else cost[i][j] = Math.min(cost[i - 1][j - 1] + (sounds[i - 1].c === b[j - 1] ? 0 : vowel(sounds[i - 1].c) === vowel(b[j - 1]) ? 0.6 : 1.4), cost[i - 1][j] + 0.9, cost[i][j - 1] + 0.9);
-  }
-  const got = new Array<number>(n).fill(-1);
-  for (let i = n, j = m; i > 0 && j > 0; ) {
-    const c = cost[i][j];
-    const step = cost[i - 1][j - 1] + (sounds[i - 1].c === b[j - 1] ? 0 : vowel(sounds[i - 1].c) === vowel(b[j - 1]) ? 0.6 : 1.4);
-    if (Math.abs(c - step) < 1e-9) got[--i] = of[--j];
-    else if (Math.abs(c - cost[i - 1][j] - 0.9) < 1e-9) i--;
-    else j--;
-  }
-  // sounds that matched nothing go with the word before them
-  let last = single.findIndex((w) => w);
-  const out = new Array<number>(a.length).fill(-1);
-  sounds.forEach((s, i) => (out[s.i] = last = got[i] >= 0 ? got[i] : last));
-  // stress marks and spaces go with the sound that follows
-  for (let i = a.length - 1, next = last; i >= 0; i--) out[i] < 0 ? (out[i] = next) : (next = out[i]);
-  return out;
-}
-
-export type Breath = { ids: number[]; /** the word each id belongs to; -1 for a pause */ words: number[] };
-const V = VOCAB as Record<string, number>;
-const MOST = 380; // sounds Kokoro is given at once (it takes 510, and is best well under that)
-
-/** A whole line as what Kokoro is given, in one piece or, when it is very long, a few. */
-export function breaths(s: Spoken, sounds: { whole: string; single: string[] }[]): Breath[] {
-  const out: Breath[] = [{ ids: [], words: [] }];
-  clauses(s).forEach((c, n) => {
-    const whole = toKokoro(sounds[n].whole);
-    const own = owners(whole, sounds[n].single.map(toKokoro));
-    let b = out[out.length - 1];
-    if (b.ids.length && b.ids.length + whole.length > MOST) out.push((b = { ids: [], words: [] }));
-    if (b.ids.length) (b.ids.push(V[" "]), b.words.push(-1));
-    [...whole].slice(0, 500).forEach((ch, i) => {
-      if (V[ch] === undefined) return;
-      b.ids.push(V[ch]);
-      b.words.push(c.from + own[i]);
-    });
-    if (c.stop && V[c.stop] !== undefined) (b.ids.push(V[c.stop]), b.words.push(-1));
-  });
-  return out.filter((b) => b.ids.length);
-}
-
-/** When each word starts, from how long every sound took. A word that makes no sound starts with the one after it. */
-export function wordTimes(count: number, spans: { breath: Breath; durations: ArrayLike<number>; seconds: number }[]): number[] {
-  const at = new Array<number>(count).fill(NaN);
-  let start = 0;
-  for (const { breath, durations, seconds } of spans) {
-    let total = 0;
-    for (let i = 0; i < durations.length; i++) total += Number(durations[i]);
-    // (the first and last durations are the silence Kokoro is given around the sounds)
-    let t = Number(durations[0]);
-    breath.words.forEach((w, i) => {
-      if (w >= 0 && w < count && Number.isNaN(at[w])) at[w] = start + (t / total) * seconds;
-      t += Number(durations[i + 1]);
-    });
-    start += seconds;
-  }
-  for (let i = count - 1, next = start; i >= 0; i--) Number.isNaN(at[i]) ? (at[i] = next) : (next = at[i]);
-  for (let i = 1; i < count; i++) at[i] = Math.max(at[i], at[i - 1]);
-  return at;
 }

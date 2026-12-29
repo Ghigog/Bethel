@@ -214,7 +214,7 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv, tokenHi
       ) : s.loggedIn ? (
         <div className="stack">
           <div className="note" style={{ borderColor: "#9ed9b5", background: "var(--green-soft)" }}>
-            <b style={{ color: "var(--green)" }}>Claude Code is connected.</b> Courses, exercises and the Examiner run on your Claude plan{token ? ` (the token you pasted, ending ${token})` : s.account && s.account !== "oauth_token" ? ` (${s.account})` : ""}. No API key needed.
+            <b style={{ color: "var(--green)" }}>Claude Code is connected.</b> Courses, lectures and examinations run on your Claude plan{token ? ` (the token you pasted, ending ${token})` : s.account && s.account !== "oauth_token" ? ` (${s.account})` : ""}. No API key needed.
           </div>
           <PlanToken saved={!!token} onChange={tokenChanged} />
         </div>

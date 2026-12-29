@@ -4,6 +4,7 @@ import { dataDir, COURSES } from "./paths";
 import { cleanCourseName, DEPTHS, Depth, draftSyllabus } from "./generate";
 import { clearJob, getJob, startJob } from "./jobs";
 import { modelName } from "./models";
+import { startProfessor } from "./professor";
 import { getSettings, provider } from "./settings";
 import { courseColor, CourseIcon, courseIcon, fileExists, listCourses, slugify } from "./vault";
 import { draftProgress, DraftPart } from "../draft";
@@ -107,6 +108,8 @@ export function runDraft(slug: string): Draft | null {
       onText: (text) => send({ type: "text", text }),
     });
     saveAll(readAll().filter((x) => x.slug !== slug));
+    // the course is whole without its professor, who arrives a moment after it
+    startProfessor(course.slug);
     return { slug: course.slug };
   });
   return getDraft(slug);

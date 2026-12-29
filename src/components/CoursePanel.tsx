@@ -12,6 +12,9 @@ import { getCourse, courseProgress, readFile, isLastLesson, moduleFinished, proc
 import { moduleIntroduction, moduleReading } from "@/lib/server/reading";
 import { courseStanding, capstoneState, lessonStage, Stage } from "@/lib/server/plan";
 import { CourseHead } from "@/components/Pause";
+import { ProfessorCard } from "@/components/Professor";
+import { mayReplace, professorOf } from "@/lib/server/professor";
+import { shortName } from "@/lib/professor";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
 import { parseDoc } from "@/lib/server/frontmatter";
@@ -19,7 +22,7 @@ import { renderMarkdown, unboxCallouts } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
 import { niceDate } from "@/lib/dates";
 import { lessonsDue } from "@/lib/server/ahead";
-import { aheadKey, clearJob, getJob, unlockKey } from "@/lib/server/jobs";
+import { aheadKey, clearJob, getJob, professorKey, unlockKey } from "@/lib/server/jobs";
 import { restoreSetAside } from "@/lib/server/generate";
 
 const STAGE: Record<Stage, { label: string; cls: string }> = {
@@ -51,6 +54,9 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
   const want = Number(unlock) || null;
   // the syllabus itself is the brief Claude wrote the course from; of it the page shows only the Proctor's Statement
   const proctor = course.syllabusPath ? proctorStatement(parseDoc(readFile(course.syllabusPath)).body) : null;
+  const by = professorOf(course);
+  const examiner = by ? shortName(by) : "the Examiner";
+  const meeting = getJob(professorKey(course.slug));
   const finish = plan.finish[`course:${course.slug}`];
   const cap = capstoneState(course, events);
   const standing = courseStanding();
@@ -70,11 +76,11 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
       {cap.state === "locked" && <p className="lbl" style={{ margin: 0 }}>The Capstone Defence opens when every module is finished. The course is complete only once the Capstone is defended.</p>}
       {cap.state === "ready" && (
         <>
-          <p className="lbl" style={{ margin: 0 }}>Every module is finished. Make the Capstone, then bring it to the Examiner. The course is complete once it is defended.</p>
+          <p className="lbl" style={{ margin: 0 }}>Every module is finished. Make the Capstone, then bring it to {examiner}. The course is complete once it is defended.</p>
           <Link className="btn" href={`/capstone/${course.slug}`}>Defend the Capstone</Link>
         </>
       )}
-      {cap.state === "passed" && <Link className="btn alt" href={`/capstone/${course.slug}`}>Read the Examiner's notes</Link>}
+      {cap.state === "passed" && <Link className="btn alt" href={`/capstone/${course.slug}`}>Read {examiner}'s notes</Link>}
     </>
   ) : null;
   type Mod = (typeof course.modules)[number];
@@ -166,12 +172,15 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
       <ModulePath
           initial={startOpen}
           idle={
-            proctor && (
-              <div key="proctor" className="proctor">
+            <div key="idle">
+              <ProfessorCard key={`${course.slug}:${by?.name || ""}`} slug={course.slug} p={by} hasKey={hasKey && !laid && !finished} appointing={meeting?.status === "running"} failed={meeting?.status === "error" ? meeting.error || "It stopped part way." : null} may={!laid && !finished && mayReplace(course)} />
+              {proctor && (
+              <div className="proctor">
                 <div className="kicker">The Proctor's Statement</div>
                 <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(proctor) }} />
               </div>
-            )
+              )}
+            </div>
           }
           stops={[
             ...course.modules.map((m, i) => {

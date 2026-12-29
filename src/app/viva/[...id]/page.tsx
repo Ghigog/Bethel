@@ -1,6 +1,7 @@
 import { claudeReady } from "@/lib/server/claude";
 import { notFound, redirect } from "next/navigation";
 import { VivaHall } from "@/components/VivaHall";
+import { professorOf } from "@/lib/server/professor";
 import { getLesson, readFile } from "@/lib/server/vault";
 import { openVivaFor, publicState } from "@/lib/server/viva";
 import type { VivaView } from "@/lib/viva/chat";
@@ -24,6 +25,7 @@ export default async function VivaPage({ params }: { params: Promise<{ id: strin
   const past = lesson.vivaPath ? renderMarkdown(parseDoc(readFile(lesson.vivaPath)).body, { assetUrl: assetUrlFor }) : null;
   return (
     <VivaHall
+      by={professorOf(course)}
       lesson={{ id: lesson.id, title: lesson.title, number: lesson.number, numeral: module.numeral, course: course.name, hours: lesson.hours, verdict: lesson.verdict }}
       stage={lessonStage(lesson, events)}
       open={open ? (publicState(open) as unknown as VivaView) : null}

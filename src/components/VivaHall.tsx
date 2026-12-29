@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import type { Verdict, VivaView } from "@/lib/viva/chat";
 import { NeedsAgent } from "./Agent";
 import { Room } from "./Room";
+import { type Professor, shortName } from "@/lib/professor";
 import { Mascot } from "./Mascot";
+import { ProfessorFace } from "./Professor";
 import { useViva, VivaChat } from "./VivaChat";
 import { Writer, clearDraft } from "./Writer";
 
@@ -12,8 +14,9 @@ type LessonInfo = { id: string; title: string; number: number; numeral: string; 
 
 /** Where a lesson without a board, and the Capstone, are examined; and where any lesson's past examination is read.
  *  (With a board, the examination itself is held in the panel beside it.) */
-export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, board = false }: { lesson: LessonInfo; stage: string; open: VivaView | null; past: string | null; hasKey: boolean; /** the work is on the lesson's board, and is examined there */ board?: boolean; capstone?: { brief: string; back: string } | null }) {
+export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, board = false, by }: { /** the course's professor, who examines */ by: Professor | null; lesson: LessonInfo; stage: string; open: VivaView | null; past: string | null; hasKey: boolean; /** the work is on the lesson's board, and is examined there */ board?: boolean; capstone?: { brief: string; back: string } | null }) {
   const router = useRouter();
+  const who = by ? shortName(by) : "The Examiner";
   const chat = useViva({ lessonId: lesson.id, open, capstone: !!capstone });
   const { viva } = chat;
   const busy = !!chat.busy;
@@ -45,7 +48,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, b
 
   const top = (
     <div className="examiner-wrap">
-      <Mascot kind="examiner" size={128} mood={lastMood} busy={busy} />
+      {by ? <ProfessorFace face={by.face} size={120} alive name={by.name} /> : <Mascot kind="examiner" size={128} mood={lastMood} busy={busy} />}
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="kicker">{lesson.course} · {capstone ? "Capstone Defence" : `${lesson.numeral}.${lesson.number}`}</div>
         <div className="title-l" style={{ fontSize: 18 }}>{lesson.title}</div>
@@ -91,7 +94,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, b
             </label>
             {hasKey ? (
               <button className="btn" disabled={busy || (!evidence.trim() && !files.length)} onClick={begin}>
-                {busy ? "The Examiner is reading…" : "Begin the Viva Voce"}
+                {busy ? `${who} is reading…` : "Begin the Viva Voce"}
               </button>
             ) : (
               <NeedsAgent />
@@ -100,7 +103,7 @@ export function VivaHall({ lesson, stage, open, past, hasKey, capstone = null, b
         </div>
       )}
 
-      {viva && <VivaChat chat={chat} lesson={lesson} capstone={capstone} onAbandon={abandon} />}
+      {viva && <VivaChat who={who} chat={chat} lesson={lesson} capstone={capstone} onAbandon={abandon} />}
     </Room>
   );
 }

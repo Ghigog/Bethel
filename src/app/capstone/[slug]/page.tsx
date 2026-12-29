@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { courseHref } from "@/lib/links";
 import { VivaHall } from "@/components/VivaHall";
+import { professorOf } from "@/lib/server/professor";
 import { Room } from "@/components/Room";
 import { getCourse, readFile } from "@/lib/server/vault";
 import { openVivaFor, publicState } from "@/lib/server/viva";
@@ -38,6 +39,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
   const past = course.capstoneVivaPath ? renderMarkdown(parseDoc(readFile(course.capstoneVivaPath)).body, { assetUrl: assetUrlFor }) : null;
   return (
     <VivaHall
+      by={professorOf(course)}
       lesson={{ id, title: course.capstoneTitle || "The Final Capstone", number: 0, numeral: "", course: course.name, hours: capstoneHours(course), verdict: course.capstoneVerdict }}
       stage="viva"
       open={open ? (publicState(open) as unknown as VivaView) : null}

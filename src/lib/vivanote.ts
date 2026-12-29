@@ -1,4 +1,5 @@
 /* Read back what the Examiner wrote in a Viva Voce note: the blind spot and the timing audit.
+   The Examiner is the course's professor, whose name stands in the note (in older ones it says "Examiner").
    Works on notes the app wrote and on notes from the original Obsidian vault. Pure. */
 
 export type VivaNote = { blindTitle: string | null; blindBody: string | null; timingAnswer: string | null; timingNote: string | null };
@@ -33,11 +34,11 @@ export function parseVivaNote(md: string): VivaNote {
   }
   const timing = section(md, /^#\s+Reflective Timing Audit/i);
   if (timing) {
-    const note = timing.match(/==\s*\*\*Examiner'?s Note:?\*\*:?\s*([\s\S]*?)==/i);
+    const note = timing.match(/==\s*\*\*[^*\n]*?'?s Note:?\*\*:?\s*([\s\S]*?)==/i);
     out.timingNote = note ? note[1].trim() : null;
     const answer = timing
       .split(/\r?\n/)
-      .filter((l) => !/^\s*>/.test(l) && !/==\s*\*\*Examiner/i.test(l) && !/^\s*---\s*$/.test(l))
+      .filter((l) => !/^\s*>/.test(l) && !/^\s*==\s*\*\*[^*\n]+\*\*/.test(l) && !/^\s*---\s*$/.test(l))
       .join("\n")
       .trim();
     out.timingAnswer = answer ? answer.slice(0, 800) : null;

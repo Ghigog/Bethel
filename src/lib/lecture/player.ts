@@ -58,6 +58,11 @@ export class Player {
   get saying() {
     return this.line;
   }
+  /** How far the mouth is open, 0 to 1. */
+  get mouth(): number {
+    const said = this.voice.lines[this.line];
+    return this.phase === "playing" && said && this.off >= 0 ? Number(said.loud[Math.floor(this.off * 25)] || 0) / 9 : 0;
+  }
   /** Where the teacher is: the slide or slides being looked at. */
   get slides(): number[] {
     let at = this.scene.looks[0]?.slides || [1];

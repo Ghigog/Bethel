@@ -2,15 +2,21 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { paint, type Pt, sheetSize } from "@/lib/lecture/draw";
+import { drawFace, pose } from "@/lib/face";
+import { COLOURS, shortName } from "@/lib/professor";
 import type { Api } from "./scene";
 import { NARROW_BAR, type Teacher as T } from "./useLecture";
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
-/** The teacher at the board: their pen, the bar they are started and stopped by, and what they say. The drawing is a
+/** The professor at the board: their face, their pen, the bar they are started and stopped by, and what they say. The drawing is a
  *  sheet of glass over the board: it takes no pointer, so the student can write on the board around it. */
 export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: React.RefObject<HTMLDivElement | null>; /** a slide of the lecture is being looked at */ here: boolean; held: boolean; }) {
   const { player: p } = t;
+  const { by } = p.lecture;
+  const name = by ? shortName(by) : "Teacher";
+  const the = by ? name : "the teacher";
+  const face = useRef<SVGSVGElement>(null);
   const [root, setRoot] = useState<Element | null>(null);
   const [pane, setPane] = useState<Element | null>(null);
   const [width, setWidth] = useState(1200);
@@ -40,8 +46,24 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
     let last = "";
     const count = p.lecture.slides.length;
     const size = sheetSize(count);
-    const frame = () => {
+    // where the pen is on the screen, while it is at work, and where the eyes are turned
+    let pen: { x: number; y: number; when: number } | null = null;
+    const eyes: [number, number] = [0, 0];
+    const live = (when: number) => {
+      const svg = face.current;
+      if (!svg || !by) return;
+      let to = [0, 0]; // at the student, when the pen rests
+      if (pen && p.phase === "playing" && when - pen.when < 700) {
+        const [b, o] = [svg.getBoundingClientRect(), el.getBoundingClientRect()];
+        to = [(o.x + pen.x - b.x - b.width / 2) / 160, (o.y + pen.y - b.y - b.height * 0.54) / 160];
+      }
+      eyes[0] += (to[0] - eyes[0]) * 0.14;
+      eyes[1] += (to[1] - eyes[1]) * 0.14;
+      pose(svg, by.face, eyes, p.mouth, when % 4300 < 130);
+    };
+    const frame = (when: number) => {
       raf = requestAnimationFrame(frame);
+      live(when);
       const a = api.getAppState();
       const c = corner();
       if (!c) return;
@@ -63,16 +85,17 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
       el.style.opacity = p.begun || heard.current ? "1" : "0.35";
       g.setTransform(dpr * z, 0, 0, dpr * z, dpr * x, dpr * y);
       const tip = paint(g, p.scene, count, now);
-      if (tip && p.begun) holdPen(g, tip, z);
+      if (tip && p.begun) holdPen(g, tip, z, name, by ? COLOURS[by.face.colour] : "#0f5e8c");
+      if (tip) pen = { x: x + tip[0] * z, y: y + tip[1] * z, when };
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [api, p, t, root]);
+  }, [api, p, t, root, by, name]);
 
   const busy = p.phase === "playing" || p.phase === "waiting";
   const v = p.voice;
   const percent = (n: number) => `${Math.floor(n * 100)}%`;
-  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the teacher's voice, just this once: ${percent(v.fetching)}` : v.pace === null ? "Getting the voice ready…" : `Preparing the voice: ${percent(p.ready)}`;
+  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the voice, just this once: ${percent(v.fetching)}` : v.pace === null ? "Getting the voice ready…" : `Preparing the voice: ${percent(p.ready)}`;
   // before Start is pressed, how far what is being made beforehand has come
   const made = v.lines.filter(Boolean).length;
   const early = p.begun || v.failed || v.done ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the voice: ${percent(v.fetching)}` : made || v.pace !== null ? `Voice ${percent(made / v.lines.length)} ready` : null;
@@ -80,12 +103,13 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
   const show = !held && (here || busy);
   return (
     <>
-      {root && createPortal(<canvas ref={canvas} className="lecture-ink" role="img" aria-label={`The teacher's drawings: ${p.lecture.slides.join(", ")}. What is said is in the transcript.`} />, root)}
+      {root && createPortal(<canvas ref={canvas} className="lecture-ink" role="img" aria-label={`${by ? `${name}'s` : "The teacher's"} drawings: ${p.lecture.slides.join(", ")}. What is said is in the transcript.`} />, root)}
       {pane &&
         show &&
         createPortal(
           <div className={`teacher${width < NARROW_BAR ? " narrow" : ""}`}>
-            {busy && !t.following && <button className="btn small" onClick={t.follow}>Follow the teacher</button>}
+            {by && <svg ref={face} className="teacher-face" viewBox="0 0 200 200" role="img" aria-label={by.name} dangerouslySetInnerHTML={{ __html: drawFace(by.face) }} />}
+            {busy && !t.following && <button className="btn small" onClick={t.follow}>Follow {the}</button>}
             {v.failed && busy && line && <p className="teacher-caption" aria-live="polite">{line.text}</p>}
             {v.failed && (!busy || p.saying === 0) && (
               <p className="teacher-say">
@@ -115,7 +139,7 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
   );
 }
 
-/** The lesson in words, beside the board: what the teacher says, line by line, and the whole lesson as it is written. */
+/** The lesson in words, beside the board: what the professor says, line by line, and the whole lesson as it is written. */
 export function Transcript({ t, reading, atEnd, close }: { t: T | null; reading: React.ReactNode; /** the lesson has been read to its end */ atEnd: () => void; close: () => void }) {
   const [whole, setWhole] = useState(false);
   return (
@@ -159,21 +183,27 @@ function Lines({ t }: { t: T }) {
       {p.lecture.lines.map((l, i) => (
         <li key={i}>
           <button aria-current={i === at ? "true" : undefined} onClick={() => t.line(i)}>{l.text}</button>
+          {!!l.from?.length && (
+            <details>
+              <summary>In the lesson</summary>
+              <p>{l.from.join(" ")}</p>
+            </details>
+          )}
         </li>
       ))}
     </ol>
   );
 }
 
-/** The teacher's pen, near enough the same size however far away the board is. */
-function holdPen(g: CanvasRenderingContext2D, [x, y]: Pt, zoom: number) {
+/** The professor's pen, with their name on it, near enough the same size however far away the board is. */
+function holdPen(g: CanvasRenderingContext2D, [x, y]: Pt, zoom: number, name: string, colour: string) {
   const s = Math.max(0.5, Math.min(1.1, zoom * 1.15)) / zoom;
   g.save();
   g.translate(x, y);
   g.scale(s, s);
   g.save();
   g.rotate(-0.75);
-  g.fillStyle = "#2fa9de";
+  g.fillStyle = colour;
   g.strokeStyle = "#fff";
   g.lineWidth = 2;
   g.beginPath();
@@ -189,12 +219,12 @@ function holdPen(g: CanvasRenderingContext2D, [x, y]: Pt, zoom: number) {
   g.fillRect(13, -6, 3, 12);
   g.restore();
   g.font = '700 15px "M PLUS Rounded 1c", system-ui, sans-serif';
-  const w = g.measureText("Teacher").width + 18;
-  g.fillStyle = "#0f5e8c";
+  const w = g.measureText(name).width + 18;
+  g.fillStyle = colour;
   g.beginPath();
   g.roundRect(36, -62, w, 25, 12);
   g.fill();
   g.fillStyle = "#fff";
-  g.fillText("Teacher", 45, -44);
+  g.fillText(name, 45, -44);
   g.restore();
 }

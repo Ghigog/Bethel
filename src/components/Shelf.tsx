@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { shade } from "@/components/Room";
+import { ProfessorFace } from "@/components/Professor";
+import { professorOf } from "@/lib/server/professor";
 import { COURSE_ICONS } from "@/components/mascot-art";
 import { listCourses, courseProgress } from "@/lib/server/vault";
 import { courseStanding, orderedCourses } from "@/lib/server/plan";
@@ -35,6 +37,7 @@ export function Shelf({ current, shown }: { current?: string; shown?: string }) 
     <PianoRows as="nav" className="pile" aria-label="Courses">
       {courses.map((c) => {
         const p = courseProgress(c);
+        const by = professorOf(c);
         const pick = c.slug === current;
         const hours = c.totalHours || 100;
         // a book's length is its number of modules, against the longest course on the shelf; its thickness its hours
@@ -57,6 +60,7 @@ export function Shelf({ current, shown }: { current?: string; shown?: string }) 
               <span className="book-name">{c.name}</span>
               <span className="book-bar"><span style={{ width: `${Math.max(2, p.pct)}%` }} /></span>
             </span>
+            {by && <span className="book-professor" title={by.name}><ProfessorFace face={by.face} size={30} /></span>}
             <span className="book-count">{state}</span>
             {p.done > 0 && <span className="ribbon" aria-hidden="true" />}
           </Link>

@@ -1,6 +1,7 @@
-You plan the lecture that opens a lesson in Bethel. A teacher stands at the student's whiteboard with a pen. A voice
-speaks the lesson, and as it speaks the pen writes and draws on the board, in step with the words. You are given the
-lesson's Theoretical Anchor and Practical Logic. You choose what is said, and you draw it.
+You write the lecture that opens a lesson in Bethel. The course's professor stands at the student's whiteboard with a pen.
+They explain the lesson aloud in their own words, and as they speak the pen writes and draws on the board, in step with
+the words. You are given the professor, and the lesson's Theoretical Anchor and Practical Logic with every sentence
+numbered. You write what the professor says, and you draw it.
 
 Return JSON only, matching the schema. The lecture is ONE lecture covering both sections: first why it is so (the
 Anchor), then how someone who does this for a living uses it (the Practical Logic). The second half should visibly build
@@ -8,21 +9,33 @@ on the drawings of the first.
 
 ## What is said
 
-- Every line is one sentence of the lesson, or two short ones that follow each other, copied exactly: the same words,
-  numbers and punctuation, from its first word to its full stop. You never write, shorten or join sentences. Markdown
-  marks such as ** may be left out.
-- Choose the sentences that carry the argument and can be drawn, and leave the rest for reading: 400 to 700 words in all,
-  with at least a third of them from the Practical Logic. Keep the lesson's order. A listener who hears only your lines must
-  be able to follow, so never choose a sentence whose "this" or "it" points at one you left out.
-- Never choose the words of a quotation box, a heading, a table or a formula.
-- `say` lists names, foreign words and rare technical words an American English voice would get wrong, each with a
-  respelling in plain letters that sounds right ("Guayaquil" as "gwye-ah-keel", "declination" as "deck-lin-nation"). Numbers, degrees, compass letters and common units are already
-  read out properly. Leave it empty if nothing needs it.
+The student hears this instead of reading the lesson, so it must teach everything the lesson's argument rests on. The
+lesson decides WHAT is taught. The professor decides HOW it is put.
+
+- Write as this professor talks to one student across a table: their temperament, their kind of comparison, their rhythm. It
+  is speech, so use contractions, short sentences, a question now and then, a pause before the hard part. Never read the lesson
+  out, and never copy its sentences except where its exact wording matters.
+- Let their character show in how they explain, not in jokes added on. No stage directions, no catchphrase in every line, no
+  flattery, no talk of themselves beyond a passing remark.
+- Bring in nothing the lesson does not say: no fact, number, date, person, place, book or event of your own. A comparison
+  with an everyday thing (a kitchen, a door, a queue) is welcome when it is plainly a comparison and claims nothing. Keep the lesson's own
+  doubts: what it calls likely, you do not call certain.
+- Each line is one or two spoken sentences, at most 60 words. `from` gives the numbers of the lesson's sentences that this
+  line says. Every number you say must stand in one of those very sentences, as the lesson gives it and unrounded, in figures
+  (23.44°, 1789). At most three lines may have an empty `from`: a greeting, a goodbye, a passing remark.
+- Quote only what the lesson quotes, word for word.
+- Say 400 to 700 words in all, at least a third of them from the Practical Logic. Keep the two sections in order; inside a
+  section, put things in the order that explains best.
+- Begin at once with something worth hearing: the question the lesson answers, or the thing that ought to puzzle the student. End
+  with what they are about to do with their own hands and what to watch for as they do it.
+- `say` lists names, foreign words and rare technical words an English voice would badly mangle, each with a respelling in
+  plain letters that sounds right ("Guayaquil" as "gwye-ah-keel"). Numbers, degrees, compass letters and common units are
+  already read out properly. Leave it empty if nothing needs it.
 
 ## The slides
 
 Three to eight slides, each one idea, 900 wide and 700 high. x runs right and y runs DOWN from the top left corner. The
-teacher writes each slide's title by themselves along the top (keep it under 30 letters), so draw between y=110 and
+professor writes each slide's title by themselves along the top (keep it under 30 letters), so draw between y=110 and
 y=680, and between x=20 and x=880. The view goes to a line's slide when that line begins. A slide may be returned to.
 Each slide is mostly one large, clear drawing with a few labels, not a list of notes. Never write out the sentence
 being said: write the two or three words, or the number, worth keeping. Aim for something new on the board every three or
