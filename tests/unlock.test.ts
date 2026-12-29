@@ -26,7 +26,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\n> [!question] Why?\\n> Think.";
   else if (process.env.FAKE_LESSON) text = process.env.FAKE_LESSON;
   else text = "## Scholar's Library\\n\\n- **Book** by Someone\\n\\n---\\n\\n# Lesson\\n\\n### 1. The Theoretical Anchor\\n$3:2$";
-  out({ type: "result", subtype: "success", is_error: false, result: text, ...(structured ? { structured_output: structured } : {}) });
+  out({ type: "result", subtype: "success", is_error: false, modelUsage: { ["claude-" + a[a.indexOf("--model") + 1] + "-5-5"]: { inputTokens: 100, cacheReadInputTokens: 20, cacheCreationInputTokens: 3, outputTokens: 1000 } }, result: text, ...(structured ? { structured_output: structured } : {}) });
 });
 `;
 
@@ -78,6 +78,12 @@ describe("unlocking a module", () => {
     const { readSpec } = await import("@/lib/server/board");
     const spec = readSpec(mod.lessons[0])!;
     expect(spec.sections.map((x) => [x.id, x.kind, x.items.length])).toEqual([["s1", "slots", 3]]);
+    // what each step used is counted for the lesson; the module's outline is not one lesson's
+    const { lessonTokens } = await import("@/lib/server/usage");
+    const each = { fresh: 103, again: 20, written: 1000 };
+    expect(lessonTokens("weaving/i/1")).toEqual({ total: 3369, steps: [{ step: "lesson", ...each }, { step: "exercise", ...each }, { step: "board", ...each }] });
+    expect(lessonTokens("weaving/i")?.steps).toEqual([{ step: "lessonMap", ...each }]);
+    expect(lessonTokens("weaving/i/2")).toBeNull();
   });
 
   it("stays two lessons ahead of the ones passed, and ends with the Grand Challenge from Opus", async () => {

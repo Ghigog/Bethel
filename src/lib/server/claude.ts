@@ -4,6 +4,7 @@ import path from "node:path";
 import { apiKey, provider } from "./settings";
 import { CliError, cliStatus, runCli } from "./cli";
 import { apiModel, cliModel, modelTitle, sawCliModel, type Step } from "./models";
+import { counter, type Used } from "./usage";
 
 export class NoKeyError extends Error {
   constructor(msg = "No Claude API key yet. Add one in Settings, or switch to Claude Code.") {
@@ -59,6 +60,12 @@ function fallbackParams(m: string): { betas?: Anthropic.Beta.AnthropicBeta[]; fa
   return /^claude-(opus|sonnet)-5-[56]$/.test(m) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {};
 }
 
+/** What an answer over the API used. */
+function usedBy(msg: Anthropic.Beta.Messages.BetaMessage): Used[] {
+  const u = msg.usage;
+  return [{ model: msg.model, input: u.input_tokens, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens }];
+}
+
 function check(msg: Anthropic.Beta.Messages.BetaMessage) {
   if (msg.stop_reason === "refusal") throw new Error("Claude declined this request. Try rewording it.");
   if (msg.stop_reason === "max_tokens") throw new Error("The answer was too long and got cut off. Try again, or narrow the request.");
@@ -91,6 +98,7 @@ export async function generateJSON<T>(opts: {
   history?: Anthropic.Beta.Messages.BetaMessageParam[];
 }): Promise<T> {
   const named = (name: string | null) => name && opts.onModel?.(name);
+  const used = counter(opts.step);
   if (provider() === "cli") {
     if (!cliStatus().loggedIn) throw new NoKeyError(notReadyMessage());
     let n = 0;
@@ -100,6 +108,7 @@ export async function generateJSON<T>(opts: {
       schema: opts.schema,
       model: cliModel(opts.step),
       onModel: (id) => named(sawCliModel(opts.step, id)),
+      onUsed: used,
       effort: opts.effort ?? "medium",
       onText: opts.onProgress || opts.onPiece ? (t) => (opts.onProgress?.((n += t.length)), opts.onPiece?.(t)) : undefined,
       // Claude Code may hand a structured answer over as the input of a tool call, which arrives in pieces of its own kind
@@ -110,7 +119,7 @@ export async function generateJSON<T>(opts: {
   }
   const m = apiModel(opts.step);
   let n = 0;
-  const ask = () => {
+  const ask = async () => {
     const stream = client().beta.messages.stream({
       model: m,
       max_tokens: opts.maxTokens ?? 32000,
@@ -122,7 +131,9 @@ export async function generateJSON<T>(opts: {
     });
     stream.on("streamEvent", (e) => void (e.type === "message_start" && named(modelTitle(e.message.model))));
     if (opts.onProgress || opts.onPiece) stream.on("text", (t) => (opts.onProgress?.((n += t.length)), opts.onPiece?.(t)));
-    return stream.finalMessage();
+    const msg = await stream.finalMessage();
+    used(usedBy(msg));
+    return msg;
   };
   let msg = await ask();
   if (missedSchema(msg)) {
@@ -187,9 +198,10 @@ function finalText(blocks: Anthropic.Beta.Messages.BetaContentBlock[]): string {
  *  With lookup, Claude may search and read the free public-domain libraries above before it writes. */
 export async function streamMarkdown(opts: { step: Step; system: string; content: Content; effort?: Effort; maxTokens?: number; lookup?: boolean; onModel?: (name: string) => void; onText: (t: string) => void }): Promise<string> {
   const named = (name: string | null) => name && opts.onModel?.(name);
+  const used = counter(opts.step);
   if (provider() === "cli") {
     if (!cliStatus().loggedIn) throw new NoKeyError(notReadyMessage());
-    const r = await runCli({ system: opts.system, prompt: forCli(opts.content), model: cliModel(opts.step), onModel: (id) => named(sawCliModel(opts.step, id)), effort: opts.effort ?? "high", onText: opts.onText, ...(opts.lookup ? { tools: ["WebSearch", "WebFetch"], allow: cliLookupRules() } : {}) });
+    const r = await runCli({ system: opts.system, prompt: forCli(opts.content), model: cliModel(opts.step), onModel: (id) => named(sawCliModel(opts.step, id)), onUsed: used, effort: opts.effort ?? "high", onText: opts.onText, ...(opts.lookup ? { tools: ["WebSearch", "WebFetch"], allow: cliLookupRules() } : {}) });
     return r.text;
   }
   const m = apiModel(opts.step);
@@ -212,6 +224,7 @@ export async function streamMarkdown(opts: { step: Step; system: string; content
     stream.on("streamEvent", (e) => void (e.type === "message_start" && named(modelTitle(e.message.model))));
     stream.on("text", (t) => opts.onText(t));
     const msg = await stream.finalMessage();
+    used(usedBy(msg));
     blocks.push(...msg.content);
     container = msg.container?.id ?? container;
     if (msg.stop_reason !== "pause_turn") {
