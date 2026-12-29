@@ -135,8 +135,8 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
 - `statement`: a short piece written on the board. `words` is the limit.
 - `writing`: a longer piece (about 150 words or more), typed on a page. `words` is the limit.
 - `table`: `columns` are the headers and `rows` the row names; the cells start empty. A table the exercise shows filled
-  in, which the student must rebuild from memory, is this kind. One column is enough when the rows are named (four
-  genres down the side, "Defining trait" across the top). To have cells filled automatically, set `feed` to the
+  in, which the student must rebuild from memory, is this kind. One column is enough when the
+  rows are named. To have cells filled automatically, set `feed` to the
   title of a `trials` section with `timer` true (each stopwatch's reading arrives in the column that holds how long
   something took, so head it plainly, such as "Time taken" or "Time to separation") or of a `map` section
   (pin coordinates arrive in the column whose header mentions coordinates); rows then follow the trials or pins in order.
