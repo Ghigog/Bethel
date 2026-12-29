@@ -889,8 +889,8 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .lesson-head b { display: block; font-size: 17px; }
 .board-title { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 6px; }
 @media (max-width: 1100px) { .board-title { display: none; } }
-/* one row whatever the width the Viva panel leaves: the title gives way first (it truncates), the buttons never wrap */
-@media (min-width: 700px) { .board-bar { flex-wrap: nowrap; } .board-bar > * { flex-shrink: 0; } .board-bar > .board-title { flex-shrink: 1; } }
+/* with its title showing, the bar fills the row: the title takes whatever room the buttons leave (and truncates), so with the Viva panel open it is the title that gives way and the buttons stay on one row. Wrapping stays as the last resort when the buttons alone don't fit. */
+@media (min-width: 1101px) { .board-bar > .grow { display: none; } .board-title { flex: 1 1 0; } }
 .viva-door.shut.alt { color: var(--mut); }
 .viva-door.past.alt { color: var(--green); }
 .viva-door.ready { animation: glow 1.8s ease-in-out infinite; }
