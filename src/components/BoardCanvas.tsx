@@ -584,7 +584,7 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
         <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
         <span className="board-title" title={`${kicker} · ${title}`}><b>{title}</b></span>
         <span className="grow" />
-        {held && <span className="lbl">Being examined</span>}
+        {held && <span className="lbl examined">Being examined</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
         {saved === "failed" && <button className="btn small" onClick={() => void save()}>Try again</button>}
         <div className="board-download">
