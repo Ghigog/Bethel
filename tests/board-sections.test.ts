@@ -1,7 +1,8 @@
+import { arrange } from "@/lib/board/photos";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
+import { type BoardSpec, checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, gapNames, readBoard, toDo } from "@/lib/board/extract";
 import { fitBoxes, fitNotes, makeRoom } from "@/lib/board/room";
@@ -549,5 +550,37 @@ describe("notes pinned in a section", () => {
   });
   it("leave a section alone when they fit", () => {
     expect(fitNotes(make() as never, "s1", 10).size).toBe(0);
+  });
+});
+
+describe("several photographs in one place", () => {
+  const place = { x: 100, y: 200, width: 585, height: 246 };
+  const inPlace = (b: { x: number; y: number; width: number; height: number }) => b.x >= place.x && b.y >= place.y && b.x + b.width <= place.x + place.width + 0.01 && b.y + b.height <= place.y + place.height + 0.01;
+
+  it("fills the place with one, and lays more side by side, whole and in order", () => {
+    const [one] = arrange(place, [{ width: 1400, height: 700 }]);
+    expect(one.height).toBeCloseTo(238);
+    expect(arrange(place, [{ width: 400, height: 600 }, { width: 400, height: 600 }]).map((b) => Math.round(b.y))).toEqual([204, 204]);
+    for (let n = 1; n <= 12; n++) {
+      const shapes = Array.from({ length: n }, (_, i) => (i % 2 ? { width: 1400, height: 500 } : { width: 600, height: 1400 }));
+      const laid = arrange(place, shapes);
+      expect(laid).toHaveLength(n);
+      laid.forEach((b, i) => {
+        expect(inPlace(b)).toBe(true);
+        expect(b.width / b.height).toBeCloseTo(shapes[i].width / shapes[i].height);
+        for (const o of laid.slice(i + 1)) expect(b.x + b.width <= o.x || o.x + o.width <= b.x || b.y + b.height <= o.y || o.y + o.height <= b.y).toBe(true);
+      });
+    }
+  });
+
+  it("reads every one of them off the board, for the place they stand in", () => {
+    const one: BoardSpec = { version: 1, sections: normaliseSpec({ sections: [{ kind: "photos", title: "Zotero", items: ["Item pane"] }] }).sections };
+    const frame = { id: "s1", type: "frame", x: 80, y: 0, width: 620, height: 600, customData: { bethel: { s: "s1", own: true } } };
+    const box = { id: "s1:photo:0:0", type: "rectangle", ...place, frameId: "s1", customData: { bethel: { s: "s1", k: "photo:0:0", own: true } } };
+    const shots = arrange(place, [{ width: 3, height: 2 }, { width: 2, height: 3 }, { width: 1, height: 1 }]).map((b, i) => ({ id: `i${i}`, type: "image", ...b, frameId: "s1", fileId: `f${i}`, customData: { bethel: { s: "s1", k: "photo:0:0:shot" } } }));
+    const [work] = readBoard(one, { elements: [frame, box, ...shots] });
+    expect(work.photos).toEqual(["f0", "f1", "f2"]);
+    expect(work.lines).toContain("Item pane: 3 photographs attached");
+    expect(work.missing).toEqual([]);
   });
 });

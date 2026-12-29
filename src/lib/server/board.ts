@@ -162,11 +162,11 @@ export function labEvidence(lesson: Pick<Lesson, "path">): LabEvidence | null {
   for (const w of work) {
     const own = safeVaultPath(picturePath(lesson, w.section.id));
     if (!w.empty && fs.existsSync(own)) add({ name: `${w.section.kind === "map" ? "The map" : "What was drawn"} in "${w.section.title}"`, type: "image/png", data: fs.readFileSync(own).toString("base64") });
-    for (const id of w.photos) {
+    for (const [i, id] of w.photos.entries()) {
       const f = scene.files?.[id];
       const m = f?.dataURL.match(/^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/);
       if (!m) continue;
-      add({ name: `Photograph in "${w.section.title}"`, type: m[1] as LabEvidence["images"][number]["type"], data: m[2] });
+      add({ name: `Photograph ${w.photos.length > 1 ? `${i + 1} of ${w.photos.length} ` : ""}in "${w.section.title}"`, type: m[1] as LabEvidence["images"][number]["type"], data: m[2] });
     }
   }
   const loose = (scene.elements || []).filter((e) => !e.isDeleted && e.type === "text" && !e.frameId && !e.containerId && (e.originalText ?? e.text ?? "").trim()).map((e) => (e.originalText ?? e.text ?? "").trim());
