@@ -9,6 +9,7 @@ import { lessonPages, splitExercises } from "../markdown";
 import { type Lecture, LECTURE_SCHEMA, normaliseLecture, plainLesson, sentences, tokens } from "../lecture/lecture";
 import { review } from "../lecture/review";
 import type { Professor } from "../professor";
+import { countFor } from "./usage";
 import { meetProfessor, professorBlock, professorOf } from "./professor";
 
 /* The lecture that opens a lesson: the professor at the whiteboard. Kept beside the lesson as "Lesson N - Title.lecture.json".
@@ -97,5 +98,5 @@ export async function prepareLecture(lesson: Lesson, r: Report = {}): Promise<vo
   const sections = lectureSections(parseDoc(readFile(lesson.path)).body);
   if (!sections.length) throw new Error("This lesson is too short for a lecture.");
   const course = getCourse(lesson.id.split("/")[0]);
-  writeLecture(lesson.path, await planLecture(sections, course && (await speakerOf(course)), r));
+  writeLecture(lesson.path, await countFor(lesson.id, async () => planLecture(sections, course && (await speakerOf(course)), r)));
 }

@@ -66,8 +66,11 @@ describe("a model for each step, over the API", () => {
 
   it("asks once more when the answer misses the schema", async () => {
     answers = [{ text: '{"ok":', stop: "schema_enforcement_failed" }, { text: '{"ok":true}', stop: "end_turn" }];
-    expect(await ask("board")).toEqual({ ok: true });
+    const { countFor, lessonTokens } = await import("@/lib/server/usage");
+    expect(await countFor("weaving/i/1", () => ask("board"))).toEqual({ ok: true });
     expect(sent).toHaveLength(2);
+    // both answers were paid for, so both are counted
+    expect(lessonTokens("weaving/i/1")).toEqual({ total: 4, steps: [{ step: "board", fresh: 2, again: 0, written: 2 }] });
   });
 
   it("gives up after the second miss with a plain reason", async () => {

@@ -1,5 +1,6 @@
 import { dossierNames } from "./dossier";
 import { generateJSON, streamMarkdown } from "./claude";
+import { countFor } from "./usage";
 import { lessonStep, modelName, type Step } from "./models";
 import { provider } from "./settings";
 import { exampleLessonFile, exampleVivaFile, Phase, systemPrompt } from "./prompts";
@@ -152,7 +153,7 @@ export async function unlockModule(slug: string, moduleNumber: number, onEvent: 
   const r = reporter(onEvent);
   if (!mod.planned.length) {
     r.stage("lessonMap", "Laying out the lessons", 0, 5);
-    await outlineModule(course, mod, r);
+    await countFor(`${slug}/${toRoman(mod.number).toLowerCase()}`, () => outlineModule(course, mod, r));
   }
   return (await nextLesson(slug, moduleNumber, r, 1, 5))!;
 }
@@ -262,6 +263,11 @@ function readDraft(path: string): Draft {
 }
 
 async function nextLesson(slug: string, moduleNumber: number, r: Reporter, step: number, steps: number): Promise<string | null> {
+  const next = getCourse(slug)?.modules.find((m) => m.number === moduleNumber)?.planned[0];
+  return next ? countFor(`${slug}/${toRoman(moduleNumber).toLowerCase()}/${next.number}`, () => makeLesson(slug, moduleNumber, r, step, steps)) : null;
+}
+
+async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step: number, steps: number): Promise<string | null> {
   const course = getCourse(slug);
   const mod = course?.modules.find((m) => m.number === moduleNumber);
   const l = mod?.planned[0];
@@ -332,7 +338,7 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
   if (!found) throw new Error("Lesson not found.");
   const { lesson, course } = found;
   const text = readFile(lesson.path);
-  const clean = await composeExercise({ course: course.name, body: parseDoc(text).body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, onText, onModel });
+  const clean = await countFor(lesson.id, () => composeExercise({ course: course.name, body: parseDoc(text).body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, onText, onModel }));
   // re-read in case the file changed while we were writing
   const current = readFile(lesson.path).trimEnd();
   writeFile(lesson.path, `${current}\n\n---\n\n${clean}\n`);

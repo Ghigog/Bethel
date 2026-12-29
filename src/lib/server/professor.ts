@@ -4,6 +4,7 @@ import { parseDoc } from "./frontmatter";
 import { getJob, professorKey, startJob } from "./jobs";
 import { safeVaultPath } from "./paths";
 import { professorPrompt } from "./prompts";
+import { countFor } from "./usage";
 import { type Course, getCourse, listCourses, readFile } from "./vault";
 import { type Face, HATS, EYES, NOSES, MOUTHS, COLOURS, type Kind, ownFace, pickVoice, type Professor, readProfessor, VOICES } from "../professor";
 
@@ -87,7 +88,7 @@ export function startProfessor(slug: string, another = false) {
   const key = professorKey(slug);
   if (!course || getJob(key)?.status === "running" || (professorOf(course) && !another)) return;
   startJob(key, async (send) => {
-    await meetProfessor(course, { another, onModel: (model) => send({ type: "model", model }) });
+    await countFor(slug, () => meetProfessor(course, { another, onModel: (model) => send({ type: "model", model }) }));
   });
 }
 

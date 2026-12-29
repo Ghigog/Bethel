@@ -1,3 +1,4 @@
+import { countFor } from "./usage";
 import fs from "node:fs";
 import { NoKeyError, streamMarkdown } from "./claude";
 import { dossierNames } from "./dossier";
@@ -83,7 +84,7 @@ export async function updateModule(slug: string, moduleNumber: number, onEvent: 
     const { body } = parseDoc(raw);
     const { main, exercises } = splitLesson(body);
     onEvent({ type: "stage", label: `Updating Lesson ${l.number}: ${l.title}`, step: step++, steps });
-    const md = await streamMarkdown({
+    const md = await countFor(l.id, () => streamMarkdown({
       step: lessonStep(l === last),
       system: systemPrompt("protocolus"),
       effort: "high",
@@ -98,12 +99,12 @@ export async function updateModule(slug: string, moduleNumber: number, onEvent: 
       ],
       lookup: true,
       onText: (t) => tick(t.length),
-    });
+    }));
     const reply = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
     const newMain = splitLesson(reply).main; // in case Claude added an exercise after all
     if (newMain.length < Math.min(1500, main.length / 3)) throw new Error(`Claude's update of Lesson ${l.number} came back too short. Nothing was changed; try again.`);
     onEvent({ type: "stage", label: `Laying out the Lab board for Lesson ${l.number}`, step: step++, steps });
-    const spec = await planBoard(newMain, "", kept, () => tick(1));
+    const spec = await countFor(l.id, () => planBoard(newMain, "", kept, () => tick(1)));
     const fresh = needsExercise(l);
     const head = setField(raw, "board", true).match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)![0];
     const text = `${head}\n${newMain}\n${fresh ? "" : `\n---\n\n${exercises}\n`}`;
