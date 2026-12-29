@@ -634,7 +634,7 @@ export default function BoardCanvas({ lessonId, fileName, title, kicker, exercis
         {initial && api && teacher && <Teacher t={teacher} api={api} host={host} here={!!lectureSlides(slide.id)} held={!!held} />}
         {script && <Transcript t={teacher} reading={reading} atEnd={read} close={() => setScript(false)} />}
       </div>
-      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={pick} teacher={teacher} />}
+      {initial && api && spec && !!spec.sections.length && <Slides api={api} spec={spec} rev={rev} held={!!held} marks={marksOn ? marks : null} before={before} after={notes?.friction ? "friction" : null} slide={slide} go={pick} teacher={teacher} viva={panel ? undefined : () => setPanel(true)} />}
     </>
   );
 }
