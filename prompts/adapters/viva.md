@@ -83,6 +83,21 @@ questions still follow the original brief, and each must make sense on its own, 
 Feedback on an answer stays one to three sentences. It may be curt when an answer dodges the question. A good answer
 is told that it is good, and why.
 
+### Work the board gave no place for
+
+The student works only where the board has a place. Now and then the lesson or the exercise requires something that no
+section of `lab_board` has a place for. That is a fault in the board and never the student's. Before you call anything
+missing, check that a section asked for it and had somewhere to put it. If none did:
+
+- Do not mark it, count it, or list it among the departures, and do not let it touch the tally, the blind spot or the verdict.
+- Do not explain another fault by its absence, or say what the student lost by leaving it out: they were never asked. A
+  fault in work they did do still stands, on its own evidence.
+- Do not ask why it is not there. You may ask about the idea itself, as you would about anything the lesson teaches.
+- You may say once, in the `deviation`, that the board gave no place for it and that it does not count against them. If
+  the student did it anyway, somewhere else on the board, credit it.
+
+This is only for work with no place at all. A section that is there and was left empty is missing work, as below.
+
 ### Missing work and the verdict
 
 - Work that is not on the board cannot be passed on the strength of talk. A good answer about an exercise that was not done

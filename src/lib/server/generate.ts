@@ -11,7 +11,7 @@ import { allLessons, Course, fileExists, getCourse, getLesson, listCourses, list
 import { COURSES } from "./paths";
 import { allEvents, record } from "./events";
 import { examinerRecord, recordBlock, recordIsEmpty } from "./memory";
-import { normaliseSpec, SPEC_SCHEMA } from "../board/spec";
+import { addSections, type BoardSpec, normaliseSpec, SPEC_SCHEMA } from "../board/spec";
 import { writeSpec } from "./board";
 import { lectureSections, planLecture, speakerOf, writeLecture } from "./lecture";
 
@@ -197,14 +197,82 @@ export async function planBoard(body: string, exercise: string, kept: string[], 
         { type: "text", text: `Pass 3. Give the board plan for this lesson's ${exercise ? "exercise" : "Lab Protocol"} now.` },
       ],
     });
-    const spec = normaliseSpec(plan);
+    const laid = normaliseSpec(plan);
+    if (!laid.sections.length) return null;
+    const spec = await completeBoard(laid, body, exercise, onProgress, onModel);
     // only a plan laid out from the exercise carries it out, so only then is the exercise pinned beside it as notes
     if (!exercise) delete spec.notes;
     for (const s of spec.sections) if (s.keep && !kept.includes(s.keep)) kept.push(s.keep);
-    return spec.sections.length ? spec : null;
+    return spec;
   } catch {
     return null;
   }
+}
+
+const CHECK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["required", "add"],
+  properties: {
+    required: {
+      type: "array",
+      description: "Every piece of work the lesson and its exercise require of the student, one by one.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["work", "section"],
+        properties: { work: { type: "string" }, section: { type: "number", description: "The number of the section that has a place to do it, or 0 if none has." } },
+      },
+    },
+    add: {
+      type: "array",
+      description: "A new section for each piece of required work that has no place yet. Empty when nothing is missing.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["after", "section"],
+        properties: { after: { type: "number", description: "The number of the section it comes after, or 0 to come first." }, section: SPEC_SCHEMA.properties.sections.items },
+      },
+    },
+  },
+};
+
+/** Pass 4: hold the laid-out board against the lesson's notes and its exercise, and add a section for any required work
+ *  that has no place on it. It is shown the board as Bethel will lay it out, so it also catches what a pass before it, or
+ *  the tidying of the plan, let fall. A board that was added to is checked once more. A check that fails leaves the board as it is:
+ *  the Examiner is told not to hold a missing place against the student. */
+async function completeBoard(spec: BoardSpec, body: string, exercise: string, onProgress: () => void, onModel?: (name: string) => void): Promise<BoardSpec> {
+  for (let round = 0; round < 2; round++) {
+    try {
+      const board = spec.sections.map((s, i) => {
+        const { id: _id, given: _given, startPins: _pins, feed, ...rest } = s;
+        const used = Object.entries(rest).filter(([, v]) => (Array.isArray(v) ? v.length : v));
+        return JSON.stringify({ number: i + 1, ...Object.fromEntries(used), ...(feed ? { filledFromSection: Number(feed.slice(1)) } : {}) });
+      });
+      const found = await generateJSON<{ required?: { work: string; section: number }[]; add?: { after: number; section: unknown }[] }>({
+        step: "board",
+        system: SYSTEM("protocolus"),
+        effort: "medium",
+        maxTokens: 24000,
+        schema: CHECK_SCHEMA as unknown as Record<string, unknown>,
+        onProgress,
+        onModel,
+        content: [
+          { type: "text", text: `<lesson>\n${body}\n</lesson>` },
+          ...(exercise ? [{ type: "text" as const, text: `<exercise>\n${exercise}\n</exercise>` }] : []),
+          { type: "text", text: `<board note="the sections as the student will find them, one to a line; a field left out is empty">\n${board.join("\n")}\n</board>` },
+          { type: "text", text: "Pass 4. Check this board against everything the lesson and its exercise require, and give what is missing now." },
+        ],
+      });
+      const homeless = (found.required || []).filter((r) => !(r.section >= 1 && r.section <= spec.sections.length));
+      const more = addSections(spec, found.add || []);
+      if (more === spec && !homeless.length) return spec;
+      spec = more;
+    } catch (e) {
+      console.error("The board could not be checked against its lesson:", (e as Error).message);
+    }
+  }
+  return spec;
 }
 
 /** Reports a run of writing: its stages, the model at work on each, and the characters written so far. */

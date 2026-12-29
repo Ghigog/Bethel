@@ -16,7 +16,7 @@ lesson (with its Exercise I) and Viva Voce: the fixed house standard every new l
 | --- | --- |
 | 1. ARCHITECTUS | You draft a new course from New course on the shelf |
 | 2. PROTOCOLUS | You unlock a module: Lesson Map plan, then each lesson file in full |
-| 3. EXERCITIUM | Right after each lesson: its one exercise, written from the lesson's Lab Protocol and KPI, which are notes the student never sees. PROTOCOLUS then lays out the whiteboard from the exercise |
+| 3. EXERCITIUM | Right after each lesson: its one exercise, written from the lesson's Lab Protocol and KPI, which are notes the student never sees. PROTOCOLUS then lays out the whiteboard from the exercise, and checks it: any required work without a place on the board gets a section |
 | 4. VIVA VOCE | You sit a Viva Voce in the Examination Hall |
 
 HORARIUM is done by the app itself (plain date maths), and SIMULACRUM waits until after version 1.
