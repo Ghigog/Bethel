@@ -82,9 +82,10 @@ describe("unlocking a module", () => {
     const spec = readSpec(mod.lessons[0])!;
     expect(spec.sections.map((x) => [x.id, x.kind, x.items.length])).toEqual([["s1", "slots", 3]]);
     // what each step used is counted for the lesson; the module's outline is not one lesson's
+    // (the board takes two: laying it out, and checking it)
     const { lessonTokens } = await import("@/lib/server/usage");
     const each = { fresh: 103, again: 20, written: 1000 };
-    expect(lessonTokens("weaving/i/1")).toEqual({ total: 3369, steps: [{ step: "lesson", ...each }, { step: "exercise", ...each }, { step: "board", ...each }] });
+    expect(lessonTokens("weaving/i/1")).toEqual({ total: 4492, steps: [{ step: "lesson", ...each }, { step: "exercise", ...each }, { step: "board", fresh: 206, again: 40, written: 2000 }] });
     expect(lessonTokens("weaving/i")?.steps).toEqual([{ step: "lessonMap", ...each }]);
     expect(lessonTokens("weaving/i/2")).toBeNull();
   });
