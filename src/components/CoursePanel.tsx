@@ -17,6 +17,8 @@ import { mayReplace, professorOf } from "@/lib/server/professor";
 import { shortName } from "@/lib/professor";
 import { currentPlan } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
+import { hoursAt } from "@/lib/times";
+import { paces } from "@/lib/server/times";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { renderMarkdown, unboxCallouts } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
@@ -48,6 +50,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
   const events = allEvents();
   const p = courseProgress(course);
   const plan = currentPlan();
+  const pace = paces([course], events).get(course.name) ?? null;
   const hasKey = claudeReady();
   // a module with lessons still to be written counts as locked, so the next one doesn't offer to start alongside it
   const firstLocked = course.modules.find((m) => !m.lessons.length || m.planned.length > 0 || getJob(unlockKey(course.slug, m.number))?.status === "running");
@@ -119,7 +122,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
                 <b style={{ fontSize: 15 }}>{l.title}</b>
                 {m.challenge && isLastLesson(m, l) && <span className="lbl" style={{ display: "block", color: "var(--gold-ink)" }}>Grand Challenge</span>}
                 <span className="lbl" style={{ display: "block" }}>
-                  {l.hours} h{l.verdict ? ` · ${l.verdict}` : plan.finish[l.id] ? ` · by ${niceDate(plan.finish[l.id])}` : ""}
+                  {st === "done" ? l.hours : hoursAt(l.hours, pace)} h{l.verdict ? ` · ${l.verdict}` : plan.finish[l.id] ? ` · by ${niceDate(plan.finish[l.id])}` : ""}
                 </span>
               </span>
               <span className={`pill ${STAGE[st].cls}`}>{STAGE[st].label}</span>
@@ -127,7 +130,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
           );
         })}
         {m.planned.map((l, i) => {
-          const row = { number: l.number, title: l.title, hours: l.hours, challenge: !!m.challenge && i === m.planned.length - 1 };
+          const row = { number: l.number, title: l.title, hours: hoursAt(l.hours, pace), challenge: !!m.challenge && i === m.planned.length - 1 };
           const job = i === 0 ? getJob(aheadKey(slug, m.number)) : null;
           const due = i === 0 && (lessonsDue(m) > 0 || job?.status === "running");
           return <NextLesson key={l.number} slug={slug} module={m.number} {...row} due={due} job={due ? job : null} resume={hasKey && !laid} />;

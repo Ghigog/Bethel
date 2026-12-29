@@ -41,6 +41,10 @@ export default function SettingsPage() {
         <PlaceField value={s.place} />
         <Appearance />
       </Section>
+      <Section id="times" title="Times">
+        <p className="lbl" style={{ margin: 0 }}>How long each part of your lessons really takes, counted while you work.</p>
+        <Link className="btn alt" href="/times">See the times</Link>
+      </Section>
       <Section id="export" title="Export">
         <p className="lbl" style={{ margin: 0 }}>Download every course, lesson, Viva Voce and source as Markdown, ready for Obsidian.</p>
         <a className="btn alt" href="/api/export" download>Export vault (.zip)</a>

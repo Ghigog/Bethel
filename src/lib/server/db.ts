@@ -40,6 +40,19 @@ const MIGRATIONS = [
      output INTEGER NOT NULL
    );
    CREATE INDEX IF NOT EXISTS usage_place ON usage(place);`,
+  // active time on each part of a lesson (see times.ts); again = 1 once the lesson is passed. whole = measured from its beginning
+  `CREATE TABLE IF NOT EXISTS times (
+     lesson TEXT NOT NULL,
+     part TEXT NOT NULL,
+     again INTEGER NOT NULL,
+     kind TEXT NOT NULL,
+     title TEXT NOT NULL,
+     seconds REAL NOT NULL,
+     first TEXT NOT NULL,
+     last TEXT NOT NULL,
+     PRIMARY KEY (lesson, part, again)
+   );
+   CREATE TABLE IF NOT EXISTS timed_lessons (lesson TEXT PRIMARY KEY, whole INTEGER NOT NULL);`,
   // problems students report (see reports.ts); slips is the errors that came just before, as JSON
   `CREATE TABLE IF NOT EXISTS reports (
      id INTEGER PRIMARY KEY AUTOINCREMENT,

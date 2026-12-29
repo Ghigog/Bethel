@@ -16,6 +16,7 @@ import type { Marking } from "./board/MarkingPen";
 import { type Slide, Slides } from "./board/Slides";
 import { COLOURS, shortName } from "@/lib/professor";
 import type { Box } from "@/lib/board/slides";
+import type { At } from "@/lib/times";
 import { Teacher, Transcript } from "./board/Teacher";
 import { lectureId, lectureSlides, useLecture } from "./board/useLecture";
 import type { Lecture } from "@/lib/lecture/lecture";
@@ -549,8 +550,21 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
     ]);
   }, [api, save, print, spec, keepPicture, sendable, url]);
 
+  /** The part of the lesson the student is at: what the professor is saying, the text if that is what they last touched, the
+   *  section they have something picked in, or the slide they are looking at. */
+  const at = (touched: Element | null): At => {
+    if (teacher?.player.phase === "playing") return { id: `lecture:${teacher.player.slides[0]}`, live: true };
+    if (script && touched?.closest(".transcript")) return { id: "reading" };
+    const picked = api && Object.keys(api.getAppState().selectedElementIds).map((id) => byId(api, id)?.frameId).find((f) => spec?.sections.some((s) => s.id === f));
+    if (picked) return { id: picked };
+    const lecture = lectureSlides(slide.id);
+    return { id: lecture ? `lecture:${lecture[0]}` : slide.id || "board" };
+  };
+  const atRef = useRef(at);
+  atRef.current = at;
+
   useEffect(() => {
-    hand.current = { leave: () => void keepPicture(true), show: (id) => { byHand(id); if (id) setPointed(id); }, handIn };
+    hand.current = { at: (touched) => atRef.current(touched), leave: () => void keepPicture(true), show: (id) => { byHand(id); if (id) setPointed(id); }, handIn };
     return () => {
       hand.current = null;
     };
