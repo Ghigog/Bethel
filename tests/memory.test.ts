@@ -128,11 +128,18 @@ describe("the Examiner's memory", () => {
     expect(opened).toContain("still open");
     expect(row.state.carried).toEqual([{ lesson: "pottery/i/1", from: "Module I, Lesson 1: Clay", title: "Curing" }]);
 
-    for (let i = 0; i < 5; i++) row = await viva.answerViva(row.id, "My answer.");
+    for (let i = 0; i < 4; i++) row = await viva.answerViva(row.id, "My answer.");
+    // the last question asks for the time and for anything else about the course, and the verdict waits for it
+    expect(row.status).toBe("open");
+    expect(row.state.timing.ask).toContain("any other feedback you have about this course");
+    const said = "Three hours; the kiln held me up.\n\n# Also\nMore drawings, please.";
+    row = await viva.answerViva(row.id, said);
     expect(row.status).toBe("done");
     // only a blind spot the Examiner was shown can be resolved
     expect(row.state.resolved!.map((b) => b.lesson)).toEqual(["pottery/i/1"]);
     const e = allEvents().filter((x) => x.type === "viva").pop()!;
+    expect(e).toMatchObject({ course: "Pottery", lesson: "pottery/i/2", meta: { feedback: said } }); // word for word, with its date in e.ts
+    expect(e.ts).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(e.meta).toMatchObject({ verdict: "Pass", timeRatio: 1.5, resolved: ["pottery/i/1"] });
     expect(profile([1, 3, 6]).seals.has("conversion")).toBe(true);
     expect(readFile("03_Courses/Pottery/Module I/Lesson 2 - Viva Voce.md")).toContain("> - **Curing** (Module I, Lesson 1: Clay)");

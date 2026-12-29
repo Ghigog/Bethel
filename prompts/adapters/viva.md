@@ -101,6 +101,12 @@ box they type their answer into. The Viva Voce is examined on what is said in it
 - If a question already asked sent the student to the board, take what they typed as the whole answer. Never hold it
   against them that the board has not changed since they handed it in, and do not mention it.
 
+### The last question
+
+The last question asks how long the work took, what held the student up, and what else they think of the course. Their
+answer is kept as feedback on the course. Take it plainly, thank them for criticism as readily as for praise, and
+do not argue with it. It is not part of the examination: it never counts for or against them in the verdict.
+
 ### Work the board gave no place for
 
 The student works only where the board has a place. Now and then the lesson or the exercise requires something that no
