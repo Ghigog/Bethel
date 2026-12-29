@@ -21,6 +21,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
   if (process.env.FAKE_FAIL && input.includes(process.env.FAKE_FAIL)) { out({ type: "result", subtype: "error", is_error: true, result: "Overloaded" }); return; }
   let text, structured;
   if (a.includes("--json-schema") && /Pass 3/.test(input)) { structured = { sections: [ { kind: "slots", title: "Three facts", instructions: "Record three facts.", items: ["Fact 1", "Fact 2", "Fact 3"], columns: [], rows: [], photos: [], words: 0, timer: false, waitMinutes: 0, blank: 0, feed: "", figure: "", lat: 0, lon: 0, widthKm: 0, layers: [], circlesKm: [], pins: 0 }, { kind: "nonsense", title: "x" } ] }; text = JSON.stringify(structured); }
+  else if (/Pass 4/.test(input)) { if (process.env.FAKE_CHECK_FAIL) { out({ type: "result", subtype: "error", is_error: true, result: "Overloaded" }); return; } structured = /Genre Sort/.test(input.slice(input.indexOf("<board"))) || !process.env.FAKE_CHECK ? { required: [{ work: "Three facts", section: 1 }], add: [] } : JSON.parse(process.env.FAKE_CHECK); text = JSON.stringify(structured); }
   else if (/Plan the lecture|plan for this lesson's lecture/.test(input)) structured = JSON.parse(process.env.FAKE_LECTURE);
   else if (a.includes("--json-schema")) { structured = { lessons: [ { title: "Hear the Fifth", hours: 2, tags: ["ear"], focus: "f", brief: "Two strings, one fifth." }, { title: "Map the Circle", hours: 3, tags: ["keys"], focus: "g", brief: "Twelve fifths, one circle." }, { title: "Tune by Ear", hours: 2, tags: ["ear"], focus: "h", brief: "Beats slow to nothing." }, { title: "Tune a Lyre (Grand Challenge)", hours: 4, tags: ["lyre"], focus: "i", brief: "All of it at once." } ] }; text = JSON.stringify(structured); }
   else if (/Exercise I for this lesson/.test(input)) text = "# Exercise I - Drill\\n\\n## Briefing\\n\\n> [!question] Why?\\n> Think.";
@@ -66,11 +67,13 @@ describe("unlocking a module", () => {
     expect(mod.planned.map((l) => [l.number, l.title, l.hours])).toEqual([[2, "Map the Circle", 3], [3, "Tune by Ear", 2], [4, "Tune a Lyre (Grand Challenge)", 4]]);
     expect(lessonsDue(mod)).toBe(1);
     const c = calls();
-    expect(c.map((x) => x.model)).toEqual(["opus", "sonnet", "sonnet", "sonnet"]);
+    expect(c.map((x) => x.model)).toEqual(["opus", "sonnet", "sonnet", "sonnet", "sonnet"]);
     expect(c[0].sys).toContain("Lead Laboratory Instructor");
     expect(c.some((x) => x.sys.includes("Senior Research Fellow"))).toBe(true);
     // the exercise is written from the lesson, and only then the board from the exercise
-    expect(c.map((x) => x.exercise)).toEqual([false, false, false, true]);
+    expect(c.map((x) => x.exercise)).toEqual([false, false, false, true, true]);
+    // and the board is then checked against both, once when nothing is missing
+    expect(c[4].input).toContain("Pass 4.");
     expect(c[2].input).toContain("Write Exercise I");
     expect(fs.readdirSync(path.join(tmp, "vault/03_Courses/Weaving/Module I")).filter((f) => f.includes("draft"))).toEqual([]);
     expect(c[1].brief).toBe("Two strings, one fifth.");
@@ -108,7 +111,7 @@ describe("unlocking a module", () => {
     const last = calls().filter((c) => c.brief).pop()!;
     expect([last.brief, last.model]).toEqual(["All of it at once.", "opus"]);
     // the Grand Challenge is worked out in its exercise, so Opus writes that too
-    expect(calls().slice(-3).map((c) => c.model)).toEqual(["opus", "opus", "sonnet"]);
+    expect(calls().slice(-4).map((c) => c.model)).toEqual(["opus", "opus", "sonnet", "sonnet"]);
     pass(4);
     expect(moduleFinished(mod())).toBe(true);
   });
@@ -154,6 +157,25 @@ describe("unlocking a module", () => {
     expect(stages).toEqual(rest);
     expect(getCourse("weaving")!.modules[0].lessons).toHaveLength(2);
     for (const f of fs.readdirSync(dir)) if (f.startsWith("Lesson 2")) fs.rmSync(path.join(dir, f));
+  });
+
+  it("gives work the board has no place for a section of its own, and opens the lesson even if the check fails", async () => {
+    const { writeNextLesson } = await import("@/lib/server/generate");
+    const { getCourse } = await import("@/lib/server/vault");
+    const { readSpec } = await import("@/lib/server/board");
+    const dir = path.join(tmp, "vault/03_Courses/Weaving/Module I");
+    const made = async (env: Record<string, string>) => {
+      const before = calls().length;
+      Object.assign(process.env, env);
+      await writeNextLesson("weaving", 1);
+      for (const k of Object.keys(env)) delete process.env[k];
+      const spec = readSpec(getCourse("weaving")!.modules[0].lessons[1])!;
+      for (const f of fs.readdirSync(dir)) if (f.startsWith("Lesson 2")) fs.rmSync(path.join(dir, f));
+      return { titles: spec.sections.map((s) => `${s.id} ${s.title}`), checks: calls().slice(before).filter((c) => c.input.includes("Pass 4.")).length };
+    };
+    const sort = { kind: "table", title: "Genre Sort", instructions: "One trait each.", columns: ["Defining trait"], rows: ["History", "Panegyric", "Invective", "Hagiography"], success: ["Four genres, one trait each"] };
+    expect(await made({ FAKE_CHECK: JSON.stringify({ required: [{ work: "Genre Sort", section: 0 }], add: [{ after: 0, section: sort }] }) })).toEqual({ titles: ["s1 Genre Sort", "s2 Three facts"], checks: 2 });
+    expect(await made({ FAKE_CHECK_FAIL: "1" })).toEqual({ titles: ["s1 Three facts"], checks: 2 });
   });
 
   it.each([["there when Claude plans it", ""], ["missing when Claude fails, and the lesson opens all the same", "Plan the lecture"]])("a new lesson's lecture is %s", async (_what, fail) => {

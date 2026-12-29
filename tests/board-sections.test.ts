@@ -2,7 +2,7 @@ import { arrange } from "@/lib/board/photos";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { type BoardSpec, checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
+import { addSections, type BoardSpec, checkAnswer, clock, durationColumn, isCheck, KINDS, normaliseSpec, SPEC_SCHEMA } from "@/lib/board/spec";
 import { layout, openingView, WIDE } from "@/lib/board/layout";
 import { boardText, gapNames, readBoard, toDo } from "@/lib/board/extract";
 import { fitBoxes, fitNotes, makeRoom } from "@/lib/board/room";
@@ -35,6 +35,20 @@ describe("a board plan", () => {
     expect(spec.sections[1].title).toBe("Statement");
     expect(spec.sections[1].words).toBe(5000);
     expect(normaliseSpec("nonsense").sections).toEqual([]);
+  });
+
+  it("keeps a table of named rows with one column, and gives every row a cell", () => {
+    const spec = normaliseSpec({ sections: [{ kind: "table", title: "Genre Sort", columns: ["Defining trait"], rows: ["History", "Panegyric", "Invective", "Hagiography"] }] });
+    expect(layout(spec).filter((e) => /^s1:cell:\d:0$/.test(String(e.id)))).toHaveLength(4);
+    expect(readBoard(spec, { elements: [] })[0].missing).toEqual(["4 cells to fill"]);
+  });
+
+  it("takes in a section added later, keeping the order, the feeds and one home for each success item", () => {
+    const spec = normaliseSpec({ sections: [{ kind: "map", title: "Map" }, { kind: "table", title: "Record", columns: ["Place", "Coordinates"], feed: "Map", success: ["Sorted", "Pinned"] }] });
+    const more = addSections(spec, [{ after: 0, section: { kind: "slots", title: "Sort", items: ["A"], success: ["Sorted"] } }, { after: 99, section: { kind: "statement", title: "Last" } }, { after: 1, section: { kind: "hologram" } }]);
+    expect(more.sections.map((s) => [s.id, s.title, s.feed, s.success])).toEqual([["s1", "Sort", "", ["Sorted"]], ["s2", "Map", "", []], ["s3", "Record", "s2", ["Pinned"]], ["s4", "Last", "", []]]);
+    expect(normaliseSpec(JSON.parse(JSON.stringify(more))).sections).toEqual(more.sections); // as it is read back from disk
+    expect(addSections(spec, [])).toBe(spec);
   });
 
   it("points a fed table at its source by id", () => {

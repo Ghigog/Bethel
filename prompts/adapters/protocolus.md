@@ -110,7 +110,8 @@ app keeps those as they are). Return the complete lesson as in Pass 2.
 board, in the order the work is done, usually 3 to 10. Build it from the exercise you are given in `<exercise>`: the
 board is where the student does that exercise, so every step of its Praxis (setup, iteration and verification) lands in
 a section, and nothing is added that the exercise does not ask for. The `<lesson>` is there for its KPI and as
-background. (When you are given no `<exercise>`, build the board from the lesson's Lab Protocol in the same way.)
+background: each KPI item is measured on something the student makes, so make sure a section has the place to make it,
+even where the exercise mentions it only in passing. (When you are given no `<exercise>`, build the board from the lesson's Lab Protocol in the same way.)
 
 Name each section by what the student does or makes there, as the exercise names it. Put in `instructions` everything
 the student needs to do that part without looking elsewhere: the exercise's own steps for it, in its words where you
@@ -134,7 +135,8 @@ Every field must be present; leave the ones a kind does not use empty (`""`, `[]
 - `statement`: a short piece written on the board. `words` is the limit.
 - `writing`: a longer piece (about 150 words or more), typed on a page. `words` is the limit.
 - `table`: `columns` are the headers and `rows` the row names; the cells start empty. A table the exercise shows filled
-  in, which the student must rebuild from memory, is this kind. To have cells filled automatically, set `feed` to the
+  in, which the student must rebuild from memory, is this kind. One column is enough when the rows are named (four
+  genres down the side, "Defining trait" across the top). To have cells filled automatically, set `feed` to the
   title of a `trials` section with `timer` true (each stopwatch's reading arrives in the column that holds how long
   something took, so head it plainly, such as "Time taken" or "Time to separation") or of a `map` section
   (pin coordinates arrive in the column whose header mentions coordinates); rows then follow the trials or pins in order.
@@ -188,3 +190,23 @@ Five fields work on any kind of section:
 
 Choose only what the Lab uses. A Lab with nothing to record on the board still gets a `photos` or `statement` section
 for its evidence, so the Examiner has something to read.
+
+**Pass 4, checking the board.** Return JSON only, matching the schema. You are given the lesson, its exercise and the
+`<board>` laid out from them. The student can only do what the board has a place for, and is examined on everything the
+lesson requires, so nothing required may be without a place.
+
+First list in `required` every piece of work the student must produce: each thing the KPI measures, each thing the Lab
+Protocol notes say is made or must be included, and each result a step of the exercise's Praxis asks for. Take them one by one from the
+texts, not from the board. For each, give the number of the section that has a place to do it. A place is somewhere the
+work itself can be put: a cell, a slot, a page, a photograph, a drawing area, cards, a map. Naming the work in a
+section's title, `instructions` or `success` is not a place, and neither is a place meant for something else. Give 0 when there is none.
+
+Then, for each piece with 0, write one new section in `add`, as in Pass 3, and say which section it comes after: where
+the work falls in the order of the exercise, and before any work that relies on it. Its `instructions` must be enough to
+do it without looking elsewhere; if the exercise passed over it, write them from the lesson. Put the KPI item it
+meets in its `success`, word for word as another section has it if one does. Where a section has places for only part of the work, add one for the rest. Leave
+`troubleshooting` empty.
+
+Add only what the lesson or the exercise requires. Reading, thinking, checking one's own work, and things done away from
+the screen with no result to show need no place, and a question the Briefing or the Socratic Friction leaves open is
+not work to hand in. Most boards lack nothing: then `add` is `[]`. Never repeat, change or remove a section that is there.

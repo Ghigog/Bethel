@@ -141,12 +141,15 @@ export function durationColumn(columns: string[]): number {
   return sure >= 0 ? sure : columns.findIndex((c) => timed.test(c) && !guessed.test(c) && !ofDay.test(c));
 }
 
+/** More than any Lab needs. What is over the limit is lost, so it leaves room for sections added after the first plan. */
+const MAX_SECTIONS = 24;
+
 /** Make whatever came back from the generator (or from disk) safe to lay out: known kinds only, sane sizes,
  *  nothing a kind cannot use. Sections that would be empty are dropped. Never throws. */
 export function normaliseSpec(raw: unknown): BoardSpec {
   const src = raw && typeof raw === "object" && Array.isArray((raw as { sections?: unknown }).sections) ? (raw as { sections: unknown[] }).sections : [];
   const sections: Section[] = [];
-  for (const r of src.slice(0, 16)) {
+  for (const r of src.slice(0, MAX_SECTIONS)) {
     if (!r || typeof r !== "object") continue;
     const o = r as Record<string, unknown>;
     const kind = KINDS.includes(o.kind as Kind) ? (o.kind as Kind) : null;
@@ -184,7 +187,8 @@ export function normaliseSpec(raw: unknown): BoardSpec {
     };
     // each kind needs something to stand on
     if (kind === "instruction" && !s.instructions) continue;
-    if (kind === "table" && s.columns.length < 2) continue;
+    // one column is a table when its rows are named: "four genres, one trait each"
+    if (kind === "table" && s.columns.length < (s.rows.some(Boolean) ? 1 : 2)) continue;
     if (kind === "table" && !s.rows.length) s.rows = ["", "", ""];
     if ((kind === "checklist" || kind === "trials") && !s.items.length) continue;
     if (kind === "slots" && !s.items.length) s.items = ["1", "2", "3"];
@@ -205,6 +209,19 @@ export function normaliseSpec(raw: unknown): BoardSpec {
   // a plan that knows the field at all was written to have the exercise pinned beside it, even if no section uses it
   const notes = src.some((r) => !!r && typeof r === "object" && Array.isArray((r as { troubleshooting?: unknown }).troubleshooting));
   return { version: 1, sections, ...(notes ? { notes: true } : {}) };
+}
+
+/** Put more sections into a plan nobody has worked on yet: `after` is the number of the section each one follows (0 for the
+ *  start). The sections are numbered again. One that cannot be laid out, or that finds the board full, is left out. */
+export function addSections(spec: BoardSpec, more: { after: number; section: unknown }[]): BoardSpec {
+  const fresh = more.flatMap((m) => normaliseSpec({ sections: [m.section] }).sections.map((s) => ({ after: num(m.after, 0, spec.sections.length, spec.sections.length), s }))).slice(0, Math.max(0, MAX_SECTIONS - spec.sections.length));
+  if (!fresh.length) return spec;
+  // a success item belongs to the section where its work is done: the new one, if that is what it was added for
+  const moved = new Set(fresh.flatMap((f) => f.s.success));
+  const from = (n: number) => fresh.filter((f) => Math.trunc(f.after) === n).map((f) => ({ was: "", s: f.s }));
+  const order = [...from(0), ...spec.sections.flatMap((s, i) => [{ was: s.id, s: { ...s, success: s.success.filter((x) => !moved.has(x)) } }, ...from(i + 1)])];
+  const now = new Map(order.map((o, i) => [o.was, `s${i + 1}`]));
+  return { ...spec, sections: order.map((o, i) => ({ ...o.s, id: `s${i + 1}`, feed: (o.s.feed && now.get(o.s.feed)) || "" })) };
 }
 
 export function words(text: string): number {
