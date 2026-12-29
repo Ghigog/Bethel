@@ -29,6 +29,14 @@ export type Mark = {
   loud: boolean;
 };
 
+/** What in its section a mark points at, for a reader without the board: " (done when)", " (First, Heat)", or nothing for the whole section. */
+export function markPlace(m: Mark, sec: Section | undefined): string {
+  if (m.where === "done") return " (done when)";
+  if (m.where !== "item") return "";
+  if (sec?.kind !== "table") return ` (${sec?.items[m.item] || `item ${m.item + 1}`})`;
+  return ` (${[sec.rows[m.item] || `row ${m.item + 1}`, m.column >= 0 ? sec.columns[m.column] : ""].filter(Boolean).join(", ")})`;
+}
+
 /** One line of "What the board shows": a section and what the Examiner found there, in a few words. */
 export type TallyRow = { title: string; finding: string; pen: Pen };
 

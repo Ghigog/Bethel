@@ -5,7 +5,7 @@ import path from "node:path";
 import { generateJSON, prompt } from "./claude";
 import { getDb } from "./db";
 import { allEvents, nowTs, record } from "./events";
-import { examinerRecord, recordBlock } from "./memory";
+import { examinerRecord, type Fault, faultsBlock, openFaults, recordBlock } from "./memory";
 import { parseDoc } from "./frontmatter";
 import { safeName, safeVaultPath } from "./paths";
 import { CAPSTONE_NOTE, Course, getCourse, getLesson, isLastLesson, Lesson, Module, moduleFinished, readFile, updateLessonField, Verdict, writeFile } from "./vault";
@@ -20,7 +20,7 @@ import { professorBlock, professorOf } from "./professor";
 import { shortName } from "../professor";
 import { nestHeadings } from "../compose";
 import { boardText } from "../board/extract";
-import { cleanMarks, cleanTally, type Mark, MARKS_SCHEMA, type Pen, TALLY_SCHEMA, type TallyRow } from "../board/marks";
+import { cleanMarks, cleanTally, type Mark, markPlace, MARKS_SCHEMA, type Pen, TALLY_SCHEMA, type TallyRow } from "../board/marks";
 import type { BoardSpec } from "../board/spec";
 import { itemsSoFar } from "../viva/partial";
 
@@ -66,6 +66,9 @@ export type VivaState = {
   carried?: { lesson: string; from: string; title: string }[];
   /** Those of them this examination showed to be resolved. */
   resolved?: { lesson: string; from: string; title: string }[];
+  /** Open faults from earlier Vivas that the Examiner was shown at the start, and those this examination showed to be put right. */
+  faults?: Fault[];
+  putRight?: Fault[];
   history: Anthropic.Beta.Messages.BetaMessageParam[];
 };
 
@@ -121,11 +124,16 @@ const GRADE_SCHEMA = {
 const CLOSE_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["verdict", "summary", "closing", "resolved"],
+  required: ["verdict", "summary", "closing", "resolved", "putRight"],
   properties: {
     resolved: {
       type: "array",
       description: "The lesson attribute of each open blind spot in your examiner_record that this examination showed the student has now resolved. Empty if none, or if there was no record.",
+      items: { type: "string" },
+    },
+    putRight: {
+      type: "array",
+      description: "The id of each fault in your open_faults that the student's work or answers in this examination showed to be put right. A fault that was not tested stays open. Empty if none.",
       items: { type: "string" },
     },
     verdict: { type: "string", enum: ["Pass with Distinction", "Pass", "Re-examine"] },
@@ -185,7 +193,7 @@ export function abandonViva(id: string) {
 
 /** What the student sees: never the hidden conversation history. */
 export function publicState(row: VivaRow) {
-  const { history: _h, ...rest } = row.state;
+  const { history: _h, faults: _f, ...rest } = row.state;
   return { id: row.id, status: row.status, ...rest };
 }
 
@@ -259,6 +267,7 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
   const ex = exampleLesson();
   // a Capstone Defence looks back over the whole course, so it is shown every open blind spot
   const memory = examinerRecord(course, allEvents(), cap ? 12 : undefined);
+  const faults = openFaults(course, allEvents(), cap ? 16 : undefined);
   let subject: string;
   let begin: string;
   let lab: LabEvidence | null = null;
@@ -310,10 +319,15 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     begin += cap
       ? " Your examiner_record lists the blind spots you named during the course that are still open. Use your questions to find out which of them the Capstone work has put right."
       : " Your examiner_record lists blind spots you named earlier that are still open. Where this lesson's work touches one, use one of your questions to test whether the student has dealt with it. Do not re-examine earlier lessons otherwise.";
+  if (faults.length)
+    begin += cap
+      ? " Your open_faults are what earlier Vivas found wrong and nothing has put right since. Where the Capstone rests on one of them, test it."
+      : " Your open_faults are what earlier Vivas found wrong and nothing has put right since. Look for them in this work. Where this lesson leans on the same idea or skill, test the most serious one inside one of your questions, in this lesson's own terms and without repeating the old question; if you are already testing a blind spot, one question may do for both. If this work shows the same fault again, say so, make it the blindSpot, and set a review that deals with it for good.";
   const first: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
     ...(ex?.viva ? [{ type: "text" as const, text: `<example_viva note="a finished Viva Voce from another lesson; match its rigour, not its content">\n${ex.viva}\n</example_viva>` }] : []),
     { type: "text", text: subject },
     ...(memory.open.length ? [{ type: "text" as const, text: recordBlock(memory) }] : []),
+    ...(faults.length ? [{ type: "text" as const, text: faultsBlock(faults) }] : []),
     ...(lab?.images || []).flatMap((im) => [{ type: "text" as const, text: `${im.name}:` }, { type: "image" as const, source: { type: "base64" as const, media_type: im.type, data: im.data } }]),
     ...attachmentBlocks(attachments),
     { type: "text", text: `<evidence_of_work>\n${evidence || (lab ? "(The student wrote no summary; their work is on the Lab board above.)" : "(The student attached files instead of writing a summary.)")}\n</evidence_of_work>\n\n${begin}` },
@@ -351,6 +365,8 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
     closing: null,
     carried: memory.open.map((b) => ({ lesson: b.lesson, from: b.from, title: b.title })),
     resolved: [],
+    faults,
+    putRight: [],
     history: [
       { role: "user", content: first },
       { role: "assistant", content: [{ type: "text", text: JSON.stringify(r) }] },
@@ -416,8 +432,8 @@ async function giveVerdict(id: string): Promise<VivaRow> {
   const s = row.state;
   const course = vivaSubject(s.lessonId)?.course;
   if (!course) throw new Error("Lesson not found.");
-  const user = `That was the last answer. Now give the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}`;
-  const c = await countFor(s.lessonId, () => generateJSON<{ verdict: Verdict; summary: string; closing: string; resolved?: string[] }>({
+  const user = `That was the last answer. Now give the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}${(s.faults || []).length ? " Say too which of your open_faults, if any, this examination showed to be put right." : ""}`;
+  const c = await countFor(s.lessonId, () => generateJSON<{ verdict: Verdict; summary: string; closing: string; resolved?: string[]; putRight?: string[] }>({
     step: "viva",
     system: system(course),
     history: s.history,
@@ -434,6 +450,8 @@ async function giveVerdict(id: string): Promise<VivaRow> {
   // only blind spots the Examiner was actually shown can be resolved
   const named = new Set((c.resolved || []).map(String));
   s.resolved = (s.carried || []).filter((b) => named.has(b.lesson));
+  const fixed = new Set((c.putRight || []).map(String));
+  s.putRight = (s.faults || []).filter((f) => fixed.has(f.id));
   finishViva(id, s);
   save(id, s, "done");
   return { id, status: "done", state: s };
@@ -450,13 +468,7 @@ const PEN_SIGN: Record<Pen, string> = { green: "✓", red: "✗", blue: "·" };
 function marksMarkdown(s: VivaState, spec: BoardSpec | null): string {
   if (!s.marks?.length) return "";
   const at = (m: Mark) => (m.section ? parseInt(m.section.slice(1), 10) : Infinity); // remarks on the whole board come last
-  const where = (m: Mark): string => {
-    const sec = spec?.sections.find((x) => x.id === m.section);
-    if (m.where === "done") return " (done when)";
-    if (m.where !== "item") return "";
-    if (sec?.kind !== "table") return ` (${sec?.items[m.item] || `item ${m.item + 1}`})`;
-    return ` (${[sec.rows[m.item] || `row ${m.item + 1}`, m.column >= 0 ? sec.columns[m.column] : ""].filter(Boolean).join(", ")})`;
-  };
+  const where = (m: Mark) => markPlace(m, spec?.sections.find((x) => x.id === m.section));
   const title = (m: Mark) => (m.section ? spec?.sections.find((x) => x.id === m.section)?.title || `Section ${at(m)}` : "The board");
   const lines = [...s.marks]
     .sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)))
@@ -520,7 +532,7 @@ ${qs}
 > **${s.blindSpot.title}**
 
 ${s.blindSpot.body.trim()}
-${(s.resolved || []).length ? `\n---\n\n# Earlier Blind Spots\n\n> [!success] Resolved in this examination\n${s.resolved!.map((b) => `> - **${b.title}** (${b.from})`).join("\n")}\n` : ""}
+${(s.resolved || []).length ? `\n---\n\n# Earlier Blind Spots\n\n> [!success] Resolved in this examination\n${s.resolved!.map((b) => `> - **${b.title}** (${b.from})`).join("\n")}\n` : ""}${(s.putRight || []).length ? `\n---\n\n# Earlier Faults\n\n> [!success] Put right in this examination\n${s.putRight!.map((f) => `> - **${f.title}** (${f.from})`).join("\n")}\n` : ""}
 ---
 
 > [!abstract]- Evidence of Work
@@ -546,7 +558,7 @@ function writeNote(dir: string, base: string, md: string) {
 function finishViva(id: string, s: VivaState) {
   const sub = vivaSubject(s.lessonId);
   if (!sub) return;
-  const meta = { verdict: s.verdict, ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}) };
+  const meta = { verdict: s.verdict, ...((s.resolved || []).length ? { resolved: s.resolved!.map((b) => b.lesson) } : {}), ...((s.putRight || []).length ? { putRight: s.putRight!.map((f) => f.id) } : {}) };
   if (sub.kind === "capstone") {
     // the Capstone Defence: the course is complete only when this is passed
     writeNote(sub.course.dir, CAPSTONE_NOTE.replace(/\.md$/, ""), vivaMarkdown(s));
