@@ -51,7 +51,7 @@ function boxOf(api: Api, id: string, first: boolean, teacher: Teacher | null): B
 }
 
 /** The bar under the board that goes from one section to the next, and the paling of everything round the one shown. */
-export function Slides({ api, spec, rev, held, marks, before, after, slide, go, teacher, viva }: { api: Api; spec: BoardSpec; rev: number; held: boolean; /** the Examiner's marks, when they are shown: the dots then say what he found */ marks: Mark[] | null; before: NoteSlide | null; after: NoteSlide | null; slide: Slide; go: (id: string | null) => void; /** the lecture, whose slides come first */ teacher: Teacher | null; /** on the last slide, Next becomes the Viva Voce: pressing it does what the button at the top does */ viva?: () => void }) {
+export function Slides({ api, spec, rev, held, marks, before, after, slide, go, teacher, viva }: { api: Api; spec: BoardSpec; rev: number; held: boolean; /** the Examiner's marks, when they are shown: the dots then say what he found */ marks: Mark[] | null; before: NoteSlide | null; after: NoteSlide | null; slide: Slide; go: (id: string | null) => void; /** the lecture, whose slides come first */ teacher: Teacher | null; /** on the last slide, Next becomes the Viva Voce: pressing it does what the button at the top does */ viva?: { open: boolean; toggle: () => void } }) {
   const dots: Dot[] = useMemo(() => {
     const work = readBoard(spec, { elements: live(api) });
     const found = (id: string) => {
@@ -236,7 +236,7 @@ export function Slides({ api, spec, rev, held, marks, before, after, slide, go, 
         </div>
         <button className="btn small alt" disabled={!at || prev < 0} onClick={() => go(dots[prev].id)}>‹ Back</button>
         {viva && at && next >= dots.length ? (
-          <button className="btn small" onClick={viva}>Viva Voce ›</button>
+          <button className="btn small" onClick={viva.toggle} aria-expanded={viva.open}>Viva Voce ›</button>
         ) : (
           <button className="btn small" disabled={!at || next >= dots.length} onClick={() => go(dots[next].id)}>Next ›</button>
         )}
