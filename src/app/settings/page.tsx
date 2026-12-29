@@ -4,6 +4,7 @@ import { Crest } from "@/components/Shell";
 import { Appearance, ClaudeConnect, NameField, PlaceField, SignOut } from "@/components/SettingsPanels";
 import { getSettings } from "@/lib/server/settings";
 import { connectProps } from "@/lib/server/connect";
+import { openReports } from "@/lib/server/reports";
 import { authEnabled } from "@/lib/auth";
 import { claudeReady } from "@/lib/server/claude";
 
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default function SettingsPage() {
   const s = getSettings();
+  const waiting = openReports();
   return (
     <Room
       name="Settings"
@@ -46,6 +48,10 @@ export default function SettingsPage() {
       <Section id="export" title="Export">
         <p className="lbl" style={{ margin: 0 }}>Download every course, lesson, Viva Voce and source as Markdown, ready for Obsidian.</p>
         <a className="btn alt" href="/api/export" download>Export vault (.zip)</a>
+      </Section>
+      <Section id="reports" title="Reported problems">
+        <p className="lbl" style={{ margin: 0 }}>What people send with the flag, Report a problem. Kept on this server, and never shown to Claude.</p>
+        <Link className="btn alt" href="/reports">{waiting ? `Read reports (${waiting} to look at)` : "Read reports"}</Link>
       </Section>
       {authEnabled() && <SignOut />}
     </Room>

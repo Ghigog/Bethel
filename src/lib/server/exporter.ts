@@ -25,7 +25,7 @@ export async function exportZip(): Promise<Buffer> {
   zip.file(
     "Bethel data/README.txt",
     "app.db is Bethel's record of your progress: what you read and practised, Viva results, open Vivas,\n" +
-      "where you were in each lesson, paused courses and settings. Your API key is not in it.\n" +
+      "where you were in each lesson, paused courses, settings and any problems reported. Your API key is not in it.\n" +
       "To restore, put it back as DATA_DIR/app.db beside DATA_DIR/vault (the University folder).\n",
   );
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });

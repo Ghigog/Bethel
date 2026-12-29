@@ -53,6 +53,19 @@ const MIGRATIONS = [
      PRIMARY KEY (lesson, part, again)
    );
    CREATE TABLE IF NOT EXISTS timed_lessons (lesson TEXT PRIMARY KEY, whole INTEGER NOT NULL);`,
+  // problems students report (see reports.ts); slips is the errors that came just before, as JSON
+  `CREATE TABLE IF NOT EXISTS reports (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     at TEXT NOT NULL,
+     text TEXT NOT NULL,
+     page TEXT NOT NULL,
+     view TEXT NOT NULL,
+     lesson TEXT,
+     place TEXT NOT NULL,
+     slips TEXT NOT NULL,
+     browser TEXT NOT NULL,
+     done INTEGER NOT NULL DEFAULT 0
+   );`,
 ];
 
 export function getDb(): Database.Database {
