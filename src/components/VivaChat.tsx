@@ -220,7 +220,7 @@ function StartOver({ onAbandon, disabled }: { onAbandon: () => void; disabled: b
 }
 
 /** The Examiner at work on something: three dots. */
-export function Typing({ who = "The Examiner" }: { who?: string }) {
+function Typing({ who = "The Examiner" }: { who?: string }) {
   return (
     <div className="msg ex" role="status" aria-label={`${who} is reading`}>
       <span className="typing"><i /><i /><i /></span>

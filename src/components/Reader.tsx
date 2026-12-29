@@ -10,7 +10,7 @@ import { NeedsAgent } from "./Agent";
 import { ProfessorFace } from "./Professor";
 import { useBoard } from "./Board";
 import type { Mark } from "@/lib/board/marks";
-import { Typing, useViva, VivaChat } from "./VivaChat";
+import { useViva, VivaChat } from "./VivaChat";
 
 /** May a board be handed in with work still to do on it? The Examiner marks what is missing. */
 const ALLOW_UNFINISHED = true;
@@ -211,9 +211,17 @@ export function Reader(props: {
     <div className="stack" ref={top}>
       {props.onBoard && props.heading && (
         <div className="lesson-head">
-          {props.by && <div className="panel-professor"><ProfessorFace face={props.by.face} size={72} alive name={props.by.name} /><span className="lbl">{props.by.name}</span></div>}
-          <div className="kicker">{props.heading.kicker}</div>
-          <b>Viva Voce</b>
+          {props.by ? (
+            <div className="panel-professor">
+              <ProfessorFace face={props.by.face} size={72} alive />
+              <div><b>{props.by.name.replace(/^Professor\s+/i, "")}</b><div className="lbl">Professor</div></div>
+            </div>
+          ) : (
+            <>
+              <div className="kicker">{props.heading.kicker}</div>
+              <b>Viva Voce</b>
+            </>
+          )}
         </div>
       )}
       {!props.onBoard && <div className="lesson-bar">
@@ -311,10 +319,7 @@ export function Reader(props: {
           )}
           {props.onBoard ? (
             chat.busy ? (
-              <div className="chat">
-                <div className="lbl">{who} is reading your board…</div>
-                <Typing who={who} />
-              </div>
+              <div className="lbl" role="status">Reading your board…</div>
             ) : chat.error ? (
               <>
                 <div className="note err" role="alert">{chat.error}</div>
