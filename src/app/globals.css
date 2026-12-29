@@ -1212,3 +1212,4 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .transcript li summary { cursor: pointer; }
 .transcript li details p { margin: 4px 0 0; }
 .panel-professor { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.lesson-head .panel-professor b { font-size: 22px; line-height: 1.2; }
