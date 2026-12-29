@@ -53,7 +53,7 @@ Any number of courses can be open, and the plan shares your hours between them. 
 
 ## Professors
 
-Every course has a professor of its own: a name, a manner of speaking, a face (eyes, a nose, a mouth and a hat) and a voice. Claude appoints them once, from the syllabus, when the course is drafted or an older course's page is first opened, and they are kept in the course's folder as `Professor.json`. They give the lectures and examine the student. The standard for a pass is the same whoever examines; "the Examiner" below is whichever professor it is. Someone else can be asked for until the first lecture in the professor's own words has been written.
+Every course has a professor of its own: a name, a manner of speaking, a face (eyes, a nose, a mouth and a hat) and a voice. Claude appoints them once, from the syllabus, when the course is drafted; an older course gets one from "Meet your professor" on its page, or when its next lecture is written. They are kept in the course's folder as `Professor.json`. They give the lectures and examine the student. The standard for a pass is the same whoever examines; "the Examiner" below is whichever professor it is. Someone else can be asked for until the first lecture in the professor's own words has been written.
 
 ## What the Examiner remembers, and rest
 

@@ -44,8 +44,8 @@ export function ProfessorFace({ face, size = 96, alive = false, mouth, name }: {
   return <svg ref={svg} className="professor-face" width={size} height={size} viewBox="0 0 200 200" {...(name ? { role: "img", "aria-label": name } : { "aria-hidden": true })} dangerouslySetInnerHTML={{ __html: drawFace(face) }} />;
 }
 
-/** The professor on the course's page: who they are, and what they say when first met. A course without one has one
- *  appointed as its page opens. */
+/** The professor on the course's page: who they are, and what they say when first met. An older course
+ *  has none until the student asks, since appointing one uses their Claude plan. */
 export function ProfessorCard({ slug, p, hasKey, appointing, failed, may }: { slug: string; p: Professor | null; hasKey: boolean; /** being appointed now */ appointing: boolean; failed: string | null; /** someone else can still be asked for */ may: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(appointing);
@@ -66,17 +66,17 @@ export function ProfessorCard({ slug, p, hasKey, appointing, failed, may }: { sl
     if (!c.signal.aborted) setBusy(false);
   }
   useEffect(() => {
-    if (appointing || (!p && hasKey && !failed)) void appoint();
+    if (appointing) void appoint(); // follow the one under way
     return () => ctl.current?.abort(); // the work goes on without us
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   if (busy) return <div className="proctor professor" aria-live="polite"><p className="lbl" style={{ margin: 0 }}>{p ? "Looking for someone else to teach this course…" : "Your professor is on the way: a moment…"}</p></div>;
   if (!p)
-    return err ? (
+    return hasKey ? (
       <div className="proctor professor">
-        <p className="lbl" style={{ margin: 0 }}>Your professor could not be appointed: {err}</p>
-        <button className="btn small alt" onClick={() => void appoint()}>Try again</button>
+        <p className="lbl" style={{ margin: 0 }}>{err ? `Your professor could not be appointed: ${err}` : "This course has no professor yet: someone to give its lectures and examine you."}</p>
+        <button className="btn small alt" onClick={() => void appoint()}>{err ? "Try again" : "Meet your professor"}</button>
       </div>
     ) : null;
   return (
