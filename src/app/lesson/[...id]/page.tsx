@@ -21,6 +21,8 @@ import { lessonStage, restingUntil } from "@/lib/server/plan";
 import { niceDate } from "@/lib/dates";
 import { CLOSING_QUESTION, lessonReflections } from "@/lib/server/reflections";
 import { allEvents } from "@/lib/server/events";
+import { hoursAt } from "@/lib/times";
+import { paces, untouched } from "@/lib/server/times";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +85,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       by={professorOf(course)}
       stage={stage}
       onBoard={lesson.board}
+      untouched={untouched(lesson)}
       numeral={module.numeral}
       number={lesson.number}
       openViva={viva ? (publicState(viva) as unknown as VivaView) : null}
@@ -128,7 +131,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         }
       : null;
     return (
-      <Board by={professorOf(course)} held={!!viva} reading={reading} unread={stage === "read"} teach={stage !== "done" && claudeReady()} exercise={text && !pinned ? r(text) : null} notes={pinned} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+      <Board untouched={untouched(lesson)} by={professorOf(course)} held={!!viva} reading={reading} unread={stage === "read"} teach={stage !== "done" && claudeReady()} exercise={text && !pinned ? r(text) : null} notes={pinned} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}
       </Board>
     );
@@ -144,7 +147,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
             {course.name} · Module {module.numeral} · Lesson {lesson.number}
           </div>
           <div className="title-l" style={{ fontSize: 22 }}>{lesson.title}</div>
-          <div className="lbl">{lesson.hours} hours · {module.title}</div>
+          <div className="lbl">{lesson.completed ? lesson.hours : hoursAt(lesson.hours, paces([course], events).get(course.name) ?? null)} hours · {module.title}</div>
           {image && <img className="reader-img" src={image} alt="" />}
           {notes}
         </>

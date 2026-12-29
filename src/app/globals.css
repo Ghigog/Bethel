@@ -1236,3 +1236,7 @@ div.apparatus { border: 1px solid var(--line-2); border-radius: 12px; padding: 1
 .tokens th, .tokens td { padding: 4px 0; text-align: right; border-bottom: 1px solid var(--line-2); }
 .tokens th:first-child, .tokens td:first-child { text-align: left; }
 .tokens p { margin: 8px 0 0; }
+.times table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.times th { font-size: 12px; color: var(--mut); text-align: left; }
+.times th, .times td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+.times td .lbl { display: block; }
