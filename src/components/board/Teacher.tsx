@@ -6,6 +6,7 @@ import { drawFace, pose } from "@/lib/face";
 import { COLOURS, shortName } from "@/lib/professor";
 import type { Api } from "./scene";
 import { NARROW_BAR, type Teacher as T } from "./useLecture";
+import { tr } from "@/lib/i18n";
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
@@ -14,8 +15,8 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: React.RefObject<HTMLDivElement | null>; /** a slide of the lecture is being looked at */ here: boolean; held: boolean; }) {
   const { player: p } = t;
   const { by } = p.lecture;
-  const name = by ? shortName(by) : "Teacher";
-  const the = by ? name : "the teacher";
+  const name = by ? shortName(by) : tr("Teacher");
+  const the = by ? name : tr("the teacher");
   const face = useRef<SVGSVGElement>(null);
   const [root, setRoot] = useState<Element | null>(null);
   const [pane, setPane] = useState<Element | null>(null);
@@ -103,39 +104,38 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
   const busy = p.phase === "playing" || p.phase === "waiting";
   const v = p.voice;
   const percent = (n: number) => `${Math.floor(n * 100)}%`;
-  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the voice, just this once: ${percent(v.fetching)}` : v.pace === null ? "Getting the voice ready…" : `Preparing the voice: ${percent(p.ready)}`;
+  const wait = p.phase !== "waiting" ? null : v.fetching !== null && v.fetching < 1 ? tr("Fetching the voice, just this once: {percent}", { percent: percent(v.fetching) }) : v.pace === null ? tr("Getting the voice ready…") : tr("Preparing the voice: {percent}", { percent: percent(p.ready) });
   // before Start is pressed, how far what is being made beforehand has come
   const made = v.lines.filter(Boolean).length;
-  const early = p.begun || v.failed || v.done ? null : v.fetching !== null && v.fetching < 1 ? `Fetching the voice: ${percent(v.fetching)}` : made || v.pace !== null ? `Voice ${percent(made / v.lines.length)} ready` : null;
+  const early = p.begun || v.failed || v.done ? null : v.fetching !== null && v.fetching < 1 ? tr("Fetching the voice: {percent}", { percent: percent(v.fetching) }) : made || v.pace !== null ? tr("Voice {percent} ready", { percent: percent(made / v.lines.length) }) : null;
   const line = p.lecture.lines[p.saying];
   const show = !held && (here || busy);
   return (
     <>
-      {root && createPortal(<canvas ref={canvas} className="lecture-ink" role="img" aria-label={`${by ? `${name}'s` : "The teacher's"} drawings: ${p.lecture.slides.join(", ")}. What is said is in the transcript.`} />, root)}
+      {root && createPortal(<canvas ref={canvas} className="lecture-ink" role="img" aria-label={tr("Drawings by {the}: {slides}. What is said is in the transcript.", { the, slides: p.lecture.slides.join(", ") })} />, root)}
       {pane &&
         show &&
         createPortal(
           <div className={`teacher${width < NARROW_BAR ? " narrow" : ""}`}>
             {by && <svg ref={face} className="teacher-face" viewBox="0 0 200 200" role="img" aria-label={by.name} dangerouslySetInnerHTML={{ __html: drawFace(by.face) }} />}
-            {busy && !t.following && <button className="btn small" onClick={t.follow}>Follow {the}</button>}
+            {busy && !t.following && <button className="btn small" onClick={t.follow}>{tr("Follow {the}", { the })}</button>}
             {v.failed && busy && line && <p className="teacher-caption" aria-live="polite">{line.text}</p>}
             {v.failed && (!busy || p.saying === 0) && (
-              <p className="teacher-say">
-                The voice could not be made on this device, so the lecture is silent. <button className="linkish" onClick={() => v.retry()}>Try again</button>
+              <p className="teacher-say">{tr("The voice could not be made on this device, so the lecture is silent.")}{" "}<button className="linkish" onClick={() => v.retry()}>{tr("Try again")}</button>
               </p>
             )}
             {!p.begun ? (
               <div className="teacher-first">
-                <button className="btn small teacher-start" onClick={t.play}>{t.heard ? "Hear it again" : "Start the lecture"}</button>
+                <button className="btn small teacher-start" onClick={t.play}>{t.heard ? tr("Hear it again") : tr("Start the lecture")}</button>
                 {early && <span className="lbl">{early}</span>}
               </div>
             ) : (
-              <div className="teacher-bar" role="group" aria-label="The lecture">
-                <button className="btn small" onClick={t.play}>{busy ? "Pause" : p.phase === "over" ? "Again" : "Play"}</button>
+              <div className="teacher-bar" role="group" aria-label={tr("The lecture")}>
+                <button className="btn small" onClick={t.play}>{busy ? tr("Pause") : p.phase === "over" ? tr("Again") : tr("Play")}</button>
                 {wait && <span className="lbl teacher-wait" aria-live="polite">{wait}</span>}
-                <input ref={bar} hidden={!!wait} type="range" min={0} max={1000} step={1} defaultValue={0} aria-label="Place in the lecture" onInput={(e) => t.seek((Number(e.currentTarget.value) / 1000) * p.length)} />
+                <input ref={bar} hidden={!!wait} type="range" min={0} max={1000} step={1} defaultValue={0} aria-label={tr("Place in the lecture")} onInput={(e) => t.seek((Number(e.currentTarget.value) / 1000) * p.length)} />
                 <span ref={time} className="lbl" hidden={!!wait} />
-                <select className="input" value={p.rate} onChange={(e) => p.setRate(Number(e.target.value))} aria-label="Speed">
+                <select className="input" value={p.rate} onChange={(e) => p.setRate(Number(e.target.value))} aria-label={tr("Speed")}>
                   {[0.8, 1, 1.2, 1.5].map((r) => <option key={r} value={r}>{r}×</option>)}
                 </select>
               </div>
@@ -151,15 +151,15 @@ export function Teacher({ t, api, host, here, held }: { t: T; api: Api; host: Re
 export function Transcript({ t, reading, atEnd, close }: { t: T | null; reading: React.ReactNode; /** the lesson has been read to its end */ atEnd: () => void; close: () => void }) {
   const [whole, setWhole] = useState(false);
   return (
-    <aside className={`transcript ${whole || !t ? "whole" : ""}`} aria-label={t ? "Transcript" : "The lesson"}>
+    <aside className={`transcript ${whole || !t ? "whole" : ""}`} aria-label={t ? tr("Transcript") : tr("The lesson")}>
       <header>
         {t ? (
-          <div className="seg" role="tablist" aria-label="Transcript">
-            <button role="tab" aria-selected={!whole} className={whole ? "" : "on"} onClick={() => setWhole(false)}>Transcript</button>
-            <button role="tab" aria-selected={whole} className={whole ? "on" : ""} onClick={() => setWhole(true)}>Whole lesson</button>
+          <div className="seg" role="tablist" aria-label={tr("Transcript")}>
+            <button role="tab" aria-selected={!whole} className={whole ? "" : "on"} onClick={() => setWhole(false)}>{tr("Transcript")}</button>
+            <button role="tab" aria-selected={whole} className={whole ? "on" : ""} onClick={() => setWhole(true)}>{tr("Whole lesson")}</button>
           </div>
-        ) : <b>The lesson</b>}
-        <button className="btn small alt" onClick={close}>Close</button>
+        ) : <b>{tr("The lesson")}</b>}
+        <button className="btn small alt" onClick={close}>{tr("Close")}</button>
       </header>
       {t && !whole ? <Lines t={t} /> : <Whole atEnd={atEnd}>{reading}</Whole>}
     </aside>
@@ -193,7 +193,7 @@ function Lines({ t }: { t: T }) {
           <button aria-current={i === at ? "true" : undefined} onClick={() => t.line(i)}>{l.text}</button>
           {!!l.from?.length && (
             <details>
-              <summary>In the lesson</summary>
+              <summary>{tr("In the lesson")}</summary>
               <p>{l.from.join(" ")}</p>
             </details>
           )}

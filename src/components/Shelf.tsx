@@ -12,6 +12,7 @@ import { DraftWatch } from "@/components/DraftWatch";
 import { DRAFT_MODULES } from "@/lib/draft";
 import { draftMarks, listDrafts } from "@/lib/server/drafts";
 import { courseHref, NEW_COURSE } from "@/lib/links";
+import { tr } from "@/lib/i18n";
 
 /** The shelf: every course as a book lying flat, spine out, with its symbol,
     its name and how far through it you are. Clicking a book opens the course on the touch screen; the open book sticks out, and clicking it again closes it. */
@@ -34,7 +35,7 @@ export function Shelf({ current, shown }: { current?: string; shown?: string }) 
   const drafts = listDrafts();
   const most = Math.max(1, ...courses.map((c) => c.modules.length));
   return (
-    <PianoRows as="nav" className="pile" aria-label="Courses">
+    <PianoRows as="nav" className="pile" aria-label={tr("Courses")}>
       {courses.map((c) => {
         const p = courseProgress(c);
         const by = professorOf(c);
@@ -43,7 +44,7 @@ export function Shelf({ current, shown }: { current?: string; shown?: string }) 
         // a book's length is its number of modules, against the longest course on the shelf; its thickness its hours
         const thick = 50 + Math.min(16, hours / 14);
         const inset = Math.round((1 - Math.max(1, c.modules.length) / most) * 400) / 10; // up to 40% shorter
-        const state = writing.has(c.slug) ? "Writing…" : done.has(c.slug) ? "Finished" : down.has(c.slug) ? "Paused" : `${p.done}/${p.total}`;
+        const state = writing.has(c.slug) ? tr("Writing…") : done.has(c.slug) ? tr("Finished") : down.has(c.slug) ? tr("Paused") : `${p.done}/${p.total}`;
         return (
           <div key={c.slug} className={`shelf-item ${c.slug === shown ? "pick" : ""} ${down.has(c.slug) ? "paused" : ""}`} style={{ marginRight: `calc(16px + ${inset}%)` }}>
           <Link
@@ -84,12 +85,12 @@ export function Shelf({ current, shown }: { current?: string; shown?: string }) 
               <span className="book-name">{d.name}</span>
               <span className="book-bar"><span style={{ width: `${d.pct}%` }} /></span>
             </span>
-            <span className="book-count">{d.status === "running" ? "Drafting…" : "Stopped"}</span>
+            <span className="book-count">{d.status === "running" ? tr("Drafting…") : tr("Stopped")}</span>
           </Link>
         </div>
       ))}
       <DraftWatch drafts={draftMarks(drafts)} open={shown} />
-      <Link href={NEW_COURSE} scroll={false} className="book ghost" title="Draft a new course">+ New course</Link>
+      <Link href={NEW_COURSE} scroll={false} className="book ghost" title={tr("Draft a new course")}>{tr("+ New course")}</Link>
       <span className="pile-base" aria-hidden="true" />
     </PianoRows>
   );

@@ -1,6 +1,7 @@
 import { type BoardSpec, type Kind, ownPlace, type Section, type Tag } from "./spec";
 import { fromWorld, kmPerPx, toWorld, zoomFor } from "./geo";
 import world from "./world.json";
+import { msg, tr } from "../i18n";
 
 /* Turns a board plan into whiteboard furniture: one frame per section, holding a box of directions and
    the places the student writes, drops photographs or draws. The output is Excalidraw "skeleton" elements;
@@ -32,15 +33,18 @@ const MUTED = "#868e96";
 export const FONT_PLAIN = 6; // Nunito: Bethel's own words
 export const FONT_HAND = 5; // Excalifont: the student's
 
-export const TIP = "Tick these off as you gather them. If you cannot get something, say so here:";
-export const LOCK_HINT = "Write it, then lock it below before you begin";
+export const TIP = msg("Tick these off as you gather them. If you cannot get something, say so here:");
+export const LOCK_HINT = msg("Write it, then lock it below before you begin");
 /* the page a long answer lies on: white paper with a dark edge, as wide as its section */
 export const PAGE_PAD = 32;
 export const PAGE_SIZE = 20;
 export const PAGE_MIN = 300;
 export const PAGE_INK = "#1f2327";
 export const PAGE_PAPER = { strokeColor: "#5d656c", backgroundColor: "#ffffff" };
-export const PAGE_HINT = "Nothing written yet. Open the page below to write.";
+export const PAGE_HINT = msg("Nothing written yet. Open the page below to write.");
+
+/** A label that asks for a yes or a no ends in English, for the app to know it by; the student reads it in their own language. */
+export const shownAsk = (label: string) => label.replace(/\(yes\/no\)\s*$/i, tr("(yes/no)"));
 
 /** Good enough where no canvas is at hand (tests, the server). */
 export const roughMeasure: Measure = (text, fontSize, width) => {
@@ -89,33 +93,33 @@ function body(c: Ctx) {
         c.out.push({ type: "text", id: `${s.id}:check:${i}`, x, y: c.y, width: w, text: `☐  ${item}`, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: INK, locked: true, customData: tag(s, `check:${i}`) });
         c.y += c.measure(`☐  ${item}`, 16, w) + 8;
       });
-      c.y += words(c, "tip", TIP, { size: 12 }) + 6;
+      c.y += words(c, "tip", tr(TIP), { size: 12 }) + 6;
       place(c, "slot:0", x, c.y, w, SLOT_H.checklist!);
       c.y += SLOT_H.checklist!;
       break;
     case "excerpt":
       s.items.forEach((item, i) => {
-        place(c, `slot:${i}`, x, c.y, w, SLOT_H.excerpt!, { hint: `${item} · paste the passage here, then mark it up` });
+        place(c, `slot:${i}`, x, c.y, w, SLOT_H.excerpt!, { hint: tr("{item} · paste the passage here, then mark it up", { item }) });
         c.y += SLOT_H.excerpt! + 12;
       });
       break;
     case "slots":
       s.items.forEach((item, i) => {
-        place(c, `slot:${i}`, x, c.y, w, SLOT_H.slots!, { hint: item });
+        place(c, `slot:${i}`, x, c.y, w, SLOT_H.slots!, { hint: shownAsk(item) });
         c.y += SLOT_H.slots! + 10;
       });
       break;
     case "prediction":
-      place(c, "slot:0", x, c.y, w, SLOT_H.prediction!, { hint: LOCK_HINT });
+      place(c, "slot:0", x, c.y, w, SLOT_H.prediction!, { hint: tr(LOCK_HINT) });
       c.y += SLOT_H.prediction!;
       break;
     case "statement":
-      place(c, "slot:0", x, c.y, w, SLOT_H.statement!, { hint: s.words ? `${s.words} words or fewer` : "Write here" });
+      place(c, "slot:0", x, c.y, w, SLOT_H.statement!, { hint: s.words ? tr("{words} words or fewer", { words: s.words }) : tr("Write here") });
       c.y += SLOT_H.statement!;
       break;
     case "writing": {
       c.out.push({ type: "rectangle", id: `${s.id}:page`, x, y: c.y, width: w, height: PAGE_MIN, ...PAGE_PAPER, fillStyle: "solid", strokeWidth: 1, roughness: 0, locked: true, customData: tag(s, "page") });
-      c.out.push({ type: "text", id: `${s.id}:text`, x: x + PAGE_PAD, y: c.y + PAGE_PAD, width: w - 2 * PAGE_PAD, text: PAGE_HINT, fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(s, "text") });
+      c.out.push({ type: "text", id: `${s.id}:text`, x: x + PAGE_PAD, y: c.y + PAGE_PAD, width: w - 2 * PAGE_PAD, text: tr(PAGE_HINT), fontSize: 16, fontFamily: FONT_PLAIN, strokeColor: MUTED, locked: true, customData: tag(s, "text") });
       c.y += PAGE_MIN;
       break;
     }
@@ -127,7 +131,7 @@ function body(c: Ctx) {
       const cell = (key: string, cx: number, cy: number, width: number, height: number, text: string | null) =>
         c.out.push({ type: "rectangle", id: `${s.id}:${key}`, x: cx, y: cy, width, height, strokeColor: "#9aa3a9", backgroundColor: text === null ? "#ffffff" : "#eef1f2", fillStyle: "solid", strokeWidth: 1, roughness: 0, locked: text !== null, customData: tag(s, key), ...(text ? { label: { text, fontSize: 14, fontFamily: FONT_PLAIN, textAlign: "left", verticalAlign: "middle", strokeColor: INK } } : {}) });
       if (named) cell("corner", x, c.y, first, head, "");
-      s.columns.forEach((h, j) => cell(`head:${j}`, x + first + j * cw, c.y, cw, head, h));
+      s.columns.forEach((h, j) => cell(`head:${j}`, x + first + j * cw, c.y, cw, head, shownAsk(h)));
       c.y += head;
       s.rows.forEach((r, i) => {
         if (named) cell(`row:${i}`, x, c.y, first, CELL_H, r);
@@ -149,7 +153,7 @@ function body(c: Ctx) {
         c.out.push({ type: "text", id: `${s.id}:name:${i}`, x: cx + 10, y: cy + 10, width: cw - 20, text: item, fontSize: 15, fontFamily: FONT_PLAIN, strokeColor: INK, locked: true, customData: tag(s, `name:${i}`) });
         let y = cy + 44;
         if (s.timer) {
-          c.out.push({ type: "text", id: `${s.id}:time:${i}`, x: cx + 10, y, text: "⏱ not started", fontSize: 15, fontFamily: FONT_PLAIN, strokeColor: "#0f5e8c", locked: true, customData: tag(s, `time:${i}`) });
+          c.out.push({ type: "text", id: `${s.id}:time:${i}`, x: cx + 10, y, text: tr("⏱ not started"), fontSize: 15, fontFamily: FONT_PLAIN, strokeColor: "#0f5e8c", locked: true, customData: tag(s, `time:${i}`) });
           y += 34;
         }
         if (shots) {
@@ -157,7 +161,7 @@ function body(c: Ctx) {
           s.photos.forEach((p, j) => place(c, `photo:${i}:${j}`, cx + 10 + j * (pw + 8), y, pw, 108, { hint: p, bg: "#f5f7f8" }));
           y += 118;
         }
-        place(c, `note:${i}`, cx + 10, y, cw - 20, NOTE_H, { hint: "What you saw" });
+        place(c, `note:${i}`, cx + 10, y, cw - 20, NOTE_H, { hint: tr("What you saw") });
       });
       c.y += Math.ceil(s.items.length / per) * (ch + gap) - gap;
       break;
@@ -194,7 +198,7 @@ function body(c: Ctx) {
         const sy = h / 140;
         const px = (lon: number) => x + (lon + 180) * sx;
         const py = (lat: number) => c.y + (80 - lat) * sy;
-        for (const [lat, name] of [[0, "Equator"], [30, "30°N"], [-30, "30°S"], [60, "60°N"]] as const) {
+        for (const [lat, name] of [[0, tr("Equator")], [30, "30°N"], [-30, "30°S"], [60, "60°N"]] as const) {
           c.out.push({ type: "line", id: `${s.id}:lat:${lat}`, x, y: py(lat), points: [[0, 0], [w, 0]], strokeColor: "#bcd3e0", strokeWidth: 1, roughness: 0, locked: true, customData: tag(s, `lat:${lat}`) });
           c.out.push({ type: "text", id: `${s.id}:latname:${lat}`, x: x + 6, y: py(lat) - 16, text: name, fontSize: 11, fontFamily: FONT_PLAIN, strokeColor: "#8aa7b8", locked: true, customData: tag(s, `latname:${lat}`) });
         }

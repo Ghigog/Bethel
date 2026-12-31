@@ -3,9 +3,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
+import { msg, tr, trn } from "@/lib/i18n";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0];
-const LETTER = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const LETTER = [msg("Sun"), msg("Mon"), msg("Tue"), msg("Wed"), msg("Thu"), msg("Fri"), msg("Sat")];
 const HOURS = [2, 3, 4, 6, 8, 10];
 
 /** Study days and weekly hours. Saving redraws the plan from today. */
@@ -27,7 +28,7 @@ export function Rhythm({ studyDays, weeklyHours, onSaved, compact = false }: { s
   return (
     <div className="stack">
       <div className="field">
-        <span className="lbl">Study days</span>
+        <span className="lbl">{tr("Study days")}</span>
         <div className="chips">
           {DAYS.map((d) => (
             <button
@@ -42,13 +43,13 @@ export function Rhythm({ studyDays, weeklyHours, onSaved, compact = false }: { s
                 save(next, hours);
               }}
             >
-              {LETTER[d]}
+              {tr(LETTER[d])}
             </button>
           ))}
         </div>
       </div>
       <div className="field">
-        <span className="lbl">Hours a week{compact ? "" : `: about ${Math.round((hours / days.length) * 60)} minutes each study day`}</span>
+        <span className="lbl">{compact ? tr("Hours a week") : tr("Hours a week: about {minutes} minutes each study day", { minutes: Math.round((hours / days.length) * 60) })}</span>
         <div className="seg">
           {HOURS.map((h) => (
             <button
@@ -65,7 +66,7 @@ export function Rhythm({ studyDays, weeklyHours, onSaved, compact = false }: { s
           ))}
         </div>
       </div>
-      {saved && <div className="lbl" style={{ color: "var(--green)" }}>Saved. The plan is redrawn from today.</div>}
+      {saved && <div className="lbl" style={{ color: "var(--green)" }}>{tr("Saved. The plan is redrawn from today.")}</div>}
     </div>
   );
 }
@@ -79,11 +80,9 @@ export function RedrawButton() {
         onClick={async () => {
           const r = await api<{ updated: number }>("/api/plan/redraw");
           play("stamp");
-          setMsg(r.updated ? `Wrote new deadlines into ${r.updated} lesson${r.updated === 1 ? "" : "s"}.` : "Every lesson already has its date.");
+          setMsg(r.updated ? trn(r.updated, "Wrote new deadlines into {n} lesson.", "Wrote new deadlines into {n} lessons.") : tr("Every lesson already has its date."));
         }}
-      >
-        Write dates into my lessons
-      </button>
+      >{tr("Write dates into my lessons")}</button>
       {msg && <span className="lbl">{msg}</span>}
     </div>
   );

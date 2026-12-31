@@ -15,12 +15,13 @@ import { provider } from "@/lib/server/settings";
 import { uniqueBooks } from "@/lib/server/reading";
 import { toRoman } from "@/lib/server/roman";
 import { parseSyllabus, proctorStatement } from "@/lib/server/vault";
+import { tr } from "@/lib/i18n";
 
 /** The new course screen, on the Study's touch screen in place of the open course. */
 export function NewCoursePanel() {
   return (
-    <Sheet color="#2FA9DE" label="New course">
-      <h1 className="enter" style={{ fontSize: 28 }}>New course</h1>
+    <Sheet color="#2FA9DE" label={tr("New course")}>
+      <h1 className="enter" style={{ fontSize: 28 }}>{tr("New course")}</h1>
       <NewCourseForm depths={DEPTHS} hasKey={claudeReady()} />
     </Sheet>
   );
@@ -36,7 +37,7 @@ export function DraftPanel({ draft }: { draft: Draft }) {
         <CourseCover color={draft.color} icon={draft.icon} size={64} />
         <div className="grow" style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 28 }}>{draft.name}</h1>
-          <div className="lbl" style={{ fontSize: 13 }} aria-live="polite">{running ? `Claude: ${draft.model} is ${draft.label}…` : "Not finished"}</div>
+          <div className="lbl" style={{ fontSize: 13 }} aria-live="polite">{running ? tr("Claude: {model} is {label}…", { model: draft.model, label: draft.label }) : tr("Not finished")}</div>
         </div>
       </div>
       {running ? <DraftBody draft={draft} by={draft.model} /> : <DraftStopped slug={draft.slug} error={draft.error} hasKey={claudeReady()} />}
@@ -61,12 +62,12 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
       key: `m${i + 1}`,
       label: numeral,
       cls: !m ? "missing" : writing ? "now" : "",
-      title: m ? `Module ${numeral}: ${m.title}` : `Module ${numeral}: not written yet`,
+      title: m ? tr("Module {numeral}: {title}", { numeral, title: m.title }) : tr("Module {numeral}: not written yet", { numeral }),
       head: (
         <>
           <span className={`mnum ${m ? "" : "missing"}`}>{numeral}</span>
           <span className="grow" style={{ minWidth: 0 }}>
-            <b style={{ display: "block" }}>{m ? m.title : `Module ${numeral}`}</b>
+            <b style={{ display: "block" }}>{m ? m.title : tr("Module {numeral}", { numeral })}</b>
             {m?.subtitle && <span className="lbl">{m.subtitle}</span>}
           </span>
           <Mark by={by} state={!m ? "next" : writing ? "now" : "done"} />
@@ -75,20 +76,20 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
       body: (
         <div className="pad stack">
           {m && (m.anchor || m.challenge) && <ModuleBrief anchor={m.anchor} challenge={m.challenge} />}
-          {!m?.anchor && <Missing title="Introductory anchor" />}
-          {!m?.challenge && <Missing title="Grand Challenge" />}
+          {!m?.anchor && <Missing title={tr("Introductory anchor")} />}
+          {!m?.challenge && <Missing title={tr("Grand Challenge")} />}
           {m?.apparatus ? (
             <ApparatusBrief md={m.apparatus} />
           ) : (
-            (!m || writing) && <Missing title="Apparatus" />
+            (!m || writing) && <Missing title={tr("Apparatus")} />
           )}
-          <Missing title="Lessons" note={`${modelName("lesson", provider())} writes these as you reach them, and ${modelName("grandChallenge", provider())} the last one`} />
+          <Missing title={tr("Lessons")} note={tr("{model} writes these as you reach them, and {best} the last one", { model: modelName("lesson", provider()), best: modelName("grandChallenge", provider()) })} />
         </div>
       ),
       foot: (
         <div className="sheet-books">
           <div className="sheet-books-head">
-            <span className="kicker">Books for Module {numeral}</span>
+            <span className="kicker">{tr("Books for Module {numeral}", { numeral })}</span>
           </div>
           {books.map((b) => (
             <div key={b.key} className="sheet-book still">
@@ -114,11 +115,11 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
     key: "capstone",
     label: "★",
     cls: !capstone ? "cap missing" : part === "capstone" ? "cap now" : "cap",
-    title: capstone ? "Capstone" : "Capstone: not written yet",
+    title: capstone ? tr("Capstone") : tr("Capstone: not written yet"),
     head: (
       <>
         <span className={`mnum ${capstone ? "" : "missing"}`}>★</span>
-        <b className="grow">Capstone</b>
+        <b className="grow">{tr("Capstone")}</b>
         <Mark by={by} state={part === "capstone" ? "now" : capstone ? "done" : "next"} />
       </>
     ),
@@ -131,7 +132,7 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
       idle={
         <div className={`proctor ${proctor ? "" : "missing"}`}>
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <div className="kicker">The Proctor's Statement</div>
+            <div className="kicker">{tr("The Proctor's Statement")}</div>
             {(part === "plan" || part === "proctor") && <Mark by={by} state={part === "plan" ? "next" : "now"} />}
           </div>
           {proctor ? <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(proctor) }} /> : <Lines n={4} />}
@@ -144,7 +145,7 @@ function DraftBody({ draft, by }: { draft: Draft; by: string }) {
 /** Who writes a piece, and whether they are at it now. A finished piece has no mark. */
 function Mark({ by, state }: { by: string; state: "next" | "now" | "done" }) {
   if (state === "done") return null;
-  return <span className={`pill ${state === "now" ? "blue" : ""}`}>{state === "now" ? `${by} is writing` : `${by} writes this`}</span>;
+  return <span className={`pill ${state === "now" ? "blue" : ""}`}>{state === "now" ? tr("{by} is writing", { by }) : tr("{by} writes this", { by })}</span>;
 }
 
 /** A piece that isn't written yet, in its place on the page. */
@@ -170,7 +171,7 @@ function Sheet({ color, label, children }: { color: string; label: string; child
   return (
     <section className="course-sheet enter" style={style} aria-label={label}>
       <ScrollHere />
-      <Link href="/" scroll={false} className="sheet-close" aria-label="Close">×</Link>
+      <Link href="/" scroll={false} className="sheet-close" aria-label={tr("Close")}>×</Link>
       {children}
     </section>
   );

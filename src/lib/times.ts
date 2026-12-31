@@ -1,4 +1,5 @@
 import type { Kind } from "./board/spec";
+import { msg } from "./i18n";
 
 /* How long a lesson really takes, part by part: each slide of the lecture, each section of the board, each question of the
    Viva Voce. Counted by Bethel from what happens on the page. The student is never asked, and Claude is never told. Pure. */
@@ -75,30 +76,30 @@ export function questionPart(v: { id: string; status: string; current: number; q
 
 export type PartKind = "lecture" | "reading" | "briefing" | "friction" | "exercise" | "evidence" | "board" | "stress" | "probe" | "more" | Kind;
 export const KIND_NAMES: Record<PartKind, string> = {
-  lecture: "Lecture slide",
-  reading: "Reading the lesson",
-  briefing: "Briefing",
-  friction: "Socratic Friction",
-  exercise: "Exercise text",
-  evidence: "Writing up the work",
-  board: "Whole board, no one section",
-  stress: "Viva: stress test",
-  probe: "Viva: Socratic probe",
-  more: "Viva: follow-up",
-  instruction: "Board: directions",
-  checklist: "Board: checklist",
-  excerpt: "Board: marked-up passage",
-  slots: "Board: short answers",
-  prediction: "Board: prediction",
-  statement: "Board: short statement",
-  writing: "Board: long writing",
-  table: "Board: table",
-  trials: "Board: trials",
-  photos: "Board: photographs",
-  drawing: "Board: drawing",
-  figure: "Board: pieces to move",
-  cards: "Board: cards to arrange",
-  map: "Board: map",
+  lecture: msg("Lecture slide"),
+  reading: msg("Reading the lesson"),
+  briefing: msg("Briefing"),
+  friction: msg("Socratic Friction"),
+  exercise: msg("Exercise text"),
+  evidence: msg("Writing up the work"),
+  board: msg("Whole board, no one section"),
+  stress: msg("Viva: stress test"),
+  probe: msg("Viva: Socratic probe"),
+  more: msg("Viva: follow-up"),
+  instruction: msg("Board: directions"),
+  checklist: msg("Board: checklist"),
+  excerpt: msg("Board: marked-up passage"),
+  slots: msg("Board: short answers"),
+  prediction: msg("Board: prediction"),
+  statement: msg("Board: short statement"),
+  writing: msg("Board: long writing"),
+  table: msg("Board: table"),
+  trials: msg("Board: trials"),
+  photos: msg("Board: photographs"),
+  drawing: msg("Board: drawing"),
+  figure: msg("Board: pieces to move"),
+  cards: msg("Board: cards to arrange"),
+  map: msg("Board: map"),
 };
 
 export type PartTime = { lesson: string; part: string; kind: PartKind; title: string; seconds: number };

@@ -4,6 +4,7 @@ import type { BoardSpec } from "@/lib/board/spec";
 import { NARROW, ROW } from "@/lib/board/layout";
 import type { BoardNotes } from "../Board";
 import { type Api, byId, fitNoteRoom } from "./scene";
+import { tr } from "@/lib/i18n";
 
 /* The exercise, pinned on the board beside the work it is about, for the student to refer to while working. The Praxis
    is not here: the sections carry it out step by step. The notes are laid over the board like its controls (scene
@@ -70,7 +71,7 @@ export function Notes({ notes, spec, api, rev, marked, remarked, held }: { notes
   return (
     <>
       {notes.briefing && (
-        <Note kind="briefing" title="Briefing" kicker={notes.title} x={left} y={top - NAME} width={Math.min(wide, BRIEF)} up folded={remarked} html={notes.briefing} />
+        <Note kind="briefing" title={tr("Briefing")} kicker={notes.title} x={left} y={top - NAME} width={Math.min(wide, BRIEF)} up folded={remarked} html={notes.briefing} />
       )}
       {!marked &&
         frames.map((f) => {
@@ -79,7 +80,7 @@ export function Notes({ notes, spec, api, rev, marked, remarked, held }: { notes
           const room = byId(api, `${f.id}:notes`);
           return mine.length && room ? (
             <div key={f.id} ref={(el) => { if (el) columns.current.set(f.id, el); else columns.current.delete(f.id); }} className="board-notes-side" style={{ left: room.x, top: room.y, width: room.width }}>
-              {mine.map((t, i) => <Note key={i} kind="trouble" title={t.title} kicker="If it goes wrong" html={t.html} folded={false} />)}
+              {mine.map((t, i) => <Note key={i} kind="trouble" title={t.title} kicker={tr("If it goes wrong")} html={t.html} folded={false} />)}
             </div>
           ) : null;
         })}
@@ -92,13 +93,13 @@ export function Notes({ notes, spec, api, rev, marked, remarked, held }: { notes
             <div key={r.y} className="board-notes-side" style={{ left: boardRight + 48, top: r.y, width: SIDE }}>
               {mine.map((t, i) => {
                 const f = frames.find((f) => f.id === t.section)!;
-                return <Note key={i} kind="trouble" title={t.title} kicker={`If it goes wrong · ${f.n} · ${f.title}`} html={t.html} folded={false} />;
+                return <Note key={i} kind="trouble" title={t.title} kicker={tr("If it goes wrong · {n} · {title}", { n: f.n, title: f.title })} html={t.html} folded={false} />;
               })}
             </div>
           );
         })}
       {notes.friction && frames.length > 0 && (
-        <Note kind="friction" title="Socratic Friction" kicker="Turn these over as you work, and after" x={left} y={bottom + 56} width={Math.min(wide, 1040)} html={notes.friction} folded={false} />
+        <Note kind="friction" title={tr("Socratic Friction")} kicker={tr("Turn these over as you work, and after")} x={left} y={bottom + 56} width={Math.min(wide, 1040)} html={notes.friction} folded={false} />
       )}
     </>
   );

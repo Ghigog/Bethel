@@ -4,6 +4,7 @@ import { COURSES, safeVaultPath, vaultDir } from "./paths";
 import { asDate, asNumber, parseDoc, setField, wikiTarget } from "./frontmatter";
 import { fromRoman, toRoman } from "./roman";
 import { parseRecovery } from "../recovery";
+import { tr } from "../i18n";
 
 export type Verdict = "Pass with Distinction" | "Pass" | "Re-examine";
 
@@ -253,11 +254,11 @@ export function isLastLesson(m: Module, l: Lesson): boolean {
 /** Tick, untick or set aside one reference: the checkbox on its own line of the syllabus, as Obsidian would. */
 export function setReference(course: Course, moduleNumber: number, index: number, state: Reference["state"]) {
   const ref = course.modules.find((m) => m.number === moduleNumber)?.references[index];
-  if (!ref || !course.syllabusPath) throw new Error("Reference not found.");
+  if (!ref || !course.syllabusPath) throw new Error(tr("Reference not found."));
   const lines = read(course.syllabusPath).split("\n");
   const mark = state === "read" ? "x" : state === "aside" ? "-" : " ";
   const m = lines[ref.line]?.match(/^(>\s*[-*]\s+)(?:\[[ xX-]\]\s*)?(.*)$/);
-  if (!m) throw new Error("The syllabus has changed. Reload and try again.");
+  if (!m) throw new Error(tr("The syllabus has changed. Reload and try again."));
   lines[ref.line] = `${m[1]}[${mark}] ${m[2]}`;
   writeFile(course.syllabusPath, lines.join("\n"));
 }

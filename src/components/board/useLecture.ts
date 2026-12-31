@@ -8,6 +8,7 @@ import { mayPrepare } from "@/lib/lecture/ahead";
 import { Player } from "@/lib/lecture/player";
 import { awake, fetchVoice } from "@/lib/lecture/voice";
 import { type Api, live } from "./scene";
+import { tr } from "@/lib/i18n";
 
 /* The lecture on the board: its slides lie above everything else on it, as places to look at. Nothing of them is in the
    board's file. While the teacher talks the view goes where they go, until the student moves the board themselves. */
@@ -197,7 +198,7 @@ export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lec
           const r = await fetch(url, { cache: "no-store", signal: ctl.signal }).catch(() => null);
           const now = r?.ok ? ((await r.json().catch(() => null)) as { lecture: Lecture | null; writing: boolean } | null) : null;
           if (now?.lecture) return now.lecture;
-          if ((now && !now.writing) || tries > 60) throw failed || new Error("The lecture could not be opened. Reload the page to try again.");
+          if ((now && !now.writing) || tries > 60) throw failed || new Error(tr("The lecture could not be opened. Reload the page to try again."));
           await new Promise((r) => setTimeout(r, 5000));
         }
         return null;

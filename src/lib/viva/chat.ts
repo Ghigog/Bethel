@@ -1,4 +1,5 @@
 import type { Mark, TallyRow } from "../board/marks";
+import { tr } from "../i18n";
 
 /* The Viva Voce as a chat: one run of messages, the Examiner's and the student's, in the order they were said.
    The next question only appears once the one before it is answered. Tables and callouts inside a message
@@ -117,10 +118,10 @@ export function transcript(v: VivaView): ChatItem[] {
   };
   say("examiner", v.opening);
   if (v.tally?.length) out.push({ kind: "tally", rows: v.tally });
-  if (v.carried?.length) out.push({ kind: "aside", text: `${v.examiner || "The Examiner"} has your earlier blind spots to hand: ${v.carried.map((b) => b.title).join(", ")}.` });
-  const critique = [v.precision?.trim() && labelled("Precision", v.precision), v.deviation?.trim() && labelled("Deviation", v.deviation)].filter(Boolean).join("\n\n");
+  if (v.carried?.length) out.push({ kind: "aside", text: tr("{examiner} has your earlier blind spots to hand: {spots}.", { examiner: v.examiner || tr("The Examiner"), spots: v.carried.map((b) => b.title).join(", ") }) });
+  const critique = [v.precision?.trim() && labelled(tr("Precision"), v.precision), v.deviation?.trim() && labelled(tr("Deviation"), v.deviation)].filter(Boolean).join("\n\n");
   // on a board the marks carry the critique, so the full text can stay folded
-  if (critique) out.push({ kind: "card", title: "Critique", md: critique, tone: "abstract", folded: !!v.marks?.length });
+  if (critique) out.push({ kind: "card", title: tr("Critique"), md: critique, tone: "abstract", folded: !!v.marks?.length });
   for (const q of v.questions.slice(0, v.current + 1)) {
     say("examiner", q.text);
     q.turns.forEach((t, i) => {

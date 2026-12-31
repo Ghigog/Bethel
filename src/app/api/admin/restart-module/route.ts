@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getJob, unlockKey } from "@/lib/server/jobs";
 import { findCourse, restartModule } from "@/lib/server/restart";
+import { tr } from "@/lib/i18n";
 
 /* Write one module again from the start, keeping the old one aside. Started from the server itself by
    deploy/restart-module.sh, behind the same sign-in as everything else. Its answers go to a public log: no names. */
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   } catch (e) {
     // an error from the file system or the database could name the folder
     const own = !(e as { code?: string }).code;
-    return NextResponse.json({ error: own ? (e as Error).message : "the old module could not be moved" }, { status: 409 });
+    return NextResponse.json({ error: own ? (e as Error).message : tr("the old module could not be moved") }, { status: 409 });
   }
 }
 

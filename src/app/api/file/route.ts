@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { safeVaultPath } from "@/lib/server/paths";
+import { tr } from "@/lib/i18n";
 
 const TYPES: Record<string, string> = {
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml",
@@ -13,9 +14,9 @@ export async function GET(req: Request) {
   try {
     full = safeVaultPath(rel);
   } catch {
-    return new Response("Not found", { status: 404 });
+    return new Response(tr("Not found"), { status: 404 });
   }
-  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return new Response("Not found", { status: 404 });
+  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return new Response(tr("Not found"), { status: 404 });
   const ext = path.extname(full).toLowerCase();
   const type = TYPES[ext] || "application/octet-stream";
   const headers: Record<string, string> = { "Content-Type": type, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" };

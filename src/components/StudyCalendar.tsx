@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import { studySpan as span } from "@/lib/dates";
+import { tr } from "@/lib/i18n";
 
 export type CalDay = { date: string; letter: string; wd: number; mark: "ink" | "gold" | null; today: boolean };
 
@@ -48,7 +49,7 @@ export function StudyCalendar({
   }
 
   return (
-    <div className="cal" aria-label="Calendar">
+    <div className="cal" aria-label={tr("Calendar")}>
       <div className="cal-rings" aria-hidden="true">
         <i />
         <i />
@@ -66,7 +67,7 @@ export function StudyCalendar({
             <div className="cal-num">{day}</div>
             <div className="cal-wd">{weekday}</div>
           </div>
-          <div className="cal-week" role="group" aria-label="Study days this week">
+          <div className="cal-week" role="group" aria-label={tr("Study days this week")}>
             {week.map((d) => {
               const study = days.includes(d.wd);
               const cls = d.mark === "gold" ? "gold" : d.mark === "ink" ? "ink" : study ? "" : "rest";
@@ -76,15 +77,15 @@ export function StudyCalendar({
                   type="button"
                   className="cal-d"
                   aria-pressed={study}
-                  aria-label={`${d.date}: ${study ? "study day" : "rest day"}${d.today ? ", today" : ""}`}
-                  title={study ? "Study day. Tap to rest." : "Rest day. Tap to study."}
+                  aria-label={`${d.date}: ${study ? tr("study day") : tr("rest day")}${d.today ? tr(", today") : ""}`}
+                  title={study ? tr("Study day. Tap to rest.") : tr("Rest day. Tap to study.")}
                   onClick={() => {
                     const next = study ? days.filter((x) => x !== d.wd) : [...days, d.wd].sort();
                     if (next.length) saveDays(next);
                   }}
                 >
                   <span className="cal-l">{d.letter}</span>
-                  <span className={`dot ${cls} ${d.today ? "today" : ""}`}>{d.mark === "gold" ? "★" : d.mark === "ink" ? "✓" : study ? "" : "rest"}</span>
+                  <span className={`dot ${cls} ${d.today ? "today" : ""}`}>{d.mark === "gold" ? "★" : d.mark === "ink" ? "✓" : study ? "" : tr("rest")}</span>
                 </button>
               );
             })}
@@ -203,7 +204,7 @@ function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; 
             onPointerDown={(e) => begin(e, "start")}
             onKeyDown={(e) => key(e, "start")}
             role="slider"
-            aria-label="When your study starts"
+            aria-label={tr("When your study starts")}
             aria-valuemin={0}
             aria-valuemax={DAY}
             aria-valuenow={start}
@@ -214,7 +215,7 @@ function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; 
             className="daybar-knob"
             onKeyDown={(e) => key(e, "move")}
             role="slider"
-            aria-label="Move your study time"
+            aria-label={tr("Move your study time")}
             aria-valuemin={0}
             aria-valuemax={DAY - dur}
             aria-valuenow={start}
@@ -226,7 +227,7 @@ function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; 
             onPointerDown={(e) => begin(e, "end")}
             onKeyDown={(e) => key(e, "end")}
             role="slider"
-            aria-label="When your study ends"
+            aria-label={tr("When your study ends")}
             aria-valuemin={0}
             aria-valuemax={DAY}
             aria-valuenow={start + dur}
@@ -235,11 +236,11 @@ function DayBar({ start, dur, onChange, onDone }: { start: number; dur: number; 
         </div>
       </div>
       <div className="daybar-ticks" aria-hidden="true">
-        <span>12 am</span>
-        <span>6 am</span>
-        <span>12 pm</span>
-        <span>6 pm</span>
-        <span>12 am</span>
+        <span>{tr("12 am")}</span>
+        <span>{tr("6 am")}</span>
+        <span>{tr("12 pm")}</span>
+        <span>{tr("6 pm")}</span>
+        <span>{tr("12 am")}</span>
       </div>
     </div>
   );

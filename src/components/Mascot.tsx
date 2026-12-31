@@ -2,16 +2,17 @@
 import { useId, useState, useMemo } from "react";
 import { COMPASS, DING, EXAMINER, SPROUT, TICK, WORM } from "./mascot-art";
 import { play } from "@/lib/client/sound";
+import { msg, tr } from "@/lib/i18n";
 
 type Kind = "ding" | "worm" | "examiner" | "tick" | "sprout" | "compass";
 
 const LABELS: Record<Kind, string> = {
-  ding: "Ding, the Porter's bell",
-  worm: "Wormsley the bookworm",
-  examiner: "The Examiner, a carved stone head",
-  tick: "Tick, the clock",
-  sprout: "Sprout, your streak plant",
-  compass: "Compass, the course architect",
+  ding: msg("Ding, the Porter's bell"),
+  worm: msg("Wormsley the bookworm"),
+  examiner: msg("The Examiner, a carved stone head"),
+  tick: msg("Tick, the clock"),
+  sprout: msg("Sprout, your streak plant"),
+  compass: msg("Compass, the course architect"),
 };
 
 export function Mascot({
@@ -52,7 +53,7 @@ export function Mascot({
     <button
       type="button"
       className={`mascot-btn ${className}`}
-      aria-label={LABELS[kind]}
+      aria-label={tr(LABELS[kind])}
       onClick={() => {
         setPoke((n) => n + 1);
         play(kind === "ding" ? "desk" : kind === "sprout" ? "grow" : "pop");

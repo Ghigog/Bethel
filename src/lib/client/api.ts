@@ -1,5 +1,6 @@
 "use client";
 import { noteSlip } from "./slips";
+import { tr } from "../i18n";
 
 export type StreamEvent = { type: string; [k: string]: unknown };
 
@@ -27,7 +28,7 @@ async function stream(url: string, body: BodyInit | object | null, onEvent: (e: 
     headers: isForm || body == null ? undefined : { "Content-Type": "application/json" },
   });
   if (!res.ok || !res.body) {
-    let msg = `Something went wrong (${res.status}).`;
+    let msg = tr("Something went wrong ({status}).", { status: res.status });
     try {
       msg = (await res.json()).error || msg;
     } catch {}
@@ -47,7 +48,7 @@ async function stream(url: string, body: BodyInit | object | null, onEvent: (e: 
       buf = buf.slice(i + 1);
       if (!line) continue;
       const e = JSON.parse(line) as StreamEvent;
-      if (e.type === "error") throw new Error(String(e.message || "Something went wrong."));
+      if (e.type === "error") throw new Error(String(e.message || tr("Something went wrong.")));
       if (e.type === "done") last = e;
       onEvent(e);
     }
@@ -67,6 +68,6 @@ async function ask<T>(url: string, method: string, body?: object | FormData): Pr
     headers: body == null || isForm ? undefined : { "Content-Type": "application/json" },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error || `Something went wrong (${res.status}).`);
+  if (!res.ok) throw new Error((data as { error?: string }).error || tr("Something went wrong ({status}).", { status: res.status }));
   return data as T;
 }

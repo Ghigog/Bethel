@@ -5,9 +5,10 @@ import { apiKey, provider } from "./settings";
 import { CliError, cliStatus, runCli } from "./cli";
 import { apiModel, cliModel, modelTitle, sawCliModel, type Step } from "./models";
 import { counter, type Used } from "./usage";
+import { tr } from "../i18n";
 
 export class NoKeyError extends Error {
-  constructor(msg = "No Claude API key yet. Add one in Settings, or switch to Claude Code.") {
+  constructor(msg = tr("No Claude API key yet. Add one in Settings, or switch to Claude Code.")) {
     super(msg);
   }
 }
@@ -67,8 +68,8 @@ function usedBy(msg: Anthropic.Beta.Messages.BetaMessage): Used[] {
 }
 
 function check(msg: Anthropic.Beta.Messages.BetaMessage) {
-  if (msg.stop_reason === "refusal") throw new Error("Claude declined this request. Try rewording it.");
-  if (msg.stop_reason === "max_tokens") throw new Error("The answer was too long and got cut off. Try again, or narrow the request.");
+  if (msg.stop_reason === "refusal") throw new Error(tr("Claude declined this request. Try rewording it."));
+  if (msg.stop_reason === "max_tokens") throw new Error(tr("The answer was too long and got cut off. Try again, or narrow the request."));
 }
 
 /** The JSON of a structured answer: the last text block. */
@@ -140,7 +141,7 @@ export async function generateJSON<T>(opts: {
     opts.again?.();
     msg = await ask(); // asking once more usually works
   }
-  if (missedSchema(msg)) throw new Error("Claude's answer came back in the wrong shape. Try again.");
+  if (missedSchema(msg)) throw new Error(tr("Claude's answer came back in the wrong shape. Try again."));
   check(msg);
   return JSON.parse(jsonOf(msg)) as T;
 }
@@ -231,7 +232,7 @@ export async function streamMarkdown(opts: { step: Step; system: string; content
       check(msg);
       break;
     }
-    if (round >= 5) throw new Error("Claude kept looking things up and didn't finish writing. Try again.");
+    if (round >= 5) throw new Error(tr("Claude kept looking things up and didn't finish writing. Try again."));
     messages.push({ role: "assistant", content: msg.content });
   }
   return opts.lookup ? finalText(blocks) : blocks.map((b) => (b.type === "text" ? b.text : "")).join("");
@@ -239,8 +240,8 @@ export async function streamMarkdown(opts: { step: Step; system: string; content
 
 function notReadyMessage(): string {
   const s = cliStatus(true);
-  if (!s.installed) return "Claude Code isn't installed on this computer. Install it and sign in, or use an API key in Settings.";
-  return 'Claude Code isn\'t signed in. Run "claude" in a terminal and sign in, then try again.';
+  if (!s.installed) return tr("Claude Code isn't installed on this computer. Install it and sign in, or use an API key in Settings.");
+  return tr("Claude Code isn't signed in. Run \"claude\" in a terminal and sign in, then try again.");
 }
 
 /** Cheap call to check a key works. */
@@ -250,8 +251,8 @@ export async function testKey(key: string): Promise<{ ok: true } | { ok: false; 
     await client(key).messages.create({ model: "claude-haiku-5-5", max_tokens: 1, messages: [{ role: "user", content: "Hi" }] });
     return { ok: true };
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return { ok: false, message: "That key was not accepted. Check you copied all of it." };
-    if (e instanceof Anthropic.APIConnectionError) return { ok: false, message: "Couldn't reach Anthropic from the server. Check its internet access." };
+    if (e instanceof Anthropic.AuthenticationError) return { ok: false, message: tr("That key was not accepted. Check you copied all of it.") };
+    if (e instanceof Anthropic.APIConnectionError) return { ok: false, message: tr("Couldn't reach Anthropic from the server. Check its internet access.") };
     return { ok: false, message: friendlyError(e) };
   }
 }
@@ -267,20 +268,22 @@ export function friendlyError(e: unknown): string {
     const type = body.error?.type || "";
     const code = body.error?.details?.error_code || "";
     const said = body.error?.message || e.message;
-    const ref = [code && `code ${code}`, e.requestID && `request ${e.requestID}`].filter(Boolean).join(", ");
-    const quote = (said ? ` Anthropic says: "${said}"` : "") + (ref ? ` (${ref})` : "");
+    const ref = [code && tr("code {code}", { code }), e.requestID && tr("request {requestID}", { requestID: e.requestID })].filter(Boolean).join(", ");
+    const quote = (said ? tr(" Anthropic says: \"{said}\"", { said }) : "") + (ref ? ` (${ref})` : "");
     const wait = Number(e.headers?.get?.("retry-after"));
-    if (e.status === 401 || type === "authentication_error") return `Your Claude API key was not accepted. Update it in Settings.${quote}`;
-    if (e.status === 403 || type === "permission_error") return `Your API key isn't allowed to do this.${quote}`;
+    if (e.status === 401 || type === "authentication_error") return tr("Your Claude API key was not accepted. Update it in Settings.{quote}", { quote });
+    if (e.status === 403 || type === "permission_error") return tr("Your API key isn't allowed to do this.{quote}", { quote });
     if (/credit|billing|balance/i.test(said) || type === "billing_error")
-      return `Your Anthropic API account is out of credit. API credit is separate from a Claude.ai or Claude Code plan: top it up at console.anthropic.com under Billing.${quote}`;
+      return tr("Your Anthropic API account is out of credit. API credit is separate from a Claude.ai or Claude Code plan: top it up at console.anthropic.com under Billing.{quote}", { quote });
     if (code === "enforced_spend_limit_reached")
-      return `Your Anthropic API account reached its monthly spend limit. Raise it at console.anthropic.com under Limits.${quote}`;
+      return tr("Your Anthropic API account reached its monthly spend limit. Raise it at console.anthropic.com under Limits.{quote}", { quote });
     if (e.status === 429 || type === "rate_limit_error")
-      return `Your API key hit Anthropic's rate limit${wait ? `. Try again in about ${Math.ceil(wait)} seconds` : ". Wait a minute and try again"}.${quote}`;
-    if (e.status === 529 || type === "overloaded_error") return "Claude is overloaded right now (that's on Anthropic's side, not your account). Try again in a minute.";
-    if (e.status && e.status >= 500) return `Anthropic had a server error (${e.status}). Try again in a minute.${quote}`;
-    return `Claude answered with an error${e.status ? ` (${e.status})` : ""}.${quote}`;
+      return wait
+        ? tr("Your API key hit Anthropic's rate limit. Try again in about {seconds} seconds.{quote}", { seconds: Math.ceil(wait), quote })
+        : tr("Your API key hit Anthropic's rate limit. Wait a minute and try again.{quote}", { quote });
+    if (e.status === 529 || type === "overloaded_error") return tr("Claude is overloaded right now (that's on Anthropic's side, not your account). Try again in a minute.");
+    if (e.status && e.status >= 500) return tr("Anthropic had a server error ({status}). Try again in a minute.{quote}", { status: e.status, quote });
+    return tr("Claude answered with an error{status}.{quote}", { status: e.status ? ` (${e.status})` : "", quote });
   }
   if (e instanceof Error) return e.message;
   return String(e);

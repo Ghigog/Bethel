@@ -6,6 +6,7 @@ import { ownPlace, type Section } from "@/lib/board/spec";
 import { unproject, worldSize, toWorld, fromWorld, type View } from "@/lib/board/geo";
 import { addPin, type Api, type El, getState, mapArea, marksOf, setState, showView } from "./scene";
 import type { MapMode } from "./OnBoard";
+import { tr } from "@/lib/i18n";
 
 /* The live map behind a map section. The whiteboard is transparent over the section's window and a MapLibre
    map sits underneath, moved every frame to match where the board has been scrolled and zoomed. In "move"
@@ -278,12 +279,12 @@ export function MapWindow({ api, section, host, mode, setMode }: { api: Api; sec
       <div ref={sheet} className={`map-sheet ${my || ""}`} data-map-sheet={section.id}>
         <div className="map-grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel} />
         <div className="map-tools">
-          <label title="Shade the hills and draw contour lines"><input type="checkbox" checked={relief} onChange={(e) => setState(api, section.id, { relief: e.target.checked })} /> Relief</label>
-          <label title="Show today's towns, roads and borders"><input type="checkbox" checked={modern} onChange={(e) => setModern(e.target.checked)} /> Modern places</label>
+          <label title={tr("Shade the hills and draw contour lines")}><input type="checkbox" checked={relief} onChange={(e) => setState(api, section.id, { relief: e.target.checked })} />{" "}{tr("Relief")}</label>
+          <label title={tr("Show today's towns, roads and borders")}><input type="checkbox" checked={modern} onChange={(e) => setModern(e.target.checked)} />{" "}{tr("Modern places")}</label>
         </div>
-        {far && <div className="map-note">This exercise is about a place of your own. Find it first: type its name or its latitude and longitude above the map, or press "Where I am".</div>}
-        {my === "move" && !far && <div className="map-note">Drag the map; scroll or pinch to zoom. Your marks stay on the ground they were drawn on.</div>}
-        {!liveTiles && !far && my !== "move" && <div className="map-note">The map could not be loaded, so this window is plain paper{relief ? " with the hills drawn on it" : ""} for now. Your marks are safe and still sit on the right ground.</div>}
+        {far && <div className="map-note">{tr("This exercise is about a place of your own. Find it first: type its name or its latitude and longitude above the map, or press \"Where I am\".")}</div>}
+        {my === "move" && !far && <div className="map-note">{tr("Drag the map; scroll or pinch to zoom. Your marks stay on the ground they were drawn on.")}</div>}
+        {!liveTiles && !far && my !== "move" && <div className="map-note">{tr("The map could not be loaded, so this window is plain paper{hills} for now. Your marks are safe and still sit on the right ground.", { hills: relief ? tr(" with the hills drawn on it") : "" })}</div>}
         <div className="map-credit">{credit(liveTiles, relief)}</div>
       </div>
     </>

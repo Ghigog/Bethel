@@ -7,6 +7,7 @@ import type { Professor } from "@/lib/professor";
 import type { At } from "@/lib/times";
 import { Hinge } from "./Hinge";
 import { useMeter } from "./useMeter";
+import { tr } from "@/lib/i18n";
 
 /** The exercise as notes on the board: the Briefing above the work, each Troubleshooting item beside its section, the Socratic Friction below. HTML. */
 export type BoardNotes = { title: string; briefing: string; troubles: { title: string; html: string; section: string }[]; friction: string };
@@ -40,7 +41,7 @@ export const BoardContext = createContext<{
 export const useBoard = () => useContext(BoardContext);
 
 // Excalidraw draws on a canvas and cannot be rendered on the server
-const BoardCanvas = dynamic(() => import("./BoardCanvas"), { ssr: false, loading: () => <div className="board-wait">Laying out the board…</div> });
+const BoardCanvas = dynamic(() => import("./BoardCanvas"), { ssr: false, loading: () => <div className="board-wait">{tr("Laying out the board…")}</div> });
 
 /** A lesson at work: its whiteboard fills the window, and the Viva Voce opens in a panel beside it. */
 export function Board({ children, held: heldAtFirst = false, untouched, ...props }: BoardProps & { children: React.ReactNode }) {
@@ -63,7 +64,7 @@ export function Board({ children, held: heldAtFirst = false, untouched, ...props
       todo,
       show: (id: string | null) => hand.current?.show(id),
       handIn: async () => {
-        if (!hand.current) throw new Error("The board is still opening. Try again in a moment.");
+        if (!hand.current) throw new Error(tr("The board is still opening. Try again in a moment."));
         await hand.current.handIn();
       },
       marks,
@@ -78,8 +79,8 @@ export function Board({ children, held: heldAtFirst = false, untouched, ...props
   );
   return (
     <div className="board">
-      <aside className="lesson-panel" aria-label="Viva Voce" hidden={!panel} onClickCapture={(e) => (e.target as HTMLElement).closest("a") && hand.current?.leave()}>
-        <button className="btn small alt panel-close" onClick={() => setPanel(false)}>Close</button>
+      <aside className="lesson-panel" aria-label={tr("Viva Voce")} hidden={!panel} onClickCapture={(e) => (e.target as HTMLElement).closest("a") && hand.current?.leave()}>
+        <button className="btn small alt panel-close" onClick={() => setPanel(false)}>{tr("Close")}</button>
         <BoardContext.Provider value={board}>{children}</BoardContext.Provider>
       </aside>
       {panel && <Hinge />}

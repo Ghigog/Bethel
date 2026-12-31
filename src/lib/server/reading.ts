@@ -3,6 +3,7 @@ import { getDb } from "./db";
 import { record } from "./events";
 import { parseDoc } from "./frontmatter";
 import { citedBook, Course, fileExists, getCourse, Lesson, Module, readFile, Reference, setReference, writeFile } from "./vault";
+import { tr } from "../i18n";
 
 /* A module's books: the References the syllabus gives it, and any other book its lessons quote. They are there for the
    student's own reference, ticked off on the course as they are read. Nothing plans or examines them. */
@@ -127,7 +128,7 @@ export function markQuotedBook(slug: string, moduleNumber: number, key: string, 
   const course = getCourse(slug);
   const mod = course?.modules.find((m) => m.number === moduleNumber);
   const book = course && mod && moduleReading(course, mod).find((b) => b.key === key && !b.refs.length);
-  if (!course || !book) throw new Error("Book not found.");
+  if (!course || !book) throw new Error(tr("Book not found."));
   getDb()
     .prepare(`INSERT INTO quoted_books (course, module, book, state) VALUES (?, ?, ?, ?) ON CONFLICT(course, module, book) DO UPDATE SET state = excluded.state`)
     .run(course.name, moduleNumber, key, state);
@@ -147,7 +148,7 @@ export function markReference(slug: string, moduleNumber: number, index: number,
   const course = getCourse(slug);
   const mod = course?.modules.find((m) => m.number === moduleNumber);
   const ref = mod?.references[index];
-  if (!course || !mod || !ref) throw new Error("Reference not found.");
+  if (!course || !mod || !ref) throw new Error(tr("Reference not found."));
   setReference(course, moduleNumber, index, state);
   if (state === "read" && ref.state !== "read") record("reading", { course: course.name, meta: { module: moduleNumber, ref: ref.text } });
 }

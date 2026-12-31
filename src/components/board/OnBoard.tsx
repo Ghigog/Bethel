@@ -6,31 +6,32 @@ import type { BoardSpec, Section } from "@/lib/board/spec";
 import { checkAnswer, clock, durationColumn, isCheck, words } from "@/lib/board/spec";
 import { gapNames, readBoard, type SectionWork } from "@/lib/board/extract";
 import { distanceKm, kmPerPx, niceCoord, niceKm, project, unproject } from "@/lib/board/geo";
-import { FONT_HAND } from "@/lib/board/layout";
+import { FONT_HAND, shownAsk } from "@/lib/board/layout";
 import type { Mark } from "@/lib/board/marks";
 import type { BoardNotes } from "../Board";
 import { Notes } from "./Notes";
 import { WritingPage } from "./WritingPage";
 import { addPhotos, addPin, type Api, boxText, byId, CONTROL_GAP, edit, type El, getState, giveRoom, growSection, live, make, mapArea, midGesture, photosIn, refitPages, removeLastPin, removePhoto, rewordFurniture, setBoxText, setCheck, setLayerHidden, setState, setText, tagOf } from "./scene";
+import { msg, tr, trn, uiLocale } from "@/lib/i18n";
 
 export type MapMode = { sid: string; mode: "move" | "pin" } | null;
 export type MapActions = { zoom: (sid: string, dz: number) => void; goTo: (sid: string, lon: number, lat: number, z?: number) => void; layerPictures: (s: Section) => void };
 
 const HINT: Partial<Record<Section["kind"], string>> = {
-  excerpt: "Paste the passage into the dashed box (double-click it first), then highlight and annotate with the pencil.",
-  slots: "Double-click a dashed box to write in it.",
-  table: "Double-click a cell to write in it.",
-  drawing: "Draw in this area with the pencil and shapes.",
-  figure: "Pick the pieces up, move them, and turn them with the round handle above a selected piece.",
-  cards: "Double-click a card to write on it. Drag the cards into order and join them with arrows.",
+  excerpt: msg("Paste the passage into the dashed box (double-click it first), then highlight and annotate with the pencil."),
+  slots: msg("Double-click a dashed box to write in it."),
+  table: msg("Double-click a cell to write in it."),
+  drawing: msg("Draw in this area with the pencil and shapes."),
+  figure: msg("Pick the pieces up, move them, and turn them with the round handle above a selected piece."),
+  cards: msg("Double-click a card to write on it. Drag the cards into order and join them with arrows."),
 };
 
 /** Where some or all of the places are yes/no checks, the hint says so. */
 function hintFor(s: Section): string {
   const asked = s.kind === "slots" ? s.items : s.kind === "table" ? s.columns : [];
   const checks = asked.filter(isCheck).length;
-  if (!checks) return HINT[s.kind]!;
-  return checks === asked.length ? "Tick the box for yes." : `${HINT[s.kind]} Tick a checkbox for yes.`;
+  if (!checks) return tr(HINT[s.kind]!);
+  return checks === asked.length ? tr("Tick the box for yes.") : `${tr(HINT[s.kind]!)} ${tr("Tick a checkbox for yes.")}`;
 }
 
 /** The controls of the Lab, on the whiteboard itself: each section's buttons, ticks and tools sit inside its frame, next to the
@@ -126,14 +127,14 @@ export function OnBoard({ paper, held, exercise, notes, marks, spec, api, rev, m
               <>
                 {HINT[s.kind] && <p className="lbl">{hintFor(s)}</p>}
                 {s.kind === "prediction" && <Prediction s={s} api={api} text={w.lines[0] || ""} />}
-                {s.kind === "statement" && <Count text={typed} limit={s.words} hint="Double-click the dashed box to write." />}
+                {s.kind === "statement" && <Count text={typed} limit={s.words} hint={tr("Double-click the dashed box to write.")} />}
                 {s.kind === "writing" && (
                   <div className="row" style={{ gap: 10 }}>
-                    <button className="btn small" onClick={() => setPage(s)}>Open the page</button>
+                    <button className="btn small" onClick={() => setPage(s)}>{tr("Open the page")}</button>
                     <Count text={getState(api, s.id).text || ""} limit={s.words} />
                   </div>
                 )}
-                {s.kind === "table" && s.feed && <p className="lbl">Some cells fill themselves from “{spec.sections.find((x) => x.id === s.feed)?.title}”.</p>}
+                {s.kind === "table" && s.feed && <p className="lbl">{tr("Some cells fill themselves from “{title}”.", { title: spec.sections.find((x) => x.id === s.feed)?.title })}</p>}
                 {s.kind === "trials" && s.waitMinutes > 0 && <Wait s={s} api={api} />}
                 {s.kind === "map" && <MapPins s={s} api={api} spec={spec} />}
                 {s.success.length > 0 && <DoneWhen s={s} />}
@@ -219,7 +220,7 @@ function Exercise({ html, x, y, phone, folded, free }: { html: string; x: number
   return (
     <div ref={el} className="exercise" style={{ left: x, top: y - 34, width: phone ? 460 : open ? 760 : 460 }}>
       <button className="exercise-title" onClick={toggle} aria-expanded={open}>
-        <span className="grow">The exercise in full</span>
+        <span className="grow">{tr("The exercise in full")}</span>
         <span aria-hidden>{open ? "▾" : "▸"}</span>
       </button>
       {open && <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
@@ -246,10 +247,10 @@ export function Sections({ spec, api, rev, point, show }: { spec: BoardSpec; api
   const doing = work.filter((w) => w.section.kind !== "instruction");
   return (
     <div ref={box} className="sections">
-      <button className="btn small alt" onClick={() => setOpen(!open)} aria-expanded={open}>Sections</button>
+      <button className="btn small alt" onClick={() => setOpen(!open)} aria-expanded={open}>{tr("Sections")}</button>
       {open && (
         <div className="sections-list">
-          <span className="lbl">{doing.filter((w) => !w.missing.length).length} of {doing.length} complete</span>
+          <span className="lbl">{tr("{done} of {total} complete", { done: doing.filter((w) => !w.missing.length).length, total: doing.length })}</span>
           {spec.sections.map((s, n) => (
             <button key={s.id} onClick={() => { show(s.id); point(s.id); setOpen(false); }}>
               <span className={`sections-dot ${s.kind === "instruction" ? "na" : !work[n].missing.length ? "on" : work[n].empty ? "" : "half"}`} />
@@ -269,7 +270,7 @@ function Count({ text, limit, hint }: { text: string; limit: number; hint?: stri
   const n = words(text);
   return (
     <p className="lbl">
-      <b style={{ color: limit && n > limit ? "#b3261e" : undefined }}>{n}{limit ? ` / ${limit}` : ""} words</b>
+      <b style={{ color: limit && n > limit ? "#b3261e" : undefined }}>{limit ? tr("{n} / {limit} words", { n, limit }) : trn(n, "{n} word", "{n} words")}</b>
       {hint ? ` · ${hint}` : ""}
     </p>
   );
@@ -294,8 +295,8 @@ function Checklist({ s, api }: { s: Section; api: Api }) {
  *  ticked, and any other words are left as they are, with no checkbox over them. */
 function Checks({ s, api }: { s: Section; api: Api }) {
   const places = s.kind === "table"
-    ? s.rows.flatMap((r, i) => s.columns.flatMap((c, j) => (isCheck(c) ? [{ key: `cell:${i}:${j}`, label: `${r || `Row ${i + 1}`}: ${c}` }] : [])))
-    : s.items.flatMap((item, i) => (isCheck(item) ? [{ key: `slot:${i}`, label: item }] : []));
+    ? s.rows.flatMap((r, i) => s.columns.flatMap((c, j) => (isCheck(c) ? [{ key: `cell:${i}:${j}`, label: `${r || tr("Row {n}", { n: i + 1 })}: ${shownAsk(c)}` }] : [])))
+    : s.items.flatMap((item, i) => (isCheck(item) ? [{ key: `slot:${i}`, label: shownAsk(item) }] : []));
   if (!places.length) return null;
   const editing = (api.getAppState().editingTextElement as El | null)?.containerId;
   // words or pictures laid loose over the place are the student's answer too
@@ -323,11 +324,11 @@ function lacking(w: SectionWork): string {
 
 /** One line under the work: what is still missing, and a button that outlines it. */
 function Left({ w, on, point }: { w: SectionWork; on: boolean; point: (on: boolean) => void }) {
-  if (!w.missing.length) return <p className="left done">✓ Section complete</p>;
+  if (!w.missing.length) return <p className="left done">{tr("✓ Section complete")}</p>;
   return (
     <div className="left">
-      <span title={gapNames(w.gaps, 40)}>Still missing: {lacking(w)}</span>
-      <button className="linkish" onClick={() => point(!on)} aria-pressed={on}>{on ? "Hide" : "Show me"}</button>
+      <span title={gapNames(w.gaps, 40)}>{tr("Still missing: {lacking}", { lacking: lacking(w) })}</span>
+      <button className="linkish" onClick={() => point(!on)} aria-pressed={on}>{on ? tr("Hide") : tr("Show me")}</button>
     </div>
   );
 }
@@ -342,7 +343,7 @@ function Outline({ api, sid, at }: { api: Api; sid: string; at: string }) {
 function DoneWhen({ s }: { s: Section }) {
   return (
     <div className="kpi">
-      <span className="lbl">Done when</span>
+      <span className="lbl">{tr("Done when")}</span>
       {s.success.map((item, i) => (
         <p key={i}>{item}</p>
       ))}
@@ -359,11 +360,11 @@ function Prediction({ s, api, text }: { s: Section; api: Api; text: string }) {
     setState(api, s.id, { locked: new Date().toISOString() });
     api.updateScene({ appState: { selectedElementIds: {} } });
   }
-  if (st.locked) return <p className="lbl">🔒 Locked {new Date(st.locked).toLocaleString()}. The Examiner sees that you wrote it before you began.</p>;
+  if (st.locked) return <p className="lbl">{tr("🔒 Locked {when}. The Examiner sees that you wrote it before you began.", { when: new Date(st.locked).toLocaleString(uiLocale()) })}</p>;
   return (
     <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
-      <button className="btn small" style={{ flex: "none" }} disabled={empty} onClick={lock}>Lock my prediction</button>
-      <p className="lbl">Double-click the dashed box to write. Once locked it cannot be changed.</p>
+      <button className="btn small" style={{ flex: "none" }} disabled={empty} onClick={lock}>{tr("Lock my prediction")}</button>
+      <p className="lbl">{tr("Double-click the dashed box to write. Once locked it cannot be changed.")}</p>
     </div>
   );
 }
@@ -390,8 +391,8 @@ function PhotoButton({ api, sid, slot, label }: { api: Api; sid: string; slot: s
           try { setUnread(await addPhotos(api, sid, slot, files)); } finally { setBusy(false); }
         }} />
         <div className="slot-photo-add">
-          {unread > 0 && <span role="alert">{unread === 1 ? "One file" : `${unread} files`} could not be opened. Try JPEG or PNG.</span>}
-          <button className="btn small alt" disabled={busy} onClick={() => input.current?.click()} aria-label={`Add ${has ? "more photos" : "photos"}: ${label}`}>{busy ? "Adding…" : has ? "＋ Add" : "＋ Photos"}</button>
+          {unread > 0 && <span role="alert">{trn(unread, "One file could not be opened. Try JPEG or PNG.", "{n} files could not be opened. Try JPEG or PNG.")}</span>}
+          <button className="btn small alt" disabled={busy} onClick={() => input.current?.click()} aria-label={has ? tr("Add more photos: {label}", { label }) : tr("Add photos: {label}", { label })}>{busy ? tr("Adding…") : has ? tr("＋ Add") : tr("＋ Photos")}</button>
         </div>
       </div>
       {shots.map((e, i) => (
@@ -399,7 +400,7 @@ function PhotoButton({ api, sid, slot, label }: { api: Api; sid: string; slot: s
           // the button goes with its photo: hand the keyboard back to the board, so that Ctrl+Z works at once
           ev.currentTarget.closest<HTMLElement>(".excalidraw")?.focus({ preventScroll: true });
           removePhoto(api, sid, slot, e.id);
-        }} title="Remove this photo" aria-label={`Remove photo ${i + 1} of ${shots.length}: ${label}`}>×</button>
+        }} title={tr("Remove this photo")} aria-label={tr("Remove photo {n} of {total}: {label}", { n: i + 1, total: shots.length, label })}>×</button>
       ))}
     </>
   );
@@ -411,7 +412,7 @@ function Watches({ s, api, spec }: { s: Section; api: Api; spec: BoardSpec }) {
   const timers = s.items.map((_, i) => st.timers?.[i] || null);
   function put(i: number, t: { start?: number; ms?: number } | null) {
     setState(api, s.id, { timers: timers.map((x, j) => (j === i ? t : x)) });
-    setText(api, `${s.id}:time:${i}`, t?.ms != null ? `⏱ ${clock(t.ms)}` : t?.start ? `⏱ started ${new Date(t.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "⏱ not started");
+    setText(api, `${s.id}:time:${i}`, t?.ms != null ? `⏱ ${clock(t.ms)}` : t?.start ? tr("⏱ started {when}", { when: new Date(t.start).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" }) }) : tr("⏱ not started"));
     // a stopped watch writes its time into any table that asked for it, in the column that holds a duration
     if (t?.ms == null) return;
     for (const table of spec.sections.filter((x) => x.kind === "table" && x.feed === s.id)) {
@@ -425,11 +426,11 @@ function Watches({ s, api, spec }: { s: Section; api: Api; spec: BoardSpec }) {
     const card = byId(api, `${s.id}:card:${i}`);
     if (!el || !card) return null;
     return (
-      <div key={i} className="watch" role="group" aria-label={`Stopwatch: ${item}`} style={{ left: card.x + 8, top: el.y - 5, width: card.width - 16 }}>
+      <div key={i} className="watch" role="group" aria-label={tr("Stopwatch: {item}", { item })} style={{ left: card.x + 8, top: el.y - 5, width: card.width - 16 }}>
         <span className={`watch-clock ${t?.start ? "run" : ""}`}>⏱ {t?.ms != null ? clock(t.ms) : t?.start ? clock(Date.now() - t.start) : "0:00"}</span>
-        {!t && <button className="btn small" onClick={() => put(i, { start: Date.now() })}>Start</button>}
-        {t?.start && <button className="btn small" onClick={() => put(i, { ms: Date.now() - t.start! })}>Stop</button>}
-        {t?.ms != null && <button className="btn small alt grey" onClick={() => put(i, null)}>Reset</button>}
+        {!t && <button className="btn small" onClick={() => put(i, { start: Date.now() })}>{tr("Start")}</button>}
+        {t?.start && <button className="btn small" onClick={() => put(i, { ms: Date.now() - t.start! })}>{tr("Stop")}</button>}
+        {t?.ms != null && <button className="btn small alt grey" onClick={() => put(i, null)}>{tr("Reset")}</button>}
       </div>
     );
   });
@@ -444,17 +445,15 @@ function Wait({ s, api }: { s: Section; api: Api }) {
     if (left !== null && left <= 0 && !told.current) {
       told.current = true;
       try { new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=").play().catch(() => {}); } catch {}
-      if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("The wait is over", { body: s.title });
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(tr("The wait is over"), { body: s.title });
     }
   }, [left, s.title]);
   if (left === null)
     return (
-      <button className="btn small alt" onClick={() => { if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission(); told.current = false; setState(api, s.id, { waitFrom: Date.now() }); }}>
-        Start the {s.waitMinutes}-minute wait
-      </button>
+      <button className="btn small alt" onClick={() => { if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission(); told.current = false; setState(api, s.id, { waitFrom: Date.now() }); }}>{tr("Start the {waitMinutes}-minute wait", { waitMinutes: s.waitMinutes })}</button>
     );
-  if (left > 0) return <p className="lbl"><b>{clock(left)}</b> of the wait left. Keep this page open and Bethel will tell you.</p>;
-  return <p className="note warm">The {s.waitMinutes}-minute wait is over.</p>;
+  if (left > 0) return <p className="lbl"><b>{clock(left)}</b>{" "}{tr("of the wait left. Keep this page open and Bethel will tell you.")}</p>;
+  return <p className="note warm">{tr("The {waitMinutes}-minute wait is over.", { waitMinutes: s.waitMinutes })}</p>;
 }
 
 /** The map's tools, in a band along its top edge. */
@@ -484,15 +483,15 @@ function MapTools({ s, api, mode, setMode, map }: { s: Section; api: Api; mode: 
     edit(api, () => undefined, els);
   }
   function here(pin = true) {
-    if (!navigator.geolocation) return setFound("This device cannot tell Bethel where it is.");
-    setFound("Finding you…");
+    if (!navigator.geolocation) return setFound(tr("This device cannot tell Bethel where it is."));
+    setFound(tr("Finding you…"));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setFound(null);
         map.goTo(s.id, pos.coords.longitude, pos.coords.latitude, Math.max(st.view?.z || 0, 14));
         if (pin) addPin(api, s, pos.coords.longitude, pos.coords.latitude);
       },
-      () => setFound("Bethel could not get your position. Drop the pin by hand."),
+      () => setFound(tr("Bethel could not get your position. Drop the pin by hand.")),
       { enableHighAccuracy: true, timeout: 15000 },
     );
   }
@@ -500,17 +499,17 @@ function MapTools({ s, api, mode, setMode, map }: { s: Section; api: Api; mode: 
     const m = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
     if (m) return map.goTo(s.id, Number(m[2]), Number(m[1]), (st.view?.z ?? 0) < 8 ? 11 : undefined);
     if (!q.trim()) return;
-    setFound("Looking…");
+    setFound(tr("Looking…"));
     try {
       // OpenStreetMap's place search: one request, only when the student asks for it
       const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q.trim())}`);
       const hit = ((await r.json()) as { lon: string; lat: string; display_name: string }[])[0];
-      if (!hit) return setFound("No place by that name. Try latitude, longitude (31.32, 45.64).");
+      if (!hit) return setFound(tr("No place by that name. Try latitude, longitude (31.32, 45.64)."));
       setFound(hit.display_name);
       // from a view of the whole world, come down to the place itself
       map.goTo(s.id, Number(hit.lon), Number(hit.lat), (st.view?.z ?? 0) < 8 ? 11 : undefined);
     } catch {
-      setFound("The place search could not be reached. Type latitude, longitude instead (31.32, 45.64).");
+      setFound(tr("The place search could not be reached. Type latitude, longitude instead (31.32, 45.64)."));
     }
   }
   // the ruler: select a line or arrow drawn on the map and read its length off the ground
@@ -527,48 +526,48 @@ function MapTools({ s, api, mode, setMode, map }: { s: Section; api: Api; mode: 
   return (
     <>
       <div className="tools">
-        <button className={`btn small ${mode === "move" ? "" : "alt"}`} onClick={() => setMode(mode === "move" ? null : "move")}>{mode === "move" ? "Done moving" : "Move the map"}</button>
-        <button className="btn small alt" onClick={() => map.zoom(s.id, 1)} aria-label="Zoom the map in">＋</button>
-        <button className="btn small alt" onClick={() => map.zoom(s.id, -1)} aria-label="Zoom the map out">－</button>
+        <button className={`btn small ${mode === "move" ? "" : "alt"}`} onClick={() => setMode(mode === "move" ? null : "move")}>{mode === "move" ? tr("Done moving") : tr("Move the map")}</button>
+        <button className="btn small alt" onClick={() => map.zoom(s.id, 1)} aria-label={tr("Zoom the map in")}>＋</button>
+        <button className="btn small alt" onClick={() => map.zoom(s.id, -1)} aria-label={tr("Zoom the map out")}>－</button>
         <span className="find">
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} placeholder="Find a place, or 31.32, 45.64" aria-label="Find a place" />
-          <button className="btn small alt" onClick={() => void search()}>Go</button>
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} placeholder={tr("Find a place, or 31.32, 45.64")} aria-label={tr("Find a place")} />
+          <button className="btn small alt" onClick={() => void search()}>{tr("Go")}</button>
         </span>
-        <button className="btn small alt" onClick={() => here(false)}>Where I am</button>
+        <button className="btn small alt" onClick={() => here(false)}>{tr("Where I am")}</button>
       </div>
       <div className="tools">
         {(s.pins > 0 || pins.length > 0) && (
           <>
-            <span className="lbl"><b>Pins</b> {pins.length}{s.pins ? ` of ${s.pins}` : ""}</span>
-            <button className={`btn small ${mode === "pin" ? "" : "alt"}`} onClick={() => setMode(mode === "pin" ? null : "pin")}>{mode === "pin" ? "Click the map…" : "Pin a site"}</button>
-            <button className="btn small alt" onClick={() => here()}>Pin where I stand</button>
-            <button className="btn small alt grey" disabled={!pins.length} onClick={() => removeLastPin(api, s.id)}>Remove last</button>
+            <span className="lbl"><b>{tr("Pins")}</b> {pins.length}{s.pins ? tr(" of {pins}", { pins: s.pins }) : ""}</span>
+            <button className={`btn small ${mode === "pin" ? "" : "alt"}`} onClick={() => setMode(mode === "pin" ? null : "pin")}>{mode === "pin" ? tr("Click the map…") : tr("Pin a site")}</button>
+            <button className="btn small alt" onClick={() => here()}>{tr("Pin where I stand")}</button>
+            <button className="btn small alt grey" disabled={!pins.length} onClick={() => removeLastPin(api, s.id)}>{tr("Remove last")}</button>
           </>
         )}
-        {s.circlesKm.length > 0 && <span className="lbl"><b>Compass</b></span>}
+        {s.circlesKm.length > 0 && <span className="lbl"><b>{tr("Compass")}</b></span>}
         {s.circlesKm.map((km) => (
-          <button key={km} className="btn small alt" disabled={!pins.length} title={pins.length ? "" : "Pin a site first"} onClick={() => compass(km)}>{niceKm(km)} circle</button>
+          <button key={km} className="btn small alt" disabled={!pins.length} title={pins.length ? "" : tr("Pin a site first")} onClick={() => compass(km)}>{tr("{niceKm} circle", { niceKm: niceKm(km) })}</button>
         ))}
       </div>
       <div className="tools">
-        <span className="lbl"><b>Layers</b></span>
+        <span className="lbl"><b>{tr("Layers")}</b></span>
         {layers.map((l, n) => {
           const i = n - 1;
           const hidden = (st.hidden || []).includes(i);
           return (
             <span key={n} className={`layer ${lit === i ? "on" : ""}`}>
-              <button onClick={() => light(i)} aria-pressed={lit === i} title="Draw on this layer, in its colour">
+              <button onClick={() => light(i)} aria-pressed={lit === i} title={tr("Draw on this layer, in its colour")}>
                 <i style={{ background: l.colour }} /> {n ? `${n} · ` : ""}{l.name}
               </button>
-              <button onClick={() => setLayerHidden(api, s.id, i, !hidden)} aria-label={`${hidden ? "Show" : "Hide"} ${l.name}`} title={hidden ? "Show" : "Hide"}>{hidden ? "◌" : "👁"}</button>
+              <button onClick={() => setLayerHidden(api, s.id, i, !hidden)} aria-label={`${hidden ? tr("Show") : tr("Hide")} ${l.name}`} title={hidden ? tr("Show") : tr("Hide")}>{hidden ? "◌" : "👁"}</button>
             </span>
           );
         })}
-        {s.layers.length > 0 && <button className="btn small alt" onClick={() => map.layerPictures(s)}>Download each layer</button>}
+        {s.layers.length > 0 && <button className="btn small alt" onClick={() => map.layerPictures(s)}>{tr("Download each layer")}</button>}
       </div>
       {/* one line, always there, so the map does not shift when it has something to say */}
       <div className="lbl say">
-        {length !== null ? <><b>Ruler</b> · the selected line is <b>{niceKm(length)}</b> on the ground. <button className="linkish" onClick={label}>Label it</button></> : found ? <span title={found}>{found}</span> : <><b>Ruler</b> · draw a line on the map and select it to read its length.</>}
+        {length !== null ? <><b>{tr("Ruler")}</b>{" "}{tr("· the selected line is")}{" "}<b>{niceKm(length)}</b>{" "}{tr("on the ground.")}{" "}<button className="linkish" onClick={label}>{tr("Label it")}</button></> : found ? <span title={found}>{found}</span> : <><b>{tr("Ruler")}</b>{" "}{tr("· draw a line on the map and select it to read its length.")}</>}
       </div>
     </>
   );
@@ -605,7 +604,7 @@ function MapPins({ s, api, spec }: { s: Section; api: Api; spec: BoardSpec }) {
         <label key={i} className="pin">
           <span className="pin-n">{i + 1}</span>
           <span className="grow">
-            <input className="input" defaultValue={p.name} placeholder="Name this place" onBlur={(e) => e.target.value !== p.name && rename(i, e.target.value.trim())} />
+            <input className="input" defaultValue={p.name} placeholder={tr("Name this place")} onBlur={(e) => e.target.value !== p.name && rename(i, e.target.value.trim())} />
             <span className="lbl">{niceCoord(p.lon, p.lat)}</span>
           </span>
         </label>

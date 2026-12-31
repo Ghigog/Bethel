@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { streamPost } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import { Mascot } from "./Mascot";
+import { tr } from "@/lib/i18n";
 
 
 /**
@@ -19,7 +20,7 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
   const [chars, setChars] = useState(job?.chars || 0);
   const stageStart = useRef(job?.stageChars || 0);
   const latest = useRef(job?.chars || 0);
-  const [stage, setStage] = useState<{ label: string; step: number; steps: number }>(job?.stage || { label: "Reading the syllabus", step: 0, steps: 1 });
+  const [stage, setStage] = useState<{ label: string; step: number; steps: number }>(job?.stage || { label: tr("Reading the syllabus"), step: 0, steps: 1 });
   const [model, setModel] = useState(job?.model || "");
   const [err, setErr] = useState<string | null>(job && !running ? job.error || null : null);
   const [done, setDone] = useState<{ title: string }[] | null>(null);
@@ -78,7 +79,7 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
   if (done)
     return (
       <div className="stack">
-        <div className="note warm"><b>Module {numeral} is open.</b> Lesson 1 is ready.</div>
+        <div className="note warm"><b>{tr("Module {numeral} is open.", { numeral })}</b>{" "}{tr("Lesson 1 is ready.")}</div>
         {done.map((l, i) => (
           <div key={i} className="mod-card" style={{ animationDelay: `${i * 0.08}s` }}>
             <b>{i + 1}</b>
@@ -97,14 +98,14 @@ export function UnlockModule({ slug, module, numeral, hasKey, auto = false, job 
         <div className="panel pad row" aria-live="polite">
           <Mascot kind="worm" size={64} busy />
           <div className="grow">
-            <div className="lbl" style={{ fontWeight: 800 }}>{model ? `Claude: ${model} is ${stage.label[0].toLowerCase()}${stage.label.slice(1)}` : stage.label}…</div>
+            <div className="lbl" style={{ fontWeight: 800 }}>{model ? tr("Claude: {model} is {doing}", { model, doing: stage.label[0].toLowerCase() + stage.label.slice(1) }) : stage.label}…</div>
             <div className="bar" style={{ marginTop: 6 }}><div className="fill" style={{ width: `${Math.max(4, pct)}%` }} /></div>
           </div>
         </div>
       ) : (
-        <button className={`btn ${auto && !err ? "ding-go" : ""}`} onClick={go}>{err ? "Try again" : `Unlock Module ${numeral}`}</button>
+        <button className={`btn ${auto && !err ? "ding-go" : ""}`} onClick={go}>{err ? tr("Try again") : tr("Unlock Module {numeral}", { numeral })}</button>
       )}
-      {err && <div className="note err"><b>Module {numeral} wasn't finished.</b> {err}</div>}
+      {err && <div className="note err"><b>{tr("Module {numeral} wasn't finished.", { numeral })}</b> {err}</div>}
     </div>
   );
 }

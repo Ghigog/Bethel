@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { JobState } from "@/lib/server/jobs";
 import { streamPost } from "@/lib/client/api";
+import { tr } from "@/lib/i18n";
 
 /**
  * A lesson of the module's outline that isn't written yet, greyed out in the module's menu. The one that is `due` shows
@@ -15,7 +16,7 @@ export function NextLesson({ slug, module, number, title, hours, challenge, due,
   const [stage, setStage] = useState(job?.stage || { label: "", step: 0, steps: 2 });
   const [model, setModel] = useState(job?.model || "");
   const [chars, setChars] = useState((job?.chars || 0) - (job?.stageChars || 0)); // written in this stage
-  const [err, setErr] = useState<string | null>(job?.status === "error" ? job.error || "It stopped part way." : null);
+  const [err, setErr] = useState<string | null>(job?.status === "error" ? job.error || tr("It stopped part way.") : null);
   const watching = useRef<AbortController | null>(null);
 
   async function follow(start: boolean) {
@@ -65,18 +66,18 @@ export function NextLesson({ slug, module, number, title, hours, challenge, due,
       <span className="stn" style={{ width: 22, height: 22, fontSize: 11 }}>{number}</span>
       <span className="grow" style={{ minWidth: 0 }}>
         <b style={{ fontSize: 15 }}>{title}</b>
-        {challenge && <span className="lbl" style={{ display: "block" }}>Grand Challenge</span>}
+        {challenge && <span className="lbl" style={{ display: "block" }}>{tr("Grand Challenge")}</span>}
         {busy && doing ? (
           <span aria-live="polite">
-            <span className="lbl" style={{ display: "block" }}>{model ? `Claude: ${model} is ${doing[0].toLowerCase()}${doing.slice(1)}` : doing}…</span>
+            <span className="lbl" style={{ display: "block" }}>{model ? tr("Claude: {model} is {doing}", { model, doing: doing[0].toLowerCase() + doing.slice(1) }) : doing}…</span>
             <span className="bar" style={{ marginTop: 6 }}><span className="fill" style={{ width: `${Math.max(4, pct)}%` }} /></span>
           </span>
         ) : (
           <span className="lbl" style={{ display: "block" }}>{hours} h</span>
         )}
-        {due && err && <span className="note err" style={{ display: "block", marginTop: 6 }}><b>Lesson {number} wasn't finished.</b> {err}</span>}
+        {due && err && <span className="note err" style={{ display: "block", marginTop: 6 }}><b>{tr("Lesson {number} wasn't finished.", { number })}</b> {err}</span>}
       </span>
-      {busy ? <span className="pill blue">Being written</span> : due ? <button type="button" className="btn small" onClick={() => void follow(true)}>{err ? "Try again" : "Write it now"}</button> : <span className="pill">Not yet written</span>}
+      {busy ? <span className="pill blue">{tr("Being written")}</span> : due ? <button type="button" className="btn small" onClick={() => void follow(true)}>{err ? tr("Try again") : tr("Write it now")}</button> : <span className="pill">{tr("Not yet written")}</span>}
     </div>
   );
 }

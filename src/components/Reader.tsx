@@ -13,6 +13,7 @@ import type { Mark, TallyRow } from "@/lib/board/marks";
 import { questionPart } from "@/lib/times";
 import { useMeter } from "./useMeter";
 import { useViva, VivaChat } from "./VivaChat";
+import { tr, trn } from "@/lib/i18n";
 
 /** May a board be handed in with work still to do on it? The Examiner marks what is missing. */
 const ALLOW_UNFINISHED = true;
@@ -47,7 +48,7 @@ export function Reader(props: {
   reflections: { date: string; after: "read" | "exercise"; text: string }[];
 }) {
   const router = useRouter();
-  const who = props.by ? shortName(props.by) : "The Examiner";
+  const who = props.by ? shortName(props.by) : tr("The Examiner");
   const [stage, setStage] = useState<Stage>(props.stage);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -155,7 +156,7 @@ export function Reader(props: {
       before: async () => {
         if (ask && said.trim()) {
           await api(`/api/lessons/${props.lessonId}`, "POST", { step: "reflect", after: ask, text: said });
-          setKept((k) => [...k, { date: "Today", after: ask, text: said }]);
+          setKept((k) => [...k, { date: tr("Today"), after: ask, text: said }]);
         }
         setAsk(null);
         // held from this moment: what the Examiner reads and what is on the board must be the same thing
@@ -196,7 +197,7 @@ export function Reader(props: {
     setErr(null);
     try {
       const r = await api<{ reflection: { date: string; after: "read" | "exercise"; text: string } }>(`/api/lessons/${props.lessonId}`, "POST", { step: "reflect", after: ask, text: said });
-      setKept((k) => [...k, { ...r.reflection, date: "Today" }]);
+      setKept((k) => [...k, { ...r.reflection, date: tr("Today") }]);
       setAsk(null);
       play("tap");
     } catch (e) {
@@ -207,7 +208,7 @@ export function Reader(props: {
   }
 
   const at = { read: 0, exercise: 1, viva: 2, done: 3 }[stage];
-  const next = shown + 1 === EXERCISE ? "Exercise" : shown + 1 === VIVA ? "Viva Voce" : props.pages[shown + 1]?.title;
+  const next = shown + 1 === EXERCISE ? tr("Exercise") : shown + 1 === VIVA ? tr("Viva Voce") : props.pages[shown + 1]?.title;
   const tab = (i: number, label: string, title: string, done: boolean) => (
     <button key={i} role="tab" aria-selected={shown === i} aria-label={title} title={title} className={`${shown === i ? "on" : ""} ${done ? "past" : ""}`} onClick={() => turn(i)}>
       {done && i >= PAGES ? "✓ " : ""}{label}
@@ -221,21 +222,21 @@ export function Reader(props: {
           {props.by ? (
             <div className="panel-professor">
               <ProfessorFace face={props.by.face} size={72} alive />
-              <div><b>{props.by.name.replace(/^Professor\s+/i, "")}</b><div className="lbl">Professor</div></div>
+              <div><b>{props.by.name.replace(/^Professor\s+/i, "")}</b><div className="lbl">{tr("Professor")}</div></div>
             </div>
           ) : (
             <>
               <div className="kicker">{props.heading.kicker}</div>
-              <b>Viva Voce</b>
+              <b>{tr("Viva Voce")}</b>
             </>
           )}
         </div>
       )}
       {!props.onBoard && <div className="lesson-bar">
-        <div className="seg lesson-tabs" role="tablist" aria-label="The lesson">
-        {props.pages.map((p, i) => tab(i, String(i + 1), `Page ${i + 1}: ${p.title}`, at > 0))}
-        {tab(EXERCISE, "Exercise", "Exercise", at > 1)}
-        {tab(VIVA, "Viva Voce", "Viva Voce", at > 2)}
+        <div className="seg lesson-tabs" role="tablist" aria-label={tr("The lesson")}>
+        {props.pages.map((p, i) => tab(i, String(i + 1), tr("Page {n}: {title}", { n: i + 1, title: p.title }), at > 0))}
+        {tab(EXERCISE, tr("Exercise"), tr("Exercise"), at > 1)}
+        {tab(VIVA, tr("Viva Voce"), tr("Viva Voce"), at > 2)}
         </div>
       </div>}
 
@@ -243,9 +244,9 @@ export function Reader(props: {
         <div className="ora-close enter">
           <label className="field">
             <span className="ora">{props.closing}</span>
-            <textarea className="textarea" rows={2} value={said} onChange={(e) => setSaid(e.target.value)} maxLength={1000} placeholder="A line is enough. Or leave it." />
+            <textarea className="textarea" rows={2} value={said} onChange={(e) => setSaid(e.target.value)} maxLength={1000} placeholder={tr("A line is enough. Or leave it.")} />
           </label>
-          {said.trim() && <button className="btn small alt" disabled={busy} onClick={keep}>Keep this with the lesson</button>}
+          {said.trim() && <button className="btn small alt" disabled={busy} onClick={keep}>{tr("Keep this with the lesson")}</button>}
         </div>
       )}
 
@@ -276,7 +277,7 @@ export function Reader(props: {
               <div dangerouslySetInnerHTML={{ __html: e.html }} />
             </article>
           ))}
-          {!props.exercises.length && <div className="note">This lesson has no exercise written for it. Do its Lab Protocol, then say so below.</div>}
+          {!props.exercises.length && <div className="note">{tr("This lesson has no exercise written for it. Do its Lab Protocol, then say so below.")}</div>}
         </>
       )}
 
@@ -290,11 +291,11 @@ export function Reader(props: {
         />
       )}
 
-      {shut && !board?.todo && <div className="lbl">The board is still opening…</div>}
+      {shut && !board?.todo && <div className="lbl">{tr("The board is still opening…")}</div>}
 
       {shown === VIVA && shut && !!board?.todo && (
         <details className="todo" open>
-          <summary>The Viva Voce opens when the board is complete: {board.todo.length} {board.todo.length === 1 ? "section" : "sections"} to go</summary>
+          <summary>{trn(board.todo.length, "The Viva Voce opens when the board is complete: {n} section to go", "The Viva Voce opens when the board is complete: {n} sections to go")}</summary>
           <ul>
             {board.todo.map((t) => (
               <li key={t.id}><button onClick={() => board.show(t.id)}>{t.title}</button> <span className="lbl">{t.what.join(", ")}{t.names ? `: ${t.names}` : ""}</span></li>
@@ -306,11 +307,11 @@ export function Reader(props: {
                 <NeedsAgent className="btn small alt" />
               ) : warned ? (
                 <>
-                  <div>{who} will see every empty section and unticked box, and will mark them.</div>
-                  <button className="btn small alt" disabled={busy} onClick={handIn}>Hand it in as it is</button>
+                  <div>{tr("{who} will see every empty section and unticked box, and will mark them.", { who })}</div>
+                  <button className="btn small alt" disabled={busy} onClick={handIn}>{tr("Hand it in as it is")}</button>
                 </>
               ) : (
-                <button className="btn small alt grey" onClick={() => setWarned(true)}>Hand it in unfinished</button>
+                <button className="btn small alt grey" onClick={() => setWarned(true)}>{tr("Hand it in unfinished")}</button>
               )}
             </div>
           )}
@@ -321,61 +322,61 @@ export function Reader(props: {
         <div className="stack enter">
           {stage === "done" && !chat.busy && (
             <div className="note warm">
-              <b>Passed.</b> {props.verdict} {props.vivaDone && <Link href={`/viva/${props.lessonId}`}>Read {props.by ? who : "the Examiner"}'s notes</Link>}
+              <b>{tr("Passed.")}</b> {props.verdict && tr(props.verdict)} {props.vivaDone && <Link href={`/viva/${props.lessonId}`}>{tr("Read {examiner}'s notes", { examiner: props.by ? who : tr("the Examiner") })}</Link>}
             </div>
           )}
           {props.onBoard ? (
             chat.busy ? (
-              <div className="lbl" role="status">Reading your board…</div>
+              <div className="lbl" role="status">{tr("Reading your board…")}</div>
             ) : chat.error ? (
               <>
                 <div className="note err" role="alert">{chat.error}</div>
-                <button className="btn" onClick={handIn}>Try again</button>
+                <button className="btn" onClick={handIn}>{tr("Try again")}</button>
               </>
             ) : (
               finished && (
                 <>
-                  {stage !== "done" && <div className="note warm"><b>Your board is complete.</b> {who} reads it as it stands, with every photo, map and drawing on it, and asks you about it.</div>}
-                  {props.hasKey ? <button className={`btn ${stage === "done" ? "alt" : ""}`} disabled={busy} onClick={handIn}>{stage === "done" ? "Sit it again" : "Begin the Viva Voce"}</button> : <NeedsAgent />}
+                  {stage !== "done" && <div className="note warm"><b>{tr("Your board is complete.")}</b>{" "}{tr("{who} reads it as it stands, with every photo, map and drawing on it, and asks you about it.", { who })}</div>}
+                  {props.hasKey ? <button className={`btn ${stage === "done" ? "alt" : ""}`} disabled={busy} onClick={handIn}>{stage === "done" ? tr("Sit it again") : tr("Begin the Viva Voce")}</button> : <NeedsAgent />}
                 </>
               )
             )
           ) : props.openViva ? (
-            <Link className="btn" href={`/viva/${props.lessonId}`}>Go on with the Viva Voce</Link>
+            <Link className="btn" href={`/viva/${props.lessonId}`}>{tr("Go on with the Viva Voce")}</Link>
           ) : stage === "viva" ? (
             <>
-              <div className="note warm"><b>Ready for the Viva Voce.</b> {who} will ask about your work. Bring it with you.</div>
-              <Link className="btn" href={`/viva/${props.lessonId}`}>Enter the Examination Hall</Link>
+              <div className="note warm"><b>{tr("Ready for the Viva Voce.")}</b>{" "}{tr("{who} will ask about your work. Bring it with you.", { who })}</div>
+              <Link className="btn" href={`/viva/${props.lessonId}`}>{tr("Enter the Examination Hall")}</Link>
             </>
           ) : (
-            stage !== "done" && <div className="note">The Viva Voce comes after the exercise. {who} reads your work and asks you about it.</div>
+            stage !== "done" && <div className="note">{tr("The Viva Voce comes after the exercise. {who} reads your work and asks you about it.", { who })}</div>
           )}
         </div>
       )}
 
       {!chatting && !props.onBoard && <div className="pager">
-        {shown > 0 ? <button className="btn alt" onClick={() => turn(shown - 1)}>‹ Back</button> : <span />}
+        {shown > 0 ? <button className="btn alt" onClick={() => turn(shown - 1)}>{tr("‹ Back")}</button> : <span />}
         {shown === PAGES - 1 && stage === "read" ? (
           // the last page turns like the others: on to the exercise, and that marks the lesson read
-          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>Next: Exercise</span> ›</button>
+          <button className="btn" disabled={busy} onClick={() => mark("read")}><span>{tr("Next: Exercise")}</span> ›</button>
         ) : shown === EXERCISE && at < 2 ? (
-          <button className="btn" disabled={busy} onClick={() => mark("exercise")}><span>I've done the exercise</span></button>
+          <button className="btn" disabled={busy} onClick={() => mark("exercise")}><span>{tr("I've done the exercise")}</span></button>
         ) : shown < VIVA ? (
-          <button className="btn" onClick={() => turn(shown + 1)}><span>Next: {next}</span> ›</button>
+          <button className="btn" onClick={() => turn(shown + 1)}><span>{tr("Next: {next}", { next })}</span> ›</button>
         ) : <span />}
       </div>}
 
       {!chatting && kept.length > 0 && (
         <details className="module">
-          <summary><span className="mnum">¶</span><b className="grow">Your reflections</b><span className="pill">{kept.length}</span></summary>
+          <summary><span className="mnum">¶</span><b className="grow">{tr("Your reflections")}</b><span className="pill">{kept.length}</span></summary>
           <div className="pad stack" style={{ gap: 8 }}>
             {kept.map((x, i) => (
               <div key={i}>
-                <div className="lbl">{x.date} · {x.after === "read" ? "after reading" : "after the exercise"}</div>
+                <div className="lbl">{x.date} · {x.after === "read" ? tr("after reading") : tr("after the exercise")}</div>
                 <div>{x.text}</div>
               </div>
             ))}
-            <div className="lbl">Kept beside the lesson in your vault. {who} reads them at the Viva Voce.</div>
+            <div className="lbl">{tr("Kept beside the lesson in your vault. {who} reads them at the Viva Voce.", { who })}</div>
           </div>
         </details>
       )}
@@ -386,8 +387,8 @@ export function Reader(props: {
         <Link href={props.nextLesson.href} className="sess">
           <i style={{ background: "var(--blue)" }} />
           <div className="grow">
-            <b>Next: {props.nextLesson.title}</b>
-            {!props.nextLesson.written && <div className="lbl">Being written</div>}
+            <b>{tr("Next: {title}", { title: props.nextLesson.title })}</b>
+            {!props.nextLesson.written && <div className="lbl">{tr("Being written")}</div>}
           </div>
           <span aria-hidden>›</span>
         </Link>

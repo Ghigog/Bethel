@@ -12,6 +12,7 @@ import type { Professor } from "../professor";
 import { type Language, readLanguage } from "../language";
 import { countFor } from "./usage";
 import { meetProfessor, professorBlock, professorOf } from "./professor";
+import { tr } from "../i18n";
 
 /* The lecture that opens a lesson: the professor at the whiteboard. Kept beside the lesson as "Lesson N - Title.lecture.json".
    The voice is made in the student's browser, so the server holds only what is said and drawn. */
@@ -85,7 +86,7 @@ export async function planLecture(sections: { title: string; text: string }[], b
     if (!a.sound) throw e;
   }
   const best = b?.sound && (b.faults.length <= a.faults.length || !a.sound) ? b : a;
-  if (!best.sound) throw new Error("Claude's plan for the lecture could not be used. Try again.");
+  if (!best.sound) throw new Error(tr("Claude's plan for the lecture could not be used. Try again."));
   return best.kept;
 }
 
@@ -103,7 +104,7 @@ export function voiceFor(lesson: Lesson): { by: Professor | null; language: Lang
 export async function prepareLecture(lesson: Lesson, r: Report = {}): Promise<void> {
   const { data, body } = parseDoc(readFile(lesson.path));
   const sections = lectureSections(body);
-  if (!sections.length) throw new Error("This lesson is too short for a lecture.");
+  if (!sections.length) throw new Error(tr("This lesson is too short for a lecture."));
   const course = getCourse(lesson.id.split("/")[0]);
   writeLecture(lesson.path, await countFor(lesson.id, async () => planLecture(sections, course && (await speakerOf(course)), r, readLanguage(data.language))));
 }

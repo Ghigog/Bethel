@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { play } from "@/lib/client/sound";
 import { SIDE_COOKIE } from "@/lib/side";
 import { Hinge } from "./Hinge";
+import { tr } from "@/lib/i18n";
 
 /** A room whose status screen, the side bar, folds away. On desktop the button is on the touch screen, beside the
     divider, and the bar closes completely. On a phone, where the bar comes first, the button is at the top of it and
@@ -10,7 +11,7 @@ import { Hinge } from "./Hinge";
     the right way round from the start. */
 export function FoldingRoom({ name, folded: initial, top, children }: { name: string; folded: boolean; top: ReactNode; children: ReactNode }) {
   const [folded, setFolded] = useState(initial);
-  const label = folded ? "Show the side bar" : "Hide the side bar";
+  const label = folded ? tr("Show the side bar") : tr("Hide the side bar");
   const toggle = (where: "only-desk" | "only-phone") => (
     <button
       type="button"

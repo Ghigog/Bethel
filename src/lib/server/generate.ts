@@ -15,6 +15,7 @@ import { examinerRecord, recordBlock } from "./memory";
 import { addSections, type BoardSpec, normaliseSpec, SPEC_SCHEMA } from "../board/spec";
 import { writeSpec } from "./board";
 import { lectureSections, planLecture, speakerOf, writeLecture } from "./lecture";
+import { msg, tr } from "../i18n";
 
 const SYSTEM = (phase: Phase, language?: Language) => systemPrompt(phase, language);
 
@@ -34,9 +35,9 @@ export function exampleLesson(): { main: string; exercise: string | null; viva: 
 /* ---------- ARCHITECTUS: draft a new course ---------- */
 
 export const DEPTHS = {
-  sampler: { label: "Sampler", modules: "3 to 4 modules", hint: "a taster, about 20 to 40 hours" },
-  standard: { label: "Standard", modules: "8 to 10 modules", hint: "a full course, about 100 to 150 hours" },
-  deep: { label: "Deep", modules: "10 to 12 modules", hint: "a deep programme, 150 hours or more" },
+  sampler: { label: msg("Sampler"), modules: "3 to 4 modules", hint: msg("a taster, about 20 to 40 hours") },
+  standard: { label: msg("Standard"), modules: "8 to 10 modules", hint: msg("a full course, about 100 to 150 hours") },
+  deep: { label: msg("Deep"), modules: "10 to 12 modules", hint: msg("a deep programme, 150 hours or more") },
 } as const;
 export type Depth = keyof typeof DEPTHS;
 
@@ -49,7 +50,7 @@ export function cleanCourseName(subject: string): string {
  *  gets hold of it themselves. */
 export async function draftSyllabus(opts: { name: string; request: string; material: string; depth: Depth; weeklyHours: number; onModel?: (name: string) => void; onText: (t: string) => void }): Promise<Course> {
   const base = cleanCourseName(opts.name);
-  if (!base) throw new Error("Give the course a name first.");
+  if (!base) throw new Error(tr("Give the course a name first."));
   const request = opts.request.trim();
   const material = opts.material.trim();
   const d = DEPTHS[opts.depth] || DEPTHS.standard;
@@ -147,14 +148,14 @@ export function restoreSetAside(slug: string, moduleNumber: number): boolean {
  *  (see ahead.ts). If Claude stops part way, the outline is kept and the next try goes on from it. */
 export async function unlockModule(slug: string, moduleNumber: number, onEvent: (e: UnlockEvent) => void = () => {}): Promise<string> {
   const course = getCourse(slug);
-  if (!course) throw new Error("Course not found.");
+  if (!course) throw new Error(tr("Course not found."));
   const mod = course.modules.find((m) => m.number === moduleNumber);
-  if (!mod) throw new Error("Module not found in the syllabus.");
+  if (!mod) throw new Error(tr("Module not found in the syllabus."));
   // a module that has lessons is never written again: they and the progress on them are the student's
-  if (mod.lessons.length) throw new Error("This module already has lessons.");
+  if (mod.lessons.length) throw new Error(tr("This module already has lessons."));
   const r = reporter(onEvent);
   if (!mod.planned.length) {
-    r.stage("lessonMap", "Laying out the lessons", 0, 5);
+    r.stage("lessonMap", tr("Laying out the lessons"), 0, 5);
     await countFor(`${slug}/${toRoman(mod.number).toLowerCase()}`, () => outlineModule(course, mod, r));
   }
   return (await nextLesson(slug, moduleNumber, r, 1, 5))!;
@@ -299,7 +300,7 @@ async function outlineModule(course: Course, mod: Module, r: Reporter) {
     onModel: r.onModel,
     content: [...context, { type: "text", text: `Pass 1. The student wishes to tackle ${modName}. Give the Lesson Map plan now.${remember}` }],
   });
-  if (!plan.lessons.length) throw new Error("Claude didn't plan any lessons. Try again.");
+  if (!plan.lessons.length) throw new Error(tr("Claude didn't plan any lessons. Try again."));
   writeOutline(
     mod.dir || `${course.dir}/Module ${mod.numeral}`,
     plan.lessons.map((l, i) => ({
@@ -349,7 +350,7 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
   // a draft from before there was a choice is in English
   const language: Language = draft.body ? readLanguage(draft.language) : getSettings().language;
   if (!draft.body) {
-    r.stage(by, `Writing Lesson ${l.number}: ${l.title}`, step, steps);
+    r.stage(by, tr("Writing Lesson {number}: {title}", { number: l.number, title: l.title }), step, steps);
     const md = await streamMarkdown({
       step: by,
       system: SYSTEM("protocolus", language),
@@ -375,22 +376,22 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
   // the exercise is where a module's Grand Challenge is worked out, so the last one is written by the same model as its lesson
   const exerciseBy: Step = isLast ? by : "exercise";
   if (!draft.exercise) {
-    r.stage(exerciseBy, `Writing the exercise for Lesson ${l.number}`, step + 1, steps);
+    r.stage(exerciseBy, tr("Writing the exercise for Lesson {number}", { number: l.number }), step + 1, steps);
     draft.exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", language, step: exerciseBy, onText: (t) => r.tick(t.length), onModel: r.onModel });
-    if (!draft.exercise) throw new Error(`Claude didn't write the exercise for Lesson ${l.number}. Try again.`);
+    if (!draft.exercise) throw new Error(tr("Claude didn't write the exercise for Lesson {number}. Try again.", { number: l.number }));
     writeFile(draftPath, JSON.stringify(draft));
   }
-  r.stage("board", `Laying out the whiteboard for Lesson ${l.number}`, step + 2, steps);
+  r.stage("board", tr("Laying out the whiteboard for Lesson {number}", { number: l.number }), step + 2, steps);
   const plan = () => planBoard(body, draft.exercise!, dossierNames(course), () => r.tick(1), r.onModel, language);
   const spec = (await plan()) || (await plan());
   // the student's work happens on the board, so a lesson is not opened without one
-  if (!spec) throw new Error(`Claude couldn't lay out the whiteboard for Lesson ${l.number}. Try again.`);
+  if (!spec) throw new Error(tr("Claude couldn't lay out the whiteboard for Lesson {number}. Try again.", { number: l.number }));
   const path = `${mod.dir}/Lesson ${l.number} - ${l.title}.md`;
   writeSpec(path, spec);
   // the lecture is a help, not a condition: without one the lesson opens all the same, and the student can ask for it there
   const sections = lectureSections(body);
   if (sections.length) {
-    r.stage("lecture", `Preparing the lecture for Lesson ${l.number}`, step + 3, steps);
+    r.stage("lecture", tr("Preparing the lecture for Lesson {number}", { number: l.number }), step + 3, steps);
     try {
       writeLecture(path, await planLecture(sections, await speakerOf(course), { onProgress: () => r.tick(1), onModel: r.onModel }, language));
     } catch (e) {
@@ -406,7 +407,7 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
 
 export async function writeExercise(lessonId: string, focus: string, onText: (t: string) => void, onModel?: (name: string) => void): Promise<string> {
   const found = getLesson(lessonId);
-  if (!found) throw new Error("Lesson not found.");
+  if (!found) throw new Error(tr("Lesson not found."));
   const { lesson, course } = found;
   const text = readFile(lesson.path);
   const doc = parseDoc(text);

@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { getCourse, getLesson } from "./vault";
 import { REPORT_MAX, SLIPS_MAX, withoutSecrets, type Report, type Slip } from "../report";
+import { tr } from "../i18n";
 
 /* Problems students report, kept in app.db for whoever looks after Bethel. Nothing that writes, teaches or examines
    may read them: only the Reports page does. */
@@ -26,7 +27,7 @@ function placeOf(page: string): { lesson: string | null; place: string } {
 
 export function saveReport(b: Record<string, unknown>, browser = ""): number {
   const text = cut(b.text, REPORT_MAX);
-  if (!text) throw new Error("Say what went wrong first.");
+  if (!text) throw new Error(tr("Say what went wrong first."));
   const page = cut(b.page, 500);
   const slips: Slip[] = (Array.isArray(b.slips) ? b.slips : [])
     .slice(-SLIPS_MAX)
@@ -49,5 +50,5 @@ export function openReports(): number {
 }
 
 export function markReport(id: number, done: boolean) {
-  if (!getDb().prepare(`UPDATE reports SET done = ? WHERE id = ?`).run(done ? 1 : 0, id).changes) throw new Error("That report isn't there.");
+  if (!getDb().prepare(`UPDATE reports SET done = ? WHERE id = ?`).run(done ? 1 : 0, id).changes) throw new Error(tr("That report isn't there."));
 }

@@ -6,6 +6,7 @@ import type { BoardSpec } from "@/lib/board/spec";
 import { type Box, inView, union } from "@/lib/board/slides";
 import type { Api } from "./scene";
 import { paneOf } from "./Slides";
+import { tr } from "@/lib/i18n";
 
 /* The professor's pen as they mark a board: one hand, that goes from mark to mark and draws each as it would be drawn by hand,
    with the view going from section to section along with it. The marks are already in their places on the mark layer, unseen
@@ -191,7 +192,7 @@ export function MarkingPen({ api, spec, sheet, placed, keyOf, marking, wrote }: 
         sheet,
       )}
       {pane && more && !marking.following && createPortal(
-        <button className="btn small marking-follow" onClick={() => { if (job.current) job.current.sent = null; marking.follow(); }}>Follow {marking.name === "The Examiner" ? "the Examiner" : marking.name}</button>,
+        <button className="btn small marking-follow" onClick={() => { if (job.current) job.current.sent = null; marking.follow(); }}>{tr("Follow {the}", { the: marking.name === tr("The Examiner") ? tr("the Examiner") : marking.name })}</button>,
         pane,
       )}
     </>

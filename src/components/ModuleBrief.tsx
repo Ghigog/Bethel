@@ -1,5 +1,6 @@
 import { renderMarkdown } from "@/lib/markdown";
 import { listify, splitChallenge } from "@/lib/brief";
+import { tr } from "@/lib/i18n";
 
 const html = (md: string) => ({ __html: renderMarkdown(listify(md)) });
 
@@ -13,8 +14,8 @@ export function ModuleBrief({ anchor, challenge, hours }: { anchor: string; chal
           <summary className="brief-head">
             <span className="brief-badge" aria-hidden>⚓</span>
             <div>
-              <div className="kicker">Introductory anchor</div>
-              <div className="brief-title">What you'll master</div>
+              <div className="kicker">{tr("Introductory anchor")}</div>
+              <div className="brief-title">{tr("What you'll master")}</div>
             </div>
           </summary>
           <div className="prose brief-body" dangerouslySetInnerHTML={html(anchor)} />
@@ -25,8 +26,8 @@ export function ModuleBrief({ anchor, challenge, hours }: { anchor: string; chal
           <summary className="brief-head">
             <span className="brief-badge" aria-hidden>⚑</span>
             <div>
-              <div className="kicker">Grand Challenge{hours ? ` · about ${hours} h` : ""}</div>
-              <div className="brief-title">{c.title || "To finish the module"}</div>
+              <div className="kicker">{tr("Grand Challenge")}{hours ? tr(" · about {hours} h", { hours }) : ""}</div>
+              <div className="brief-title">{c.title || tr("To finish the module")}</div>
             </div>
           </summary>
           {c.body && <div className="prose brief-body" dangerouslySetInnerHTML={html(c.body)} />}
@@ -54,8 +55,8 @@ export function ApparatusBrief({ md }: { md: string }) {
           </svg>
         </span>
         <div>
-          <div className="kicker">Apparatus</div>
-          <div className="brief-title">What you'll need</div>
+          <div className="kicker">{tr("Apparatus")}</div>
+          <div className="brief-title">{tr("What you'll need")}</div>
         </div>
       </summary>
       <div className="prose brief-body" dangerouslySetInnerHTML={{ __html: renderMarkdown(md) }} />

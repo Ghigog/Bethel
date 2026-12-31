@@ -7,6 +7,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeKatex from "rehype-katex";
 import rehypeStringify from "rehype-stringify";
 import { visit } from "unist-util-visit";
+import { msg, tr } from "./i18n";
 
 /* Isomorphic Obsidian-flavoured Markdown renderer: callouts, ==highlights==,
    [[wikilinks]], ![[embeds]], $math$, tables and task lists. */
@@ -127,12 +128,47 @@ function rehypeSafe() {
   };
 }
 
+/* The headings every lesson, exercise and Viva note has. In the files they are always English, since the app finds its way
+   by them (prompts/adapters/language-shape.md); they are put in the student's language only as they are shown. */
+const FIXED = [
+  msg("The Proctor's Statement"), msg("Reading List"), msg("Anchor"), msg("Challenge"), msg("Heuristic"), msg("Apparatus"), msg("References"), msg("The Final Capstone"),
+  msg("The Cartographer's Directive"), msg("The Theoretical Anchor"), msg("The Practical Logic"), msg("The Lab Protocol"), msg("The KPI (Success State)"), msg("Scholar's Library"),
+  msg("Temporal Weight"), msg("Deep Work Block"), msg("Recovery Period"), msg("The Synaptic Bridge"), msg("The Scholar's Friction"),
+  msg("Briefing"), msg("Praxis"), msg("Socratic Friction"), msg("Troubleshooting"), msg("Session Clock"), msg("NotebookLM Directive"), msg("The work"), msg("Lesson"), msg("Grand Challenge"),
+  msg("On the Board"), msg("What the board shows"), msg("Final Verdict"), msg("Pass with Distinction"), msg("Pass"), msg("Re-examine"), msg("Academic Critique"), msg("Precision"), msg("Deviation"),
+  msg("Questions"), msg("Stress-Test Questions"), msg("Blind Spot"), msg("Review Before Moving On"), msg("Earlier Blind Spots"), msg("Resolved in this examination"), msg("Earlier Faults"), msg("Put right in this examination"), msg("Evidence of Work"),
+];
+/** Lines of a Viva note that are always the same, shown whole. */
+const LINES = new Set([msg("Follow-up:"), msg("These questions are designed to force manipulation of variables in your mental model."), msg("The exercise, on its board beside the lesson.")]);
+const fixedBy = new Map(FIXED.map((f) => [f.toLowerCase(), f]));
+
+/** A heading as the student reads it: the fixed ones, with or without a number, and "Lesson 3: …", "Exercise I - …". */
+export function shownHeading(text: string): string {
+  const m = text.match(/^(\s*(?:\d+[.)]\s+)?)([\s\S]*?)(\s*)$/)!;
+  const said = fixedBy.get(m[2].replace(/’/g, "'").toLowerCase());
+  if (said) return m[1] + tr(said) + m[3];
+  return text.replace(/^(\s*)(Module|Lesson|Exercise)(?=\s+(?:[IVXLC]+|\d+)\b)/, (_, gap: string, word: string) => gap + (word === "Module" ? tr("Module") : word === "Lesson" ? tr("Lesson") : tr("Exercise"))).replace(/\(Grand Challenge\)/, () => `(${tr("Grand Challenge")})`);
+}
+
+function remarkFixedHeadings() {
+  return (tree: Node) => {
+    visit(tree, (node: Node) => {
+      if (node.type === "text" && LINES.has(node.value.trim())) node.value = tr(node.value.trim());
+      if (node.type !== "heading" && node.type !== "calloutLabel") return;
+      const words: Node[] = [];
+      visit(node, "text", (t: Node) => void words.push(t));
+      if (words.length) words[0].value = shownHeading(words[0].value);
+    });
+  };
+}
+
 export function renderMarkdown(md: string, opts: Opts = {}): string {
   const file = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath)
     .use(remarkCallouts)
+    .use(remarkFixedHeadings)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeSafe)

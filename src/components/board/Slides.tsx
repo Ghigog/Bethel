@@ -8,6 +8,7 @@ import { readBoard } from "@/lib/board/extract";
 import { between, type Box, boxBetween, downTo, type Pane, union, type View, viewOf } from "@/lib/board/slides";
 import { type Api, byId, live } from "./scene";
 import { lectureId, lectureSlides, NARROW_BAR, type Teacher } from "./useLecture";
+import { msg, tr } from "@/lib/i18n";
 
 /** What is being looked at: a slide by its id (a section's, or one of the notes below), or null for the whole board.
  *  A new object each time it is asked for, so asking for the slide already open brings it back into view. */
@@ -21,9 +22,9 @@ const SLOW_MS = 1000;
 const NAME = 28; // room for a section's name above its frame
 const EDGE = 12;
 const NOTES: Record<NoteSlide, { name: string; at: string; /** it hangs upwards from its top line */ up: boolean }> = {
-  briefing: { name: "Briefing", at: ".board-note.briefing", up: true },
-  exercise: { name: "The exercise", at: ".exercise", up: true },
-  friction: { name: "Socratic Friction", at: ".board-note.friction", up: false },
+  briefing: { name: msg("Briefing"), at: ".board-note.briefing", up: true },
+  exercise: { name: msg("The exercise"), at: ".exercise", up: true },
+  friction: { name: msg("Socratic Friction"), at: ".board-note.friction", up: false },
 };
 const noteOf = (id: string) => (id in NOTES ? NOTES[id as NoteSlide] : null);
 const find = (at: string) => document.querySelector<HTMLElement>(`.board-canvas .on-board ${at}`);
@@ -232,26 +233,26 @@ export function Slides({ api, spec, rev, held, marks, tally, before, after, slid
   return (
     <>
       {sheet && createPortal(<div ref={hole} className={`slide-hole${at ? " on" : ""}`} />, sheet)}
-      <nav className="slides" aria-label="Sections of the board">
-        {at && more && <button className="slides-more" onClick={down}>More below ↓</button>}
-        <button className="btn small alt" onClick={() => go(at ? null : last.current)}>{at ? "Whole board" : "Back to slides"}</button>
+      <nav className="slides" aria-label={tr("Sections of the board")}>
+        {at && more && <button className="slides-more" onClick={down}>{tr("More below ↓")}</button>}
+        <button className="btn small alt" onClick={() => go(at ? null : last.current)}>{at ? tr("Whole board") : tr("Back to slides")}</button>
         <div className="slides-mid">
-          <span className="slides-name" aria-live="polite">{!at ? "The whole board" : several > 1 ? (several === teacher!.lecture.slides.length ? "The whole lecture" : "Two drawings side by side") : dots[n].name}</span>
+          <span className="slides-name" aria-live="polite">{!at ? tr("The whole board") : several > 1 ? (several === teacher!.lecture.slides.length ? tr("The whole lecture") : tr("Two drawings side by side")) : tr(dots[n].name)}</span>
           <span className="slides-dots">
             {dots.map((d) => (
-              <button key={d.id} className={`slides-dot ${d.state}`} onClick={() => go(d.id)} aria-current={d.id === at ? "step" : undefined} aria-label={`${d.name}${SAID[d.state]}`} title={d.name} />
+              <button key={d.id} className={`slides-dot ${d.state}`} onClick={() => go(d.id)} aria-current={d.id === at ? "step" : undefined} aria-label={`${tr(d.name)}${tr(SAID[d.state])}`} title={tr(d.name)} />
             ))}
           </span>
         </div>
-        <button className="btn small alt" disabled={!at || prev < 0} onClick={() => go(dots[prev].id)}>‹ Back</button>
+        <button className="btn small alt" disabled={!at || prev < 0} onClick={() => go(dots[prev].id)}>{tr("‹ Back")}</button>
         {viva && at && next >= dots.length ? (
-          <button className="btn small" onClick={viva.toggle} aria-expanded={viva.open}>Viva Voce ›</button>
+          <button className="btn small" onClick={viva.toggle} aria-expanded={viva.open}>{tr("Viva Voce ›")}</button>
         ) : (
-          <button className="btn small" disabled={!at || next >= dots.length} onClick={() => go(dots[next].id)}>Next ›</button>
+          <button className="btn small" disabled={!at || next >= dots.length} onClick={() => go(dots[next].id)}>{tr("Next ›")}</button>
         )}
       </nav>
     </>
   );
 }
 
-const SAID: Record<Dot["state"], string> = { teach: ", in the lecture", note: "", empty: ", not started", half: ", started", done: ", complete", wrong: ", marked in red", mixed: ", marked in blue" };
+const SAID: Record<Dot["state"], string> = { teach: msg(", in the lecture"), note: "", empty: msg(", not started"), half: msg(", started"), done: msg(", complete"), wrong: msg(", marked in red"), mixed: msg(", marked in blue") };

@@ -1,8 +1,9 @@
 /** Tokens a lesson used, by step: read for the first time, read again from Claude's cache, and written (thinking included). */
+import { msg, tr } from "./i18n";
 export type LessonTokens = { total: number; steps: { step: string; fresh: number; again: number; written: number }[] };
 
-const NAMES: Record<string, string> = { lesson: "Lesson", grandChallenge: "Lesson and exercise", exercise: "Exercise", board: "Whiteboard", lecture: "Lecture", professor: "Professor", viva: "Viva Voce" };
-export const stepName = (step: string) => NAMES[step] || step;
+const NAMES: Record<string, string> = { lesson: msg("Lesson"), grandChallenge: msg("Lesson and exercise"), exercise: msg("Exercise"), board: msg("Whiteboard"), lecture: msg("Lecture"), professor: msg("Professor"), viva: msg("Viva Voce") };
+export const stepName = (step: string) => tr(NAMES[step] || step);
 
 /** 940, 12.3k, 184k, 1.2M */
 export function shortCount(n: number): string {

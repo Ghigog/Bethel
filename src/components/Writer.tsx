@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { renderMarkdown } from "@/lib/markdown";
 import { continueBlock, prefixLines, wordCount, wrap, type Edit } from "@/lib/compose";
+import { tr, trn } from "@/lib/i18n";
 
 /** A roomy Markdown writing desk for long answers: headings, lists, quotes, bold and italic,
     a full-page mode, and a draft kept on this device until it is sent. The writing shows as it
@@ -135,14 +136,14 @@ export function Writer({
   }
 
   const tools: { k: string; title: string; label: React.ReactNode; run: () => void }[] = [
-    { k: "h2", title: "Heading", label: <b>H</b>, run: () => apply((t, s, e) => prefixLines(t, s, e, "## ")) },
-    { k: "h3", title: "Subheading", label: <b style={{ fontSize: 12 }}>H3</b>, run: () => apply((t, s, e) => prefixLines(t, s, e, "### ")) },
-    { k: "b", title: "Bold (Ctrl+B)", label: <b>B</b>, run: () => apply((t, s, e) => wrap(t, s, e, "**", "bold")) },
-    { k: "i", title: "Italic (Ctrl+I)", label: <i style={{ fontFamily: "Georgia, serif" }}>I</i>, run: () => apply((t, s, e) => wrap(t, s, e, "*", "italic")) },
-    { k: "ul", title: "Bulleted list", label: "•", run: () => apply((t, s, e) => prefixLines(t, s, e, "- ")) },
-    { k: "ol", title: "Numbered list", label: "1.", run: () => apply((t, s, e) => prefixLines(t, s, e, "1. ")) },
-    { k: "q", title: "Quote", label: "❝", run: () => apply((t, s, e) => prefixLines(t, s, e, "> ")) },
-    { k: "c", title: "Code", label: <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 12 }}>{"</>"}</span>, run: () => apply((t, s, e) => wrap(t, s, e, "`", "code")) },
+    { k: "h2", title: tr("Heading"), label: <b>H</b>, run: () => apply((t, s, e) => prefixLines(t, s, e, "## ")) },
+    { k: "h3", title: tr("Subheading"), label: <b style={{ fontSize: 12 }}>H3</b>, run: () => apply((t, s, e) => prefixLines(t, s, e, "### ")) },
+    { k: "b", title: tr("Bold (Ctrl+B)"), label: <b>B</b>, run: () => apply((t, s, e) => wrap(t, s, e, "**", "bold")) },
+    { k: "i", title: tr("Italic (Ctrl+I)"), label: <i style={{ fontFamily: "Georgia, serif" }}>I</i>, run: () => apply((t, s, e) => wrap(t, s, e, "*", "italic")) },
+    { k: "ul", title: tr("Bulleted list"), label: "•", run: () => apply((t, s, e) => prefixLines(t, s, e, "- ")) },
+    { k: "ol", title: tr("Numbered list"), label: "1.", run: () => apply((t, s, e) => prefixLines(t, s, e, "1. ")) },
+    { k: "q", title: tr("Quote"), label: "❝", run: () => apply((t, s, e) => prefixLines(t, s, e, "> ")) },
+    { k: "c", title: tr("Code"), label: <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 12 }}>{"</>"}</span>, run: () => apply((t, s, e) => wrap(t, s, e, "`", "code")) },
   ];
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -219,7 +220,7 @@ export function Writer({
           ))}
         </div>
         <span className="grow" />
-        <button type="button" className="writer-full" onClick={() => setFull((f) => !f)} title={full ? "Back to the page (Esc)" : "Write on the whole page"} aria-label={full ? "Back to the page" : "Write on the whole page"}>
+        <button type="button" className="writer-full" onClick={() => setFull((f) => !f)} title={full ? tr("Back to the page (Esc)") : tr("Write on the whole page")} aria-label={full ? tr("Back to the page") : tr("Write on the whole page")}>
           {full ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
           ) : (
@@ -266,7 +267,7 @@ export function Writer({
         )}
       </div>
       <div className="writer-foot">
-        <span className="lbl">{words ? `${words} word${words === 1 ? "" : "s"}` : ""}</span>
+        <span className="lbl">{words ? trn(words, "{n} word", "{n} words") : ""}</span>
         {footer}
       </div>
     </div>
@@ -275,7 +276,7 @@ export function Writer({
   if (full && typeof document !== "undefined") {
     return (
       <>
-        <div className="writer writer-away lbl" style={{ minHeight }}>Writing on the whole page…</div>
+        <div className="writer writer-away lbl" style={{ minHeight }}>{tr("Writing on the whole page…")}</div>
         {createPortal(desk, document.body)}
       </>
     );

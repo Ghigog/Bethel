@@ -8,6 +8,7 @@ import { professorPrompt } from "./prompts";
 import { countFor } from "./usage";
 import { type Course, getCourse, listCourses, readFile } from "./vault";
 import { type Face, HATS, EYES, NOSES, MOUTHS, COLOURS, type Kind, ownFace, pickVoice, type Professor, readProfessor, VOICES } from "../professor";
+import { tr } from "../i18n";
 
 /* The professor of a course, kept in its folder as "Professor.json". Appointed once, by one short call to Claude. */
 
@@ -78,7 +79,7 @@ async function appoint(course: Course, before: Professor | null, onModel?: (name
     ],
   });
   const p = readProfessor({ ...r, language, voice: pickVoice(r.kind === "man" ? "man" : "woman", others.map((o) => o.p.voice)) });
-  if (!p) throw new Error("The professor could not be appointed. Try again.");
+  if (!p) throw new Error(tr("The professor could not be appointed. Try again."));
   p.face = ownFace(p.face, others.map((o) => o.p.face));
   keep(course, p);
   return p;

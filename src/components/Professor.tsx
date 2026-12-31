@@ -5,6 +5,7 @@ import { streamPost } from "@/lib/client/api";
 import { drawFace, pose } from "@/lib/face";
 import { Voice } from "@/lib/lecture/voice";
 import type { Face, Professor } from "@/lib/professor";
+import { tr } from "@/lib/i18n";
 
 /** How long after the last sound the eyes stay on the student, in milliseconds: longer than any pause inside a speech. */
 const HOLD = 2000;
@@ -76,19 +77,19 @@ export function ProfessorCard({ slug, p, hasKey, appointing, failed, may }: { sl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  if (busy) return <div className="proctor professor" aria-live="polite"><p className="lbl" style={{ margin: 0 }}>{p ? "Looking for someone else to teach this course…" : "Your professor is on the way: a moment…"}</p></div>;
+  if (busy) return <div className="proctor professor" aria-live="polite"><p className="lbl" style={{ margin: 0 }}>{p ? tr("Looking for someone else to teach this course…") : tr("Your professor is on the way: a moment…")}</p></div>;
   if (!p)
     return hasKey ? (
       <div className="proctor professor">
-        <p className="lbl" style={{ margin: 0 }}>{err ? `Your professor could not be appointed: ${err}` : "This course has no professor yet: someone to give its lectures and examine you."}</p>
-        <button className="btn small alt" onClick={() => void appoint()}>{err ? "Try again" : "Meet your professor"}</button>
+        <p className="lbl" style={{ margin: 0 }}>{err ? tr("Your professor could not be appointed: {err}", { err }) : tr("This course has no professor yet: someone to give its lectures and examine you.")}</p>
+        <button className="btn small alt" onClick={() => void appoint()}>{err ? tr("Try again") : tr("Meet your professor")}</button>
       </div>
     ) : null;
   return (
     <div className="proctor professor">
       <Hello p={p} />
       {err && <p className="lbl" role="alert" style={{ margin: 0 }}>{err}</p>}
-      {may && hasKey && <button className="linkish professor-other" onClick={() => void appoint(true)}>Ask for someone else</button>}
+      {may && hasKey && <button className="linkish professor-other" onClick={() => void appoint(true)}>{tr("Ask for someone else")}</button>}
     </div>
   );
 }
@@ -139,16 +140,16 @@ function Hello({ p }: { p: Professor }) {
     <div className="professor-row">
       <ProfessorFace face={p.face} size={104} alive mouth={mouth} name={p.name} />
       <div className="grow" style={{ minWidth: 0 }}>
-        <div className="kicker">Your professor</div>
+        <div className="kicker">{tr("Your professor")}</div>
         <b className="professor-name">{p.name}</b>
         {p.about && <p className="lbl" style={{ margin: "2px 0 0" }}>{p.about}</p>}
         {p.hello && <p className="professor-hello">“{p.hello}”</p>}
         {p.hello && (
           <button className="btn small alt" onClick={hear} aria-live="polite">
-            {state === "speaking" ? "Stop" : state === "making" ? (part !== null && part < 1 ? `Fetching the voice, just this once: ${Math.floor(part * 100)}%` : "Clearing my throat…") : "Hear it"}
+            {state === "speaking" ? tr("Stop") : state === "making" ? (part !== null && part < 1 ? tr("Fetching the voice, just this once: {percent}", { percent: `${Math.floor(part * 100)}%` }) : tr("Clearing my throat…")) : tr("Hear it")}
           </button>
         )}
-        {failed && <p className="lbl" style={{ margin: "6px 0 0" }}>The voice could not be made on this device.</p>}
+        {failed && <p className="lbl" style={{ margin: "6px 0 0" }}>{tr("The voice could not be made on this device.")}</p>}
       </div>
     </div>
   );

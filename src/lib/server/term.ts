@@ -5,6 +5,7 @@ import { allEvents, GameEvent } from "./events";
 import { capstoneId, currentPlan } from "./plan";
 import { getSettings } from "./settings";
 import { Course } from "./vault";
+import { tr } from "../i18n";
 
 /** Everything the strip at the top of the Study shows, oldest first: what was done on each day so far, then every session
     the plan holds, with a pill for each Recovery Period that falls on a study day. The plan is always drawn from today,
@@ -23,12 +24,12 @@ export function termPills(today = ymd(new Date())): TermPill[] {
     color: s.color,
     icon: icon.get(s.courseSlug) || "book",
     title: s.title,
-    what: `${s.kind === "study" && s.parts > 1 ? `Part ${s.part} of ${s.parts}` : sessionVerb(s)} · ${s.minutes} min`,
+    what: `${s.kind === "study" && s.parts > 1 ? tr("Part {part} of {parts}", { part: s.part, parts: s.parts }) : sessionVerb(s)} · ${s.minutes} min`,
   }));
   for (const r of plan.rests) {
     for (let date = r.from < today ? today : r.from; date < r.until; date = addDays(date, 1)) {
       if (!studyDays.includes(weekday(date))) continue;
-      ahead.push({ key: `${date}|${r.courseSlug}|rest`, kind: "rest", date, slug: r.courseSlug, stop: null, course: r.course, color: r.color, icon: icon.get(r.courseSlug) || "book", title: `${r.course} rests`, what: "Recovery Period" });
+      ahead.push({ key: `${date}|${r.courseSlug}|rest`, kind: "rest", date, slug: r.courseSlug, stop: null, course: r.course, color: r.color, icon: icon.get(r.courseSlug) || "book", title: tr("{course} rests", { course: r.course }), what: tr("Recovery Period") });
       break;
     }
   }
@@ -55,14 +56,14 @@ export function donePills(courses: Course[], events: GameEvent[]): TermPill[] {
     if (e.type === "read" || e.type === "exercise" || e.type === "viva") {
       const m = c.modules.find((x) => x.lessons.some((l) => l.id === e.lesson));
       const l = m?.lessons.find((x) => x.id === e.lesson);
-      if (m && l) put(l.id, { stop: `m${m.number}`, title: l.title, what: e.type === "read" ? "Read" : e.type === "exercise" ? "Exercise done" : String(e.meta?.verdict || "Viva Voce") });
+      if (m && l) put(l.id, { stop: `m${m.number}`, title: l.title, what: e.type === "read" ? tr("Read") : e.type === "exercise" ? tr("Exercise done") : tr(String(e.meta?.verdict || "Viva Voce")) });
     } else if (e.type === "capstone" && e.lesson === capstoneId(c.slug) && !e.meta?.noCapstone) {
-      put("capstone", { stop: "capstone", title: c.capstoneTitle || "The Final Capstone", what: String(e.meta?.verdict || "Capstone Defence") });
+      put("capstone", { stop: "capstone", title: c.capstoneTitle || tr("The Final Capstone"), what: tr(String(e.meta?.verdict || "Capstone Defence")) });
     } else if (e.type === "reading") {
       const m = c.modules.find((x) => x.number === e.meta?.module);
-      if (m) put(`books|${m.number}`, { stop: `m${m.number}`, title: `Module ${m.numeral}: ${m.title}`, what: "Books read" });
+      if (m) put(`books|${m.number}`, { stop: `m${m.number}`, title: tr("Module {numeral}: {title}", { numeral: m.numeral, title: m.title }), what: tr("Books read") });
     } else if (e.type === "created") {
-      put("created", { stop: null, title: c.name, what: "Course created" });
+      put("created", { stop: null, title: c.name, what: tr("Course created") });
     }
   }
   return [...out.values()];

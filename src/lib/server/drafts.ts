@@ -8,6 +8,7 @@ import { startProfessor } from "./professor";
 import { getSettings, provider } from "./settings";
 import { courseColor, CourseIcon, courseIcon, fileExists, listCourses, slugify } from "./vault";
 import { draftProgress, DraftPart } from "../draft";
+import { tr } from "../i18n";
 
 /**
  * Courses still being drafted. A course has no folder in the vault until its syllabus is whole, so until then what the
@@ -58,7 +59,7 @@ function withState(a: Asked): Draft {
     color: courseColor(a.name),
     icon: courseIcon(a.name),
     status: running ? "running" : "stopped",
-    error: running ? null : job?.error || "It stopped before the syllabus was finished.",
+    error: running ? null : job?.error || tr("It stopped before the syllabus was finished."),
     ...draftProgress(text, a.depth),
     model: (running && job.model) || modelName("syllabus", provider()),
     text,
@@ -86,8 +87,8 @@ export function getDraft(slug: string): Draft | null {
 export function createDraft(o: { name: string; request: string; material: string; depth: Depth }): Draft {
   const name = cleanCourseName(o.name);
   const slug = slugify(name);
-  if (!slug) throw new Error("Give the course a name with some letters or numbers in it.");
-  if (listCourses().some((c) => c.slug === slug) || getDraft(slug) || fileExists(`${COURSES}/${name}`)) throw new Error(`"${name}" is already on your shelf. Choose another name.`);
+  if (!slug) throw new Error(tr("Give the course a name with some letters or numbers in it."));
+  if (listCourses().some((c) => c.slug === slug) || getDraft(slug) || fileExists(`${COURSES}/${name}`)) throw new Error(tr("\"{name}\" is already on your shelf. Choose another name.", { name }));
   saveAll([...readAll().filter((a) => a.slug !== slug), { slug, name, request: o.request, material: o.material, depth: o.depth, created: new Date().toISOString() }]);
   return runDraft(slug)!;
 }

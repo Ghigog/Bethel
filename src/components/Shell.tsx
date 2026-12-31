@@ -6,6 +6,7 @@ import { play } from "@/lib/client/sound";
 import { voiceAhead } from "@/lib/lecture/ahead";
 import { AgentBadge } from "./Agent";
 import { ReportButton, ReportForm } from "./ReportProblem";
+import { tr } from "@/lib/i18n";
 
 const FOCUS = /^\/(lesson|viva)\//;
 const BARE = /^\/(login|welcome)/;
@@ -54,7 +55,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className={`app ${focus ? "focus" : ""}`}>
       <div className="corner">
         {path !== "/" && (
-          <Link href="/" className="round-btn" aria-label="Back to Study" onClick={() => play("whoosh")}>
+          <Link href="/" className="round-btn" aria-label={tr("Back to Study")} onClick={() => play("whoosh")}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </Link>
         )}
@@ -64,7 +65,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {!focus && <ReportButton className={`round-btn report-fab ${path.startsWith("/settings") ? "alone" : ""}`} />}
       {/* the one way out of the Study page besides the shelf: Settings, in the bottom right corner */}
       {!focus && !path.startsWith("/settings") && (
-        <Link href={agent ? "/settings" : "/settings#claude"} className="round-btn settings-fab" aria-label={agent ? "Settings" : "Settings: no agent connected"} title="Settings" onClick={() => play("pop")}>
+        <Link href={agent ? "/settings" : "/settings#claude"} className="round-btn settings-fab" aria-label={agent ? tr("Settings") : tr("Settings: no agent connected")} title={tr("Settings")} onClick={() => play("pop")}>
           {!agent && <AgentBadge shake={shake} />}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
         </Link>

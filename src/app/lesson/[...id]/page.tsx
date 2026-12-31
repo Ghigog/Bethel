@@ -11,7 +11,7 @@ import { getLesson, isLastLesson, readFile } from "@/lib/server/vault";
 import { moduleReading, scholarsLibrary, uniqueBooks } from "@/lib/server/reading";
 import { parseDoc } from "@/lib/server/frontmatter";
 import { exerciseParts, placeTroubles, studentExercise } from "@/lib/exercise";
-import { lessonPages, renderMarkdown, splitExercises } from "@/lib/markdown";
+import { lessonPages, renderMarkdown, splitExercises, shownHeading } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
 import { openVivaFor, publicState } from "@/lib/server/viva";
 import { readSpec } from "@/lib/server/board";
@@ -23,6 +23,7 @@ import { CLOSING_QUESTION, lessonReflections } from "@/lib/server/reflections";
 import { allEvents } from "@/lib/server/events";
 import { hoursAt } from "@/lib/times";
 import { paces, untouched } from "@/lib/server/times";
+import { tr } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -55,17 +56,16 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
 
   const notes = (
     <>
-      {isChallenge && <div className="lbl" style={{ color: "var(--gold-ink)", fontWeight: 800 }}>Grand Challenge · the module is finished when this lesson's Viva Voce is passed</div>}
-      {lesson.verdict && <div className="pill gold" style={{ alignSelf: "flex-start" }}>{lesson.verdict}</div>}
+      {isChallenge && <div className="lbl" style={{ color: "var(--gold-ink)", fontWeight: 800 }}>{tr("Grand Challenge · the module is finished when this lesson's Viva Voce is passed")}</div>}
+      {lesson.verdict && <div className="pill gold" style={{ alignSelf: "flex-start" }}>{tr(lesson.verdict)}</div>}
       {rest && (
         <div className="note">
-          <b>Rest until {niceDate(rest.until)}.</b> The lesson before this one, {rest.after}, asks for a Recovery Period{rest.text ? `: ${rest.text.replace(/[.\s]+$/, "")}` : ""}. The plan keeps it. You may begin early if you choose.
-        </div>
+          <b>{tr("Rest until {date}.", { date: niceDate(rest.until) })}</b>{" "}{tr("The lesson before this one, {after}, asks for a Recovery Period{how}. The plan keeps it. You may begin early if you choose.", { after: rest.after, how: rest.text ? `: ${rest.text.replace(/[.\s]+$/, "")}` : "" })}</div>
       )}
       {readFirst.length > 0 && (
         <div className="note stack" style={{ gap: 6 }}>
-          <b>Read first, if you can.</b>
-          <span>This lesson draws on these books. Read them now if you can, then come back to the lesson. If you cannot get hold of one, carry on: the lesson quotes what it needs.</span>
+          <b>{tr("Read first, if you can.")}</b>
+          <span>{tr("This lesson draws on these books. Read them now if you can, then come back to the lesson. If you cannot get hold of one, carry on: the lesson quotes what it needs.")}</span>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {readFirst.map((b) => (
               <li key={b.key}>
@@ -91,10 +91,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       openViva={viva ? (publicState(viva) as unknown as VivaView) : null}
       sections={lesson.board ? (readSpec(lesson)?.sections || []).map((s) => ({ id: s.id, title: s.title })) : []}
       hasKey={claudeReady()}
-      pages={lesson.board ? [] : pages.map((p) => ({ title: p.title, html: r(p.md) }))}
-      exercises={exercises.map((e) => ({ title: e.title, html: r(studentExercise(e.md)) }))}
-      closing={CLOSING_QUESTION}
-      heading={{ kicker: `${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`, title: lesson.title }}
+      pages={lesson.board ? [] : pages.map((p) => ({ title: shownHeading(p.title), html: r(p.md) }))}
+      exercises={exercises.map((e) => ({ title: shownHeading(e.title), html: r(studentExercise(e.md)) }))}
+      closing={tr(CLOSING_QUESTION)}
+      heading={{ kicker: tr("{name} · Module {numeral} · Lesson {number}", { name: course.name, numeral: module.numeral, number: lesson.number }), title: lesson.title }}
       reflections={lessonReflections(lesson).map((x) => ({ ...x, date: niceDate(x.date) }))}
       nextLesson={upNext}
       vivaDone={!!lesson.vivaPath}
@@ -124,14 +124,14 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     );
     const pinned: BoardNotes | null = parts && sections.length
       ? {
-          title: parts.title || exercises[0].title,
+          title: shownHeading(parts.title || exercises[0].title),
           briefing: parts.briefing ? r(parts.briefing) : "",
           troubles: fresh ? placeTroubles(parts.troubles, sections).map((t) => ({ title: t.title, html: r(t.body), section: t.section })) : [],
           friction: parts.friction && (fresh || !sections.some((s) => /socratic|friction/i.test(s.title))) ? r(parts.friction) : "",
         }
       : null;
     return (
-      <Board untouched={untouched(lesson)} by={professorOf(course)} held={!!viva} reading={reading} unread={stage === "read"} teach={stage !== "done" && claudeReady()} exercise={text && !pinned ? r(text) : null} notes={pinned} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={`${course.name} · Module ${module.numeral} · Lesson ${lesson.number}`} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
+      <Board untouched={untouched(lesson)} by={professorOf(course)} held={!!viva} reading={reading} unread={stage === "read"} teach={stage !== "done" && claudeReady()} exercise={text && !pinned ? r(text) : null} notes={pinned} lessonId={lesson.id} back={courseHref(course.slug, `#module-${module.number}`)} title={lesson.title} kicker={tr("{name} · Module {numeral} · Lesson {number}", { name: course.name, numeral: module.numeral, number: lesson.number })} fileName={`Lesson ${lesson.number} - ${lesson.title}`}>
         {reader}
       </Board>
     );
@@ -139,15 +139,15 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
 
   return (
     <Room
-      name="The Reading Room"
+      name={tr("The Reading Room")}
       doodles="reader"
       top={
         <>
           <div className="kicker">
-            {course.name} · Module {module.numeral} · Lesson {lesson.number}
+            {tr("{name} · Module {numeral} · Lesson {number}", { name: course.name, numeral: module.numeral, number: lesson.number })}
           </div>
           <div className="title-l" style={{ fontSize: 22 }}>{lesson.title}</div>
-          <div className="lbl">{lesson.completed ? lesson.hours : hoursAt(lesson.hours, paces([course], events).get(course.name) ?? null)} hours · {module.title}</div>
+          <div className="lbl">{tr("{hours} hours · {title}", { hours: lesson.completed ? lesson.hours : hoursAt(lesson.hours, paces([course], events).get(course.name) ?? null), title: module.title })}</div>
           {image && <img className="reader-img" src={image} alt="" />}
           {notes}
         </>

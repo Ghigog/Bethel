@@ -4,6 +4,7 @@ import { Session } from "../schedule";
 import { getSettings } from "./settings";
 import { profile } from "./events";
 import { currentPlan } from "./plan";
+import { tr } from "../i18n";
 
 /** The stop on the course's progress bar that a session belongs to: its module, or the Capstone. */
 export function sessionStop(s: Session): string {
@@ -11,9 +12,9 @@ export function sessionStop(s: Session): string {
 }
 
 export function sessionVerb(s: Session): string {
-  if (s.kind === "defence") return "Capstone Defence";
-  if (s.kind === "capstone") return s.parts > 1 ? `Capstone work, part ${s.part} of ${s.parts}` : "Capstone work";
-  return s.kind === "viva" ? "Viva Voce" : s.kind === "unlock" ? "Unlock module" : s.parts > 1 ? `Study, part ${s.part} of ${s.parts}` : "Read and exercise";
+  if (s.kind === "defence") return tr("Capstone Defence");
+  if (s.kind === "capstone") return s.parts > 1 ? tr("Capstone work, part {part} of {parts}", { part: s.part, parts: s.parts }) : tr("Capstone work");
+  return s.kind === "viva" ? tr("Viva Voce") : s.kind === "unlock" ? tr("Unlock module") : s.parts > 1 ? tr("Study, part {part} of {parts}", { part: s.part, parts: s.parts }) : tr("Read and exercise");
 }
 
 export function deskData(now = new Date()) {
@@ -27,9 +28,9 @@ export function deskData(now = new Date()) {
   const d = parseYmd(today);
   return {
     today,
-    weekday: DAY_LONG[d.getDay()],
+    weekday: tr(DAY_LONG[d.getDay()]),
     day: d.getDate(),
-    month: MONTHS[d.getMonth()],
+    month: tr(MONTHS[d.getMonth()]),
     prof: { ...prof, seals: [...prof.seals] },
     next,
     todays,

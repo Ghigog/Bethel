@@ -1,5 +1,15 @@
 import { getDb } from "./db";
 import { type Language, readLanguage } from "../language";
+import { languageFrom } from "../i18n";
+
+/* Bethel's own words on the server follow the setting. Read afresh each time: it is one small table. */
+languageFrom(() => {
+  try {
+    return JSON.parse((getDb().prepare(`SELECT value FROM settings WHERE key = 'language'`).get() as { value: string } | undefined)?.value ?? `"en"`);
+  } catch {
+    return "en";
+  }
+});
 
 export type Settings = {
   studyDays: number[]; // 0 = Sunday
