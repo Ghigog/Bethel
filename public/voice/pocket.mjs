@@ -78,8 +78,9 @@ export function readVoice(buffer) {
 
 const DECODER = "b1 f512,6 b1 f64,2 f256,6 b1 f256,2 b1 f128,0 f128,5 b1 f128,2 b1 f64,0 f64,4 b1 f64,2 b1 f32,0 k i i k i i b1 f512,16 b1 f1,6 b1 f64,2 b1 f32,0 b1 f512,2 b1 f64,4 b1 f128,2 b1 f64,0 b1 f128,5 b1 f256,2 b1 f128,0 b1 f256,6 k i i k i i f512,16".split(" ");
 
-/** @param ort onnxruntime @param nets { main, flow, decoder, text }: the four sessions */
-export function speaker(ort, nets, encode) {
+/** @param ort onnxruntime @param nets { main, flow, decoder, text }: the four sessions
+ *  @param fixed the model's memory has this many places, no more and no fewer; 0 where it grows with what is said */
+export function speaker(ort, nets, encode, fixed = 0) {
   const f32 = (data, dims) => new ort.Tensor("float32", data, dims);
   const none = f32(new Float32Array(0), [1, 0, LATENT]);
   const quiet = f32(new Float32Array(0), [1, 0, WIDTH]);
@@ -119,7 +120,7 @@ export function speaker(ort, nets, encode) {
   return async function say(text, voice, chance) {
     const ids = encode(text);
     const most = Math.ceil((ids.length / 3 + 2) * 12.5);
-    const state = remembered(voice, voice[0].frames + ids.length + most + 2);
+    const state = remembered(voice, fixed || voice[0].frames + ids.length + most + 2);
     const { embeddings } = await nets.text.run({ token_ids: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]) });
     await step(nets.main, { sequence: none, text_embeddings: embeddings }, state);
 

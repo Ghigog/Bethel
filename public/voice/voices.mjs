@@ -1,6 +1,6 @@
 // The voices a professor can have, as Kyutai made them from recordings free to use (CC0, CC BY or public domain). The ones it made
 // from non-commercial recordings (cosette, jean) are left out.
-export const VOICES = {
+const ENGLISH = {
   alba: { size: 6244152, sha256: "5850f417028fb2bf6de31e5e395e56ee7a21ac0e52ef31aebd4a6a2847d72e9c" },
   anna: { size: 7620408, sha256: "626a19a37e3cbf5cac1e6893748c3f0dd2081b26b1ce787ae0deb42cb1ddb7f6" },
   azelma: { size: 7178040, sha256: "3073cbb90cd659fbfe15aa38449ddd4588c6d6c1a1de64fa36422bbb95f96b4e" },
@@ -19,3 +19,24 @@ export const VOICES = {
   stuart_bell: { size: 5064504, sha256: "5f1131db588c711127179a65f9eaaeb23b1ff0f5d460352e066c447858abdeb8" },
   vera: { size: 6686520, sha256: "fe136ebb9c88b65803e73ab8fc04fcc7faaa5aa790559bdab3d2382826eea44a" },
 };
+// the same people, as the Spanish model remembers them
+const SPANISH = {
+  alba: { size: 6194424, sha256: "694be334ed6dda508b125e22a6ae480036d1c99923cccd92a643a348867f3235" },
+  anna: { size: 7816440, sha256: "fe964cdad79e8c2c0d2ca30bc9dc8479c6f38b45b77512975a6e272109367337" },
+  azelma: { size: 7963896, sha256: "7fe8e3e2bf5258c73c765f5553478b95386e760ccecbb46fe24c2632b5fd7458" },
+  bill_boerst: { size: 6735096, sha256: "5b95f21e267bd88357fbb4fe3cba173d9e4ba39ade8f386bb004a293ab5b470f" },
+  caro_davy: { size: 5260536, sha256: "d07fb793439eca0e2d650e5c8b49f21b829351ca76e9525f9ab39c136ceaf079" },
+  charles: { size: 6194424, sha256: "d620942926b0a30dcf002212221c89bb4f3b8b9b9bd2cc7d034c5e1c792a675f" },
+  eponine: { size: 6931704, sha256: "06e688d7b179125afc56009a0f9d263768daa2c9ac3a0c7d07d70e411c01d5a7" },
+  eve: { size: 6538488, sha256: "3fdb6a2ddd06f339b015ec90aea2ea004c260fe463c9526e020249b307096a41" },
+  fantine: { size: 6538488, sha256: "7941dd5a2666afc6db9dadfcd27ee0255df89b50227cbd9628a3c0f280ff6f91" },
+  george: { size: 6243576, sha256: "da140d63300c46c31b49ec26402a0b4efed5d773da8310cf4ccca115853cdc87" },
+  jane: { size: 7374072, sha256: "1bf9bfe3172412c44d0c7227e49eeb40b060f6833e2f6f365f0bbcde757afd09" },
+  mary: { size: 6194424, sha256: "9a2ccf97785a059592b3e56c6277ec1091b997e38452c69dd3f0e10ba1096603" },
+  michael: { size: 7275768, sha256: "ca3dfdaff6a2bf70ef9b2ab69bc66dce6d16fb06d4d7473be92610d3e43e9e15" },
+  paul: { size: 6980856, sha256: "fcd677f0459352f7cdf62d7a1424a663bd49fc8921fb2b8e346ef9b45c92dd04" },
+  peter_yearsley: { size: 3736816, sha256: "088277ee6dbb17f00ac3519dd41c0c7dd5b977b4b946f173f6122f513d1921a7" },
+  stuart_bell: { size: 5260536, sha256: "3182401767b42c6c6cf42c08047c939a903c9fb8895633e0b71bca65c6b476b0" },
+  vera: { size: 6735096, sha256: "65787d133a1a55bc26ce50bb9cc0a992e8343b3ab006e27c2e755239512cd727" },
+};
+export const VOICES = { en: ENGLISH, es: SPANISH };

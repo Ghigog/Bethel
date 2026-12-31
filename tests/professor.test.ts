@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { drawFace, mouthPath } from "@/lib/face";
+import { LANGUAGES } from "@/lib/language";
 import { EYES, type Face, HATS, MOUTHS, NOSES, ownFace, pickVoice, readProfessor, shortName, VOICES, voiceOf } from "@/lib/professor";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bb-professor-"));
@@ -34,8 +35,8 @@ describe("a face", () => {
 
 describe("a voice", () => {
   it("is one that can be fetched", async () => {
-    const files = (await import(path.resolve(__dirname, "../public/voice/voices.mjs"))) as { VOICES: Record<string, unknown> };
-    expect(Object.keys(VOICES).sort()).toEqual(Object.keys(files.VOICES).sort());
+    const files = (await import(path.resolve(__dirname, "../public/voice/voices.mjs"))) as { VOICES: Record<string, Record<string, unknown>> };
+    for (const language of Object.keys(LANGUAGES)) expect(Object.keys(files.VOICES[language]).sort()).toEqual(Object.keys(VOICES).sort());
   });
   it("is shared only once every voice of the kind is taken", () => {
     const got: string[] = [];

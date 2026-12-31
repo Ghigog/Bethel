@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { claudeReady, NoKeyError } from "@/lib/server/claude";
 import { fail, guard } from "@/lib/server/http";
 import { clearJob, getJob, startJob, watchJob } from "@/lib/server/jobs";
-import { prepareLecture, readLecture } from "@/lib/server/lecture";
+import { prepareLecture, readLecture, voiceFor } from "@/lib/server/lecture";
 import { modelName } from "@/lib/server/models";
 import { provider } from "@/lib/server/settings";
 import { getLesson } from "@/lib/server/vault";
 
-/* GET  /api/lecture/<course>/<module>/<n>          { lecture, writing }: what the teacher says and draws (null if none yet)
+/* GET  /api/lecture/<course>/<module>/<n>          { lecture, writing, by, language }: what the teacher says and draws (null if none yet), and who
+                                                    gives it in what language
    GET  /api/lecture/<course>/<module>/<n>?follow=1 follow it being planned
    POST /api/lecture/<course>/<module>/<n>          have Claude plan it, in the background (or join the planning under way) */
 
@@ -22,7 +23,7 @@ export async function GET(req: Request, ctx: Ctx) {
   const lesson = await find(ctx);
   if (!lesson) return fail("Lesson not found.", 404);
   if (new URL(req.url).searchParams.get("follow")) return watchJob(keyOf(lesson.id));
-  return NextResponse.json({ lecture: readLecture(lesson), writing: getJob(keyOf(lesson.id))?.status === "running" }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ lecture: readLecture(lesson), writing: getJob(keyOf(lesson.id))?.status === "running", ...voiceFor(lesson) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(_req: Request, ctx: Ctx) {

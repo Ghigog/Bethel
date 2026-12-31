@@ -174,7 +174,10 @@ export function useLecture({ lessonId, api, ready, held, go, came }: { /** a lec
       const ctl = (watching.current = new AbortController());
       setError(null);
       setPreparing({ chars: 0, model: "" });
-      if (mayPrepare()) void fetchVoice(ctl.signal); // meanwhile
+      if (mayPrepare())
+        void fetch(url, { cache: "no-store", signal: ctl.signal })
+          .then((r) => r.json())
+          .then(({ by, language }) => fetchVoice(ctl.signal, by, language), () => {}); // meanwhile
       const follow = async (): Promise<Lecture | null> => {
         let failed: Error | null = null;
         for (let tries = 0; !ctl.signal.aborted; tries++) {

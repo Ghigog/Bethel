@@ -15,7 +15,7 @@ if (a[0] === "--version") { console.log("9 (Claude Code)"); process.exit(0); }
 if (a[0] === "auth") { console.log(JSON.stringify({ loggedIn: true })); process.exit(0); }
 let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on("end", () => {
   const sys = a[a.indexOf("--system-prompt") + 1];
-  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ sys: sys.slice(0, 80), input: input.slice(-200), exercise: /<exercise>\\n# Exercise I - Drill/.test(input), model: a[a.indexOf("--model") + 1], brief: (/<lesson_brief[^>]*>\\n(.*)\\n<\\/lesson_brief>/.exec(input) || [])[1] }) + "\\n");
+  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ es: sys.includes("Write in Latin American Spanish"), sys: sys.slice(0, 80), input: input.slice(-200), exercise: /<exercise>\\n# Exercise I - Drill/.test(input), model: a[a.indexOf("--model") + 1], brief: (/<lesson_brief[^>]*>\\n(.*)\\n<\\/lesson_brief>/.exec(input) || [])[1] }) + "\\n");
   const out = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
   out({ type: "system", subtype: "init", model: "claude-" + a[a.indexOf("--model") + 1] + "-5-5" });
   if (process.env.FAKE_FAIL && input.includes(process.env.FAKE_FAIL)) { out({ type: "result", subtype: "error", is_error: true, result: "Overloaded" }); return; }
@@ -31,7 +31,7 @@ let input = ""; process.stdin.on("data", (d) => (input += d)); process.stdin.on(
 });
 `;
 
-const calls = () => fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) as { sys: string; model: string; input: string; exercise: boolean; brief?: string }[];
+const calls = () => fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) as { es: boolean; sys: string; model: string; input: string; exercise: boolean; brief?: string }[];
 
 /** Wait for the lessons being written ahead. */
 async function settled() {
@@ -297,5 +297,26 @@ describe("background jobs", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(getJob("t:2")).toMatchObject({ status: "error" });
     expect(getJob("t:2")!.error).toBeTruthy();
+  });
+});
+
+describe("a lesson in the student's own language", () => {
+  const md = `> [!quote] The Proctor's Statement\n> Teje.\n\n## Modules\n\n> [!info]- Module I: La urdimbre (Tensión)\n> ### Anchor\n> El hilo.\n> ### Challenge\n> **La faja.** Teje una.\n`;
+  it("is written in Spanish from first to last, says so in its file, and is added to in Spanish after the setting has changed", async () => {
+    const { saveSettings } = await import("@/lib/server/settings");
+    const { unlockModule, writeExercise } = await import("@/lib/server/generate");
+    const { getCourse, readFile } = await import("@/lib/server/vault");
+    fs.mkdirSync(path.join(tmp, "vault/03_Courses/Telar"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, "vault/03_Courses/Telar/Telar Grand Syllabus.md"), `# Telar Grand Syllabus\n\n${md}`);
+    fs.rmSync(log);
+    saveSettings({ language: "es" });
+    await unlockModule("telar", 1);
+    expect(calls().map((c) => c.es)).toEqual([true, true, true, true, true]);
+    const lesson = getCourse("telar")!.modules[0].lessons[0];
+    expect(readFile(lesson.path)).toMatch(/^---\n[\s\S]*\nlanguage: es\n---/);
+    fs.rmSync(log);
+    saveSettings({ language: "en" });
+    await writeExercise(lesson.id, "", () => {});
+    expect(calls().map((c) => c.es)).toEqual([true]);
   });
 });

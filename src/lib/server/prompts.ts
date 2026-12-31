@@ -1,11 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { type Language, LANGUAGES } from "../language";
 import { cleanPlace, getSettings } from "./settings";
 
 /**
  * The teaching prompts are the vault's originals, word for word (prompts/original, copied from
  * 02_Prompts, 01_Templates and 04_Documentation). The only additions are a short adapter that explains
- * how the app handles files instead of the AI, and a note on where the student lives. Nothing in the originals is trimmed or rewritten.
+ * how the app handles files instead of the AI, a note on where the student lives, and, for a student who does not learn in
+ * English, a note on the language to write in. Nothing in the originals is trimmed or rewritten.
  */
 
 const DIR = path.join(process.cwd(), "prompts");
@@ -40,7 +42,15 @@ export function placeNote(place: string): string {
   ].join("\n\n");
 }
 
-export function systemPrompt(phase: Phase): string {
+/** What to write in (Settings). Nothing for English, the language of the prompts themselves. `shape` adds the words of a file
+ *  that must stay in English because the app reads it by them. */
+function languageNote(language: Language, shape: boolean): string[] {
+  if (language === "en") return [];
+  return [read("adapters", "language.md"), read("adapters", `language-${language}.md`), ...(shape ? [read("adapters", "language-shape.md")] : [])].map((t) => t.replaceAll("{language}", LANGUAGES[language].prompt));
+}
+
+/** `language`: the lesson's own where one is being added to; else what the student has chosen. */
+export function systemPrompt(phase: Phase, language: Language = getSettings().language): string {
   const o = ORIGINAL[phase];
   return [
     read("original", o.prompt),
@@ -50,6 +60,7 @@ export function systemPrompt(phase: Phase): string {
     `<reference name="Obsidian Structure Reference Guide">\n${read("original", "Obsidian Structure Reference Guide.md")}\n</reference>`,
     placeNote(getSettings().place),
     `## Output for the app\n\n${read("adapters", `${phase}.md`)}`,
+    ...languageNote(language, true),
   ].join("\n\n");
 }
 
@@ -63,11 +74,16 @@ export function exampleVivaFile(): string {
 }
 
 /** Appointing a course's professor. Bethel's own, with no original in the vault. */
-export function professorPrompt(): string {
-  return `# The professor\n\n${read("adapters", "professor.md")}`;
+export function professorPrompt(language: Language = getSettings().language): string {
+  return [`# The professor\n\n${read("adapters", "professor.md")}`, ...languageNote(language, false)].join("\n\n");
 }
 
 /** The professor at the whiteboard. Bethel's own, with no original in the vault: it teaches nothing the lesson does not. */
-export function lecturePrompt(): string {
-  return `# The lecture\n\n${read("adapters", "lecture.md")}`;
+export function lecturePrompt(language: Language = "en"): string {
+  const note = languageNote(language, false);
+  if (note.length)
+    note.push(
+      `The professor speaks ${LANGUAGES[language].prompt}, and so do the slides' titles and every word the pen writes. The voice is a ${LANGUAGES[language].prompt} one: \`say\` is for names and foreign words it would mangle, each respelled as ${LANGUAGES[language].prompt} spells its sounds. Drawing commands and their colours stay in English, with a point for decimals.`,
+    );
+  return [`# The lecture\n\n${read("adapters", "lecture.md")}`, ...note].join("\n\n");
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Room } from "@/components/Room";
 import { Crest } from "@/components/Shell";
-import { Appearance, ClaudeConnect, NameField, PlaceField, SignOut } from "@/components/SettingsPanels";
+import { Appearance, ClaudeConnect, LanguageField, NameField, PlaceField, SignOut } from "@/components/SettingsPanels";
 import { getSettings } from "@/lib/server/settings";
 import { connectProps } from "@/lib/server/connect";
 import { openReports } from "@/lib/server/reports";
@@ -39,6 +39,7 @@ export default function SettingsPage() {
       <Section id="you" title="You">
         <NameField value={s.name} />
         <PlaceField value={s.place} />
+        <LanguageField value={s.language} />
         <Appearance />
       </Section>
       <Section id="times" title="Times">

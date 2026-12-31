@@ -2,7 +2,8 @@ import { dossierNames } from "./dossier";
 import { generateJSON, streamMarkdown } from "./claude";
 import { countFor } from "./usage";
 import { lessonStep, modelName, type Step } from "./models";
-import { provider } from "./settings";
+import { getSettings, provider } from "./settings";
+import { type Language, readLanguage } from "../language";
 import { exampleLessonFile, exampleVivaFile, Phase, systemPrompt } from "./prompts";
 import { parseDoc } from "./frontmatter";
 import { splitExercises } from "../markdown";
@@ -15,7 +16,7 @@ import { addSections, type BoardSpec, normaliseSpec, SPEC_SCHEMA } from "../boar
 import { writeSpec } from "./board";
 import { lectureSections, planLecture, speakerOf, writeLecture } from "./lecture";
 
-const SYSTEM = (phase: Phase) => systemPrompt(phase);
+const SYSTEM = (phase: Phase, language?: Language) => systemPrompt(phase, language);
 
 /** The house standard: a finished lesson from the original vault (Civilization I.1), shipped with the app.
  *  Fixed on purpose, so a weak generated lesson can never become the model for the next one. */
@@ -179,11 +180,11 @@ export async function moduleContext(course: Course, mod: Course["modules"][numbe
 
 /** Pass 3: the Lab board plan for one lesson, laid out from its exercise (or, for a lesson that has none, from its
  *  Lab Protocol). Null when Claude gives none. */
-export async function planBoard(body: string, exercise: string, kept: string[], onProgress: () => void, onModel?: (name: string) => void) {
+export async function planBoard(body: string, exercise: string, kept: string[], onProgress: () => void, onModel?: (name: string) => void, language?: Language) {
   try {
     const plan = await generateJSON<{ sections: unknown[] }>({
       step: "board",
-      system: SYSTEM("protocolus"),
+      system: SYSTEM("protocolus", language),
       effort: "medium",
       maxTokens: 24000,
       schema: SPEC_SCHEMA as unknown as Record<string, unknown>,
@@ -198,7 +199,7 @@ export async function planBoard(body: string, exercise: string, kept: string[], 
     });
     const laid = normaliseSpec(plan);
     if (!laid.sections.length) return null;
-    const spec = await completeBoard(laid, body, exercise, onProgress, onModel);
+    const spec = await completeBoard(laid, body, exercise, onProgress, onModel, language);
     // only a plan laid out from the exercise carries it out, so only then is the exercise pinned beside it as notes
     if (!exercise) delete spec.notes;
     for (const s of spec.sections) if (s.keep && !kept.includes(s.keep)) kept.push(s.keep);
@@ -240,7 +241,7 @@ const CHECK_SCHEMA = {
  *  that has no place on it. It is shown the board as Bethel will lay it out, so it also catches what a pass before it, or
  *  the tidying of the plan, let fall. A board that was added to is checked once more. A check that fails leaves the board as it is:
  *  the Examiner is told not to hold a missing place against the student. */
-async function completeBoard(spec: BoardSpec, body: string, exercise: string, onProgress: () => void, onModel?: (name: string) => void): Promise<BoardSpec> {
+async function completeBoard(spec: BoardSpec, body: string, exercise: string, onProgress: () => void, onModel?: (name: string) => void, language?: Language): Promise<BoardSpec> {
   for (let round = 0; round < 2; round++) {
     try {
       const board = spec.sections.map((s, i) => {
@@ -250,7 +251,7 @@ async function completeBoard(spec: BoardSpec, body: string, exercise: string, on
       });
       const found = await generateJSON<{ required?: { work: string; section: number }[]; add?: { after: number; section: unknown }[] }>({
         step: "board",
-        system: SYSTEM("protocolus"),
+        system: SYSTEM("protocolus", language),
         effort: "medium",
         maxTokens: 24000,
         schema: CHECK_SCHEMA as unknown as Record<string, unknown>,
@@ -319,7 +320,7 @@ export async function writeNextLesson(slug: string, moduleNumber: number, onEven
   return nextLesson(slug, moduleNumber, reporter(onEvent), 0, 4);
 }
 
-type Draft = { body?: string; exercise?: string };
+type Draft = { body?: string; exercise?: string; /** what the body is written in; the rest of the lesson follows it */ language?: Language };
 
 function readDraft(path: string): Draft {
   try {
@@ -345,11 +346,13 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
   const by = lessonStep(isLast);
   const draftPath = `${mod.dir}/Lesson ${l.number}.draft.json`;
   const draft = readDraft(draftPath);
+  // a draft from before there was a choice is in English
+  const language: Language = draft.body ? readLanguage(draft.language) : getSettings().language;
   if (!draft.body) {
     r.stage(by, `Writing Lesson ${l.number}: ${l.title}`, step, steps);
     const md = await streamMarkdown({
       step: by,
-      system: SYSTEM("protocolus"),
+      system: SYSTEM("protocolus", language),
       effort: "high",
       content: [
         ...context,
@@ -362,22 +365,23 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
       onText: (t) => r.tick(t.length),
     });
     draft.body = md.replace(/^```(?:markdown)?\s*\n?|\n?```\s*$/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+    draft.language = language;
     writeFile(draftPath, JSON.stringify(draft));
   }
   const body = draft.body;
   const tags = ["lesson", ...l.tags.map((t) => slugify(t)).filter(Boolean)].slice(0, 6);
-  const fm = `---\naliases:\ntags:\n${tags.map((t) => `  - ${t}`).join("\n")}\nimage:\ntotal time (hrs): ${l.hours}\ndeadline:\ncompleted: false\nboard: true\n---\n\n`;
+  const fm = `---\naliases:\ntags:\n${tags.map((t) => `  - ${t}`).join("\n")}\nimage:\ntotal time (hrs): ${l.hours}\ndeadline:\ncompleted: false\nboard: true\n${language === "en" ? "" : `language: ${language}\n`}---\n\n`;
 
   // the exercise is where a module's Grand Challenge is worked out, so the last one is written by the same model as its lesson
   const exerciseBy: Step = isLast ? by : "exercise";
   if (!draft.exercise) {
     r.stage(exerciseBy, `Writing the exercise for Lesson ${l.number}`, step + 1, steps);
-    draft.exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", step: exerciseBy, onText: (t) => r.tick(t.length), onModel: r.onModel });
+    draft.exercise = await composeExercise({ course: course.name, body, numeral: "I", board: true, focus: "", language, step: exerciseBy, onText: (t) => r.tick(t.length), onModel: r.onModel });
     if (!draft.exercise) throw new Error(`Claude didn't write the exercise for Lesson ${l.number}. Try again.`);
     writeFile(draftPath, JSON.stringify(draft));
   }
   r.stage("board", `Laying out the whiteboard for Lesson ${l.number}`, step + 2, steps);
-  const plan = () => planBoard(body, draft.exercise!, dossierNames(course), () => r.tick(1), r.onModel);
+  const plan = () => planBoard(body, draft.exercise!, dossierNames(course), () => r.tick(1), r.onModel, language);
   const spec = (await plan()) || (await plan());
   // the student's work happens on the board, so a lesson is not opened without one
   if (!spec) throw new Error(`Claude couldn't lay out the whiteboard for Lesson ${l.number}. Try again.`);
@@ -388,7 +392,7 @@ async function makeLesson(slug: string, moduleNumber: number, r: Reporter, step:
   if (sections.length) {
     r.stage("lecture", `Preparing the lecture for Lesson ${l.number}`, step + 3, steps);
     try {
-      writeLecture(path, await planLecture(sections, await speakerOf(course), { onProgress: () => r.tick(1), onModel: r.onModel }));
+      writeLecture(path, await planLecture(sections, await speakerOf(course), { onProgress: () => r.tick(1), onModel: r.onModel }, language));
     } catch (e) {
       console.error(`The lecture for ${path} was not made:`, (e as Error).message);
     }
@@ -405,18 +409,19 @@ export async function writeExercise(lessonId: string, focus: string, onText: (t:
   if (!found) throw new Error("Lesson not found.");
   const { lesson, course } = found;
   const text = readFile(lesson.path);
-  const clean = await countFor(lesson.id, () => composeExercise({ course: course.name, body: parseDoc(text).body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, onText, onModel }));
+  const doc = parseDoc(text);
+  const clean = await countFor(lesson.id, () => composeExercise({ course: course.name, language: readLanguage(doc.data.language), body: doc.body, numeral: toRoman(lesson.exerciseCount + 1), board: lesson.board, focus, onText, onModel }));
   // re-read in case the file changed while we were writing
   const current = readFile(lesson.path).trimEnd();
   writeFile(lesson.path, `${current}\n\n---\n\n${clean}\n`);
   return clean;
 }
 
-async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; step?: Step; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
+async function composeExercise(o: { course: string; body: string; numeral: string; board: boolean; focus: string; language: Language; step?: Step; onText: (t: string) => void; onModel?: (name: string) => void }): Promise<string> {
   const ex = exampleLesson();
   const md = await streamMarkdown({
     step: o.step || "exercise",
-    system: SYSTEM("exercitium"),
+    system: SYSTEM("exercitium", o.language),
     effort: "high",
     content: [
       ...(ex?.exercise ? [{ type: "text" as const, text: `<example_exercise note="house style to match, from another lesson">\n${ex.exercise}\n</example_exercise>` }] : []),

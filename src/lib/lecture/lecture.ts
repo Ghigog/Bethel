@@ -1,4 +1,5 @@
 import type { Professor } from "../professor";
+import { type Language, readLanguage } from "../language";
 import { type Expr, parseExpr } from "./expr";
 
 /* A lecture: what the professor says over the board, and what their pen draws on which word.
@@ -17,6 +18,8 @@ export type Ink = (typeof INKS)[number];
 /** As it is kept in the file. */
 export type Lecture = {
   version: 1 | 2;
+  /** what it is given in, the language of its lesson; absent for English */
+  language?: Language;
   /** the course's professor, who gives it; put in as the file is read, never kept in it */
   by?: Professor;
   /** how a name is said, where the voice would get it wrong: the word, and a spelling that sounds right */
@@ -228,7 +231,7 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 export const same = (s: string) => squash(s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[−–—]/g, "-").replace(/\s*\n\s*/g, " ");
 
 /** A section's sentences, one by one. */
-export const sentences = (text: string) => text.split(/(?<=[.!?:]["”’')\]]*)\s+(?=["“‘'([]*[\p{Lu}\d])/u).map((s) => s.trim()).filter(Boolean);
+export const sentences = (text: string) => text.split(/(?<=[.!?:]["”’')\]]*)\s+(?=["“‘'([«¿¡]*[\p{Lu}\d])/u).map((s) => s.trim()).filter(Boolean);
 
 /* ---------- making one safe ---------- */
 
@@ -241,6 +244,7 @@ export function normaliseLecture(raw: unknown): Lecture {
   const slides = list(o.slides, 14).map((s) => str(s, 60)).filter(Boolean);
   return {
     version: o.version === 2 ? 2 : 1,
+    ...(readLanguage(o.language) === "en" ? {} : { language: readLanguage(o.language) }),
     say: list(o.say, 40).map((x) => ({ word: str((x as { word?: unknown })?.word, 40), as: str((x as { as?: unknown })?.as, 60) })).filter((x) => x.word && x.as),
     slides,
     values: list(o.values, 40).map((s) => str(s, 200)).filter(Boolean),

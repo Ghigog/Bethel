@@ -2,6 +2,8 @@
    course is drafted and kept in the course's folder as "Professor.json", so it leaves with the course. The face is four
    parts put together (eyes, a nose, a mouth and a hat), the voice is one of Pocket TTS's. Pure: used on both sides. */
 
+import { type Language, readLanguage } from "./language";
+
 /* ---------- the voices ---------- */
 
 export type Kind = "woman" | "man";
@@ -60,6 +62,8 @@ export type Professor = {
   hello: string;
   voice: string;
   face: Face;
+  /** the language `hello` is in; absent for English */
+  language?: Language;
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -80,6 +84,7 @@ export function readProfessor(raw: unknown): Professor | null {
     hello: str(o.hello, 400),
     voice: voiceOf({ voice: String(o.voice) }),
     face: { eyes: one(f.eyes, EYES), nose: one(f.nose, NOSES), mouth: one(f.mouth, MOUTHS), hat: one(f.hat, HATS), colour: one(f.colour, Object.keys(COLOURS) as Colour[]) },
+    ...(readLanguage(o.language) === "en" ? {} : { language: readLanguage(o.language) }),
   };
 }
 

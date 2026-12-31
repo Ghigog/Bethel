@@ -7,6 +7,7 @@ import { parseDoc, setField } from "./frontmatter";
 import { LOOKUP_NOTE, moduleContext, planBoard, writeExercise } from "./generate";
 import { lessonStep } from "./models";
 import { systemPrompt } from "./prompts";
+import { readLanguage } from "../language";
 import { reflectionsPath } from "./reflections";
 import { writeSpec } from "./board";
 import { dataDir, safeVaultPath } from "./paths";
@@ -81,12 +82,13 @@ export async function updateModule(slug: string, moduleNumber: number, onEvent: 
   let step = 0;
   for (const l of todo) {
     const raw = readFile(l.path);
-    const { body } = parseDoc(raw);
+    const { data, body } = parseDoc(raw);
+    const language = readLanguage(data.language); // an update keeps the lesson's own
     const { main, exercises } = splitLesson(body);
     onEvent({ type: "stage", label: `Updating Lesson ${l.number}: ${l.title}`, step: step++, steps });
     const md = await countFor(l.id, () => streamMarkdown({
       step: lessonStep(l === last),
-      system: systemPrompt("protocolus"),
+      system: systemPrompt("protocolus", language),
       effort: "high",
       content: [
         ...context,
@@ -104,7 +106,7 @@ export async function updateModule(slug: string, moduleNumber: number, onEvent: 
     const newMain = splitLesson(reply).main; // in case Claude added an exercise after all
     if (newMain.length < Math.min(1500, main.length / 3)) throw new Error(`Claude's update of Lesson ${l.number} came back too short. Nothing was changed; try again.`);
     onEvent({ type: "stage", label: `Laying out the Lab board for Lesson ${l.number}`, step: step++, steps });
-    const spec = await countFor(l.id, () => planBoard(newMain, "", kept, () => tick(1)));
+    const spec = await countFor(l.id, () => planBoard(newMain, "", kept, () => tick(1), undefined, language));
     const fresh = needsExercise(l);
     const head = setField(raw, "board", true).match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)![0];
     const text = `${head}\n${newMain}\n${fresh ? "" : `\n---\n\n${exercises}\n`}`;

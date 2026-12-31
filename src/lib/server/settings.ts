@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { type Language, readLanguage } from "../language";
 
 export type Settings = {
   studyDays: number[]; // 0 = Sunday
@@ -11,6 +12,8 @@ export type Settings = {
   name: string;
   /** Where the student lives, in their own words ("Nairobi, Kenya"), so courses fit their seasons, sky and climate. Empty = not said. */
   place: string;
+  /** What Bethel teaches in from now on. What is already written keeps the language it was written in. */
+  language: Language;
   onboarded: boolean;
 };
 
@@ -23,6 +26,7 @@ const DEFAULTS: Settings = {
   laidDown: [],
   name: "Dylan",
   place: "",
+  language: "en",
   onboarded: false,
 };
 
@@ -44,6 +48,7 @@ export function getSettings(): Settings {
       /* ignore */
     }
   }
+  s.language = readLanguage(s.language);
   return s as Settings;
 }
 

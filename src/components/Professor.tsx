@@ -114,7 +114,7 @@ function Hello({ p }: { p: Professor }) {
     setFailed(false);
     setState("making");
     const a = (audio.current = new Audio());
-    const v: Voice = new Voice({ version: 2, say: [], slides: [""], values: [], by: p, lines: [{ text: p.hello, slide: 1, draw: [] }] }, () => {
+    const v: Voice = new Voice({ version: 2, language: p.language, say: [], slides: [""], values: [], by: p, lines: [{ text: p.hello, slide: 1, draw: [] }] }, () => {
       if (voice.current !== v) return;
       setPart(v.fetching);
       const said = v.lines[0];

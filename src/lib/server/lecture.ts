@@ -9,6 +9,7 @@ import { lessonPages, splitExercises } from "../markdown";
 import { type Lecture, LECTURE_SCHEMA, normaliseLecture, plainLesson, sentences, tokens } from "../lecture/lecture";
 import { review } from "../lecture/review";
 import type { Professor } from "../professor";
+import { type Language, readLanguage } from "../language";
 import { countFor } from "./usage";
 import { meetProfessor, professorBlock, professorOf } from "./professor";
 
@@ -50,19 +51,19 @@ type Report = { onProgress?: () => void; onModel?: (name: string) => void };
 
 /** Have Claude plan the lecture, read it over, and hand it back once with what is wrong. What still cannot be used is
  *  left out. Throws if there is nothing to give. */
-export async function planLecture(sections: { title: string; text: string }[], by: Professor | null, r: Report = {}): Promise<Lecture> {
+export async function planLecture(sections: { title: string; text: string }[], by: Professor | null, r: Report = {}, language: Language = "en"): Promise<Lecture> {
   const all: string[] = [];
   const lesson = sections.map((s) => `<section title="${s.title}">\n${sentences(s.text).map((x) => `[${all.push(x)}] ${x}`).join("\n")}\n</section>`).join("\n\n");
   // Claude names the lesson's sentences by number; the file keeps the sentences themselves
   const read = (raw: unknown): Lecture => {
     const o = (raw && typeof raw === "object" ? raw : {}) as { lines?: unknown };
     const lines = (Array.isArray(o.lines) ? o.lines : []).map((l) => ({ ...l, from: (Array.isArray(l?.from) ? l.from : []).flatMap((n: unknown) => all[Number(n) - 1] || []) }));
-    return { ...normaliseLecture({ ...o, version: 2, lines }), ...(by ? { by } : {}) };
+    return { ...normaliseLecture({ ...o, version: 2, language, lines }), ...(by ? { by } : {}) };
   };
   const ask = (more: string) =>
     generateJSON<unknown>({
       step: "lecture",
-      system: lecturePrompt(),
+      system: lecturePrompt(language),
       effort: "high",
       maxTokens: 48000,
       schema: LECTURE_SCHEMA,
@@ -93,10 +94,16 @@ export async function speakerOf(course: Course, onModel?: (name: string) => void
   return meetProfessor(course, { onModel }).catch((e) => (console.error(`No professor for ${course.name}:`, (e as Error).message), null));
 }
 
+/** Whose voice a lesson's lecture will need, and in what language, so that it can be fetched while the lecture is planned. */
+export function voiceFor(lesson: Lesson): { by: Professor | null; language: Language } {
+  return { by: professorOf({ dir: path.posix.dirname(path.posix.dirname(lesson.path)) }), language: readLanguage(parseDoc(readFile(lesson.path)).data.language) };
+}
+
 /** Plan the lecture of a lesson that has none, when the student asks for it. */
 export async function prepareLecture(lesson: Lesson, r: Report = {}): Promise<void> {
-  const sections = lectureSections(parseDoc(readFile(lesson.path)).body);
+  const { data, body } = parseDoc(readFile(lesson.path));
+  const sections = lectureSections(body);
   if (!sections.length) throw new Error("This lesson is too short for a lecture.");
   const course = getCourse(lesson.id.split("/")[0]);
-  writeLecture(lesson.path, await countFor(lesson.id, async () => planLecture(sections, course && (await speakerOf(course)), r)));
+  writeLecture(lesson.path, await countFor(lesson.id, async () => planLecture(sections, course && (await speakerOf(course)), r, readLanguage(data.language))));
 }

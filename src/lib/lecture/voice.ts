@@ -1,5 +1,6 @@
 "use client";
 import { type Lecture, tokens } from "./lecture";
+import { type Language } from "../language";
 import { type Professor, voiceOf } from "../professor";
 import { script, spoken } from "./speech";
 import { loudness, wordTimes } from "./timing";
@@ -15,9 +16,9 @@ const HZ = 24000;
 export type Said = { url: string; words: number[]; length: number; /** how loud the voice is, 25 times a second, each a digit from 0 to 9: the mouth follows it */ loud: string };
 
 /** A name for what a line sounds like. */
-function nameOf(text: string, say: Lecture["say"], voice: string): string {
+function nameOf(text: string, say: Lecture["say"], voice: string, language: Language): string {
   let [a, b] = [0xdeadbeef, 0x41c6ce57];
-  for (const c of `${VERSION}|${voice}|${text}|${JSON.stringify(say)}`) {
+  for (const c of `${VERSION}|${language === "en" ? "" : `${language}|`}${voice}|${text}|${JSON.stringify(say)}`) {
     const n = c.codePointAt(0)!;
     a = Math.imul(a ^ n, 2654435761);
     b = Math.imul(b ^ n, 1597334677);
@@ -58,11 +59,11 @@ export async function awake<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** Fetch the voice itself and keep it, so that it is there when the first lecture is. */
-export async function fetchVoice(signal: AbortSignal, by?: Professor) {
+export async function fetchVoice(signal: AbortSignal, by?: Professor | null, language: Language = "en") {
   const m = new Maker(() => {});
   const stop = () => m.close();
   signal.addEventListener("abort", stop);
-  await m.ask("ready", { voice: voiceOf(by) }).catch(() => {}); // it is tried again, and said, when there is a line to make
+  await m.ask("ready", { voice: voiceOf(by), language }).catch(() => {}); // it is tried again, and said, when there is a line to make
   signal.removeEventListener("abort", stop);
   m.close();
 }
@@ -112,6 +113,7 @@ export class Voice {
   private working = false;
   private spent = { work: 0, speech: 0 };
   private speaker: string;
+  private language: Language;
 
   constructor(
     private lecture: Lecture,
@@ -121,6 +123,7 @@ export class Voice {
   ) {
     this.lines = lecture.lines.map(() => null);
     this.speaker = voiceOf(lecture.by);
+    this.language = lecture.language || "en";
   }
 
   get done() {
@@ -164,7 +167,7 @@ export class Voice {
           this.changed();
         });
         this.makers.push(m);
-        await m.ask("ready", { voice: this.speaker });
+        await m.ask("ready", { voice: this.speaker, language: this.language });
         this.fetching = null;
         return this.run(m);
       };
@@ -196,7 +199,7 @@ export class Voice {
     for (const l of this.lines) if (l) URL.revokeObjectURL(l.url);
   }
 
-  private key = (i: number) => `/voice-line/${nameOf(this.lecture.lines[i].text, this.lecture.say, this.speaker)}`;
+  private key = (i: number) => `/voice-line/${nameOf(this.lecture.lines[i].text, this.lecture.say, this.speaker, this.language)}`;
   private store = async () => (typeof caches === "undefined" ? null : caches.open(STORE).catch(() => null));
   private async after(so: () => boolean) {
     while (!so() && !this.closed && !this.failed) await new Promise((r) => setTimeout(r, 200));
@@ -219,14 +222,14 @@ export class Voice {
         continue;
       }
       const start = performance.now();
-      const s = spoken(this.lecture.lines[i].text, this.lecture.say);
+      const s = spoken(this.lecture.lines[i].text, this.lecture.say, this.language);
       const read = script(s);
       const said = read.flatMap((w, k) => (w ? [k] : []));
       const words = new Array<number>(read.length).fill(NaN);
       const pieces: Float32Array[] = [];
       let length = 0;
       if (said.length)
-        for (const b of await m.ask<{ from: number; to: number; samples: Float32Array }[]>("speak", { words: said.map((k) => read[k]), voice: this.speaker })) {
+        for (const b of await m.ask<{ from: number; to: number; samples: Float32Array }[]>("speak", { words: said.map((k) => read[k]), voice: this.speaker, language: this.language })) {
           const own = said.slice(b.from, b.to);
           const at = wordTimes(own.map((k) => s.words[k]), own.map((k) => read[k].match(/[.,;:!?…]$/)?.[0] || ""), b.samples, HZ);
           own.forEach((k, n) => (words[k] = length + at[n]));
