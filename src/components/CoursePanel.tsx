@@ -26,12 +26,13 @@ import { niceDate } from "@/lib/dates";
 import { lessonsDue } from "@/lib/server/ahead";
 import { aheadKey, clearJob, getJob, professorKey, unlockKey } from "@/lib/server/jobs";
 import { restoreSetAside } from "@/lib/server/generate";
+import { msg, tr, trn } from "@/lib/i18n";
 
 const STAGE: Record<Stage, { label: string; cls: string }> = {
-  read: { label: "To read", cls: "" },
-  exercise: { label: "Exercise", cls: "blue" },
-  viva: { label: "Viva Voce", cls: "blue" },
-  done: { label: "Passed", cls: "gold" },
+  read: { label: msg("To read"), cls: "" },
+  exercise: { label: msg("Exercise"), cls: "blue" },
+  viva: { label: msg("Viva Voce"), cls: "blue" },
+  done: { label: msg("Passed"), cls: "gold" },
 };
 
 /** A course, opened from the shelf: a sheet in the course's colour on the touch screen, with its progress bar,
@@ -58,7 +59,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
   // the syllabus itself is the brief Claude wrote the course from; of it the page shows only the Proctor's Statement
   const proctor = course.syllabusPath ? proctorStatement(parseDoc(readFile(course.syllabusPath)).body) : null;
   const by = professorOf(course);
-  const examiner = by ? shortName(by) : "the Examiner";
+  const examiner = by ? shortName(by) : tr("the Examiner");
   const meeting = getJob(professorKey(course.slug));
   const finish = plan.finish[`course:${course.slug}`];
   const cap = capstoneState(course, events);
@@ -72,18 +73,18 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
     return want === m.number || st === "running" || (st && st !== "done" && !m.lessons.length);
   });
   const startOpen = stop ? stop : startMod ? `m${startMod.number}` : due || null;
-  const capLabel = cap.state === "passed" ? cap.verdict || "Defended" : cap.state === "ready" ? (cap.attempts ? "Back to the bench" : "Ready to defend") : "Locked";
+  const capLabel = cap.state === "passed" ? tr(cap.verdict || "Defended") : cap.state === "ready" ? (cap.attempts ? tr("Back to the bench") : tr("Ready to defend")) : tr("Locked");
   const capBody = course.capstone ? (
     <>
       <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(course.capstone!) }} />
-      {cap.state === "locked" && <p className="lbl" style={{ margin: 0 }}>The Capstone Defence opens when every module is finished. The course is complete only once the Capstone is defended.</p>}
+      {cap.state === "locked" && <p className="lbl" style={{ margin: 0 }}>{tr("The Capstone Defence opens when every module is finished. The course is complete only once the Capstone is defended.")}</p>}
       {cap.state === "ready" && (
         <>
-          <p className="lbl" style={{ margin: 0 }}>Every module is finished. Make the Capstone, then bring it to {examiner}. The course is complete once it is defended.</p>
-          <Link className="btn" href={`/capstone/${course.slug}`}>Defend the Capstone</Link>
+          <p className="lbl" style={{ margin: 0 }}>{tr("Every module is finished. Make the Capstone, then bring it to {examiner}. The course is complete once it is defended.", { examiner })}</p>
+          <Link className="btn" href={`/capstone/${course.slug}`}>{tr("Defend the Capstone")}</Link>
         </>
       )}
-      {cap.state === "passed" && <Link className="btn alt" href={`/capstone/${course.slug}`}>Read {examiner}'s notes</Link>}
+      {cap.state === "passed" && <Link className="btn alt" href={`/capstone/${course.slug}`}>{tr("Read {examiner}'s notes", { examiner })}</Link>}
     </>
   ) : null;
   type Mod = (typeof course.modules)[number];
@@ -92,9 +93,9 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
       <span className={`mnum ${done ? "done" : ""}`}>{m.numeral}</span>
       <span className="grow" style={{ minWidth: 0 }}>
         <b style={{ display: "block" }}>{m.title}</b>
-        <span className="lbl">{m.subtitle || (m.lessons.length ? `${m.lessons.length + m.planned.length} lessons` : "Not yet written")}</span>
+        <span className="lbl">{m.subtitle || (m.lessons.length ? trn(m.lessons.length + m.planned.length, "{n} lesson", "{n} lessons") : tr("Not yet written"))}</span>
       </span>
-      {writing ? <span className="pill blue">Being written</span> : m.lessons.length ? <span className="pill">{m.lessons.filter((l) => l.completed).length}/{m.lessons.length + m.planned.length}</span> : <span className="pill">Locked</span>}
+      {writing ? <span className="pill blue">{tr("Being written")}</span> : m.lessons.length ? <span className="pill">{m.lessons.filter((l) => l.completed).length}/{m.lessons.length + m.planned.length}</span> : <span className="pill">{tr("Locked")}</span>}
     </Fragment>
   );
   // the module's books, at the foot of the course sheet while the module is open
@@ -120,12 +121,12 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
               <span className={`stn ${st === "done" ? "done" : ""}`} style={{ width: 22, height: 22, fontSize: 11 }}>{st === "done" ? "✓" : i + 1}</span>
               <span className="grow" style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 15 }}>{l.title}</b>
-                {m.challenge && isLastLesson(m, l) && <span className="lbl" style={{ display: "block", color: "var(--gold-ink)" }}>Grand Challenge</span>}
+                {m.challenge && isLastLesson(m, l) && <span className="lbl" style={{ display: "block", color: "var(--gold-ink)" }}>{tr("Grand Challenge")}</span>}
                 <span className="lbl" style={{ display: "block" }}>
-                  {st === "done" ? l.hours : hoursAt(l.hours, pace)} h{l.verdict ? ` · ${l.verdict}` : plan.finish[l.id] ? ` · by ${niceDate(plan.finish[l.id])}` : ""}
+                  {st === "done" ? l.hours : hoursAt(l.hours, pace)} h{l.verdict ? ` · ${tr(l.verdict)}` : plan.finish[l.id] ? tr(" · by {date}", { date: niceDate(plan.finish[l.id]) }) : ""}
                 </span>
               </span>
-              <span className={`pill ${STAGE[st].cls}`}>{STAGE[st].label}</span>
+              <span className={`pill ${STAGE[st].cls}`}>{tr(STAGE[st].label)}</span>
             </Link>
           );
         })}
@@ -145,7 +146,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
       {!due && (
         <>
           <ScrollHere />
-          <Link href="/" scroll={false} className="sheet-close" aria-label="Close the course">×</Link>
+          <Link href="/" scroll={false} className="sheet-close" aria-label={tr("Close the course")}>×</Link>
         </>
       )}
       {(() => {
@@ -154,11 +155,10 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
           <div className="grow" style={{ minWidth: 0 }}>
             <h1 style={{ fontSize: 28 }}>
               {course.name}
-              {laid && <span className="pill paused-pill">Paused</span>}
+              {laid && <span className="pill paused-pill">{tr("Paused")}</span>}
             </h1>
             <div className="lbl" style={{ fontSize: 13 }}>
-              {p.done} of {p.total} lessons passed{course.totalHours ? ` · ${course.totalHours} hours` : ""}
-              {laid ? " · paused: kept whole and out of the plan" : !course.modules.some((m) => m.lessons.length) ? " · unlock Module I to begin" : finish ? ` · unlocked lessons done by ${niceDate(finish)}` : " · every unlocked lesson is done"}
+              {tr("{done} of {total} lessons passed", { done: p.done, total: p.total })}{course.totalHours ? tr(" · {hours} hours", { hours: course.totalHours }) : ""}{laid ? tr(" · paused: kept whole and out of the plan") : !course.modules.some((m) => m.lessons.length) ? tr(" · unlock Module I to begin") : finish ? tr(" · unlocked lessons done by {niceDate}", { niceDate: niceDate(finish) }) : tr(" · every unlocked lesson is done")}
             </div>
           </div>
         );
@@ -176,10 +176,10 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
           initial={startOpen}
           idle={
             <div key="idle">
-              <ProfessorCard key={`${course.slug}:${by?.name || ""}`} slug={course.slug} p={by} hasKey={hasKey && !laid && !finished} appointing={meeting?.status === "running"} failed={meeting?.status === "error" ? meeting.error || "It stopped part way." : null} may={!laid && !finished && mayReplace(course)} />
+              <ProfessorCard key={`${course.slug}:${by?.name || ""}`} slug={course.slug} p={by} hasKey={hasKey && !laid && !finished} appointing={meeting?.status === "running"} failed={meeting?.status === "error" ? meeting.error || tr("It stopped part way.") : null} may={!laid && !finished && mayReplace(course)} />
               {proctor && (
               <div className="proctor">
-                <div className="kicker">The Proctor's Statement</div>
+                <div className="kicker">{tr("The Proctor's Statement")}</div>
                 <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(proctor) }} />
               </div>
               )}
@@ -198,7 +198,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
                 label: m.numeral,
                 cls: done ? "done" : now ? "now" : "",
                 trackDone: done,
-                title: `Module ${m.numeral}: ${m.title}`,
+                title: tr("Module {numeral}: {title}", { numeral: m.numeral, title: m.title }),
                 head: moduleHead(m, done, writing),
                 foot: bookList(m),
                 body:
@@ -211,7 +211,7 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
                       {m === firstLocked || writing ? (
                         <UnlockModule slug={course.slug} module={m.number} numeral={m.numeral} hasKey={hasKey} auto={want === m.number} job={shown} />
                       ) : (
-                        <p className="lbl" style={{ margin: 0 }}>Opens after Module {firstLocked?.numeral}.</p>
+                        <p className="lbl" style={{ margin: 0 }}>{tr("Opens after Module {numeral}.", { numeral: firstLocked?.numeral })}</p>
                       )}
                     </div>
                   ),
@@ -223,11 +223,11 @@ export function CoursePanel({ slug, unlock, due, stop }: { slug: string; unlock?
                     key: "capstone",
                     label: "★",
                     cls: `cap ${cap.state === "passed" ? "done" : cap.state === "ready" ? "now" : ""}`,
-                    title: "Capstone",
+                    title: tr("Capstone"),
                     head: (
                       <Fragment key="head">
                         <span className={`mnum ${cap.state === "passed" ? "done" : ""}`}>★</span>
-                        <b className="grow">Capstone</b>
+                        <b className="grow">{tr("Capstone")}</b>
                         <span className={`pill ${cap.state === "passed" ? "gold" : ""}`}>{capLabel}</span>
                       </Fragment>
                     ),

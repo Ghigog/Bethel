@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import { BookIcon } from "./BookIcon";
+import { tr } from "@/lib/i18n";
 
 /* Pausing a course: it is kept whole, leaves the plan, and can be reopened at any time.
    Nothing is deleted. (Stored as `laidDown` in settings, the name it had before.) */
@@ -43,8 +44,8 @@ function usePause(slug: string, paused: boolean, duration: number) {
 }
 
 function label(name: string, paused: boolean) {
-  if (!paused) return `Pause ${name}: it is kept whole and leaves the plan until you reopen it.`;
-  return `Reopen ${name}.`;
+  if (!paused) return tr("Pause {name}: it is kept whole and leaves the plan until you reopen it.", { name });
+  return tr("Reopen {name}.", { name });
 }
 
 /** The course page header. Hovering the cover, the title or the line under it shows the book,

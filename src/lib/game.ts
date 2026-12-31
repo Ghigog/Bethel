@@ -1,4 +1,5 @@
 import { addDays, parseYmd, weekday } from "./dates";
+import { msg, tr } from "./i18n";
 
 /* Pure game rules, shared by server and tests. */
 
@@ -9,16 +10,19 @@ export type RankDef = { name: string; need: Partial<Work>; hint: string };
 
 /** The slow ladder. Each rung is reached by work defended before the Examiner, never by time or taps. */
 export const RANKS: RankDef[] = [
-  { name: "Novice", need: {}, hint: "Where everyone begins." },
-  { name: "Student", need: { vivas: 1 }, hint: "Pass your first Viva Voce." },
-  { name: "Scholar", need: { modules: 1 }, hint: "Finish a module." },
-  { name: "Adept", need: { modules: 3 }, hint: "Finish three modules." },
-  { name: "Lecturer", need: { modules: 6 }, hint: "Finish six modules." },
-  { name: "Professor", need: { capstones: 1 }, hint: "Defend a Capstone." },
-  { name: "Magister", need: { capstones: 2 }, hint: "Defend two Capstones." },
+  { name: msg("Novice"), need: {}, hint: msg("Where everyone begins.") },
+  { name: msg("Student"), need: { vivas: 1 }, hint: msg("Pass your first Viva Voce.") },
+  { name: msg("Scholar"), need: { modules: 1 }, hint: msg("Finish a module.") },
+  { name: msg("Adept"), need: { modules: 3 }, hint: msg("Finish three modules.") },
+  { name: msg("Lecturer"), need: { modules: 6 }, hint: msg("Finish six modules.") },
+  { name: msg("Professor"), need: { capstones: 1 }, hint: msg("Defend a Capstone.") },
+  { name: msg("Magister"), need: { capstones: 2 }, hint: msg("Defend two Capstones.") },
 ];
 
-const WORK_LABEL: Record<keyof Work, [string, string]> = { vivas: ["Viva passed", "Vivas passed"], modules: ["module finished", "modules finished"], capstones: ["Capstone defended", "Capstones defended"] };
+/** A rank as it is shown: the Professor of the ladder is not the professor of a course. */
+export const rankName = (name: string) => (name === "Professor" ? tr("Professor~rank") : tr(name));
+
+const WORK_LABEL: Record<keyof Work, [string, string]> = { vivas: [msg("Viva passed"), msg("Vivas passed")], modules: [msg("module finished"), msg("modules finished")], capstones: [msg("Capstone defended"), msg("Capstones defended")] };
 
 function meets(w: Work, need: Partial<Work>): boolean {
   return (Object.keys(need) as (keyof Work)[]).every((k) => w[k] >= (need[k] || 0));
@@ -132,16 +136,16 @@ export type SealDef = { id: string; name: string; hint: string; glyph: string };
 
 /* Seals name virtues and examined work. None is given for starting something or for a tap. */
 export const SEALS: SealDef[] = [
-  { id: "first-lesson", name: "First Lesson", hint: "Pass your first Viva Voce.", glyph: "I" },
-  { id: "first-distinction", name: "First Distinction", hint: "Earn a Pass with Distinction.", glyph: "★" },
-  { id: "perseverance", name: "Perseverance", hint: "Pass a Viva Voce after a Re-examine.", glyph: "↟" },
-  { id: "conversion", name: "Conversion", hint: "Resolve an earlier blind spot in a later Viva Voce.", glyph: "⟲" },
-  { id: "module", name: "Module Master", hint: "Finish a module, its Grand Challenge included.", glyph: "M" },
-  { id: "streak-7", name: "Week of Study", hint: "Keep a 7 day streak.", glyph: "7" },
-  { id: "stability", name: "Stability", hint: "Keep your hours four weeks in a row.", glyph: "▣" },
-  { id: "mornings", name: "Early Riser", hint: "Study before 9 am on five days.", glyph: "☀" },
-  { id: "return", name: "Welcome Back", hint: "Come back after a break and study.", glyph: "↺" },
-  { id: "course", name: "Graduate", hint: "Defend a course's Capstone.", glyph: "◎" },
+  { id: "first-lesson", name: msg("First Lesson"), hint: msg("Pass your first Viva Voce."), glyph: "I" },
+  { id: "first-distinction", name: msg("First Distinction"), hint: msg("Earn a Pass with Distinction."), glyph: "★" },
+  { id: "perseverance", name: msg("Perseverance"), hint: msg("Pass a Viva Voce after a Re-examine."), glyph: "↟" },
+  { id: "conversion", name: msg("Conversion"), hint: msg("Resolve an earlier blind spot in a later Viva Voce."), glyph: "⟲" },
+  { id: "module", name: msg("Module Master"), hint: msg("Finish a module, its Grand Challenge included."), glyph: "M" },
+  { id: "streak-7", name: msg("Week of Study"), hint: msg("Keep a 7 day streak."), glyph: "7" },
+  { id: "stability", name: msg("Stability"), hint: msg("Keep your hours four weeks in a row."), glyph: "▣" },
+  { id: "mornings", name: msg("Early Riser"), hint: msg("Study before 9 am on five days."), glyph: "☀" },
+  { id: "return", name: msg("Welcome Back"), hint: msg("Come back after a break and study."), glyph: "↺" },
+  { id: "course", name: msg("Graduate"), hint: msg("Defend a course's Capstone."), glyph: "◎" },
 ];
 
 /** Days away after which the app greets you as returning . */

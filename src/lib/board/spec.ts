@@ -126,7 +126,7 @@ export function isCheck(label: string): boolean {
 export function checkAnswer(text: string): "yes" | "no" | "" | null {
   const t = text.trim().toLowerCase().replace(/[.!]$/, "");
   if (!t) return "";
-  if (/^(yes|y|✓|✔|☑|x)$/.test(t)) return "yes";
+  if (/^(yes|y|sí|si|✓|✔|☑|x)$/.test(t)) return "yes";
   return /^(no|n|☐)$/.test(t) ? "no" : null; // null: words of the student's own, left to stand
 }
 

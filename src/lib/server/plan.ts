@@ -6,6 +6,7 @@ import { getSettings } from "./settings";
 import { hoursAt } from "../times";
 import { paces } from "./times";
 import { Course, courseProgress, Lesson, listCourses, moduleFinished } from "./vault";
+import { tr } from "../i18n";
 
 export type Stage = "read" | "exercise" | "viva" | "done";
 
@@ -105,11 +106,11 @@ export function courseQueue(c: Course, events: GameEvent[], /** the student's me
   const cap = capstoneState(c, events);
   if (cap.state === "ready") {
     const id = capstoneId(c.slug);
-    q.push({ ...base, kind: "capstone", lessonId: id, module: c.modules.length + 1, title: c.capstoneTitle || "The Final Capstone", hours: capstoneHours(c) });
-    q.push({ ...base, kind: "defence", lessonId: id, module: c.modules.length + 1, title: c.capstoneTitle || "The Final Capstone", hours: 0.75 });
+    q.push({ ...base, kind: "capstone", lessonId: id, module: c.modules.length + 1, title: c.capstoneTitle || tr("The Final Capstone"), hours: capstoneHours(c) });
+    q.push({ ...base, kind: "defence", lessonId: id, module: c.modules.length + 1, title: c.capstoneTitle || tr("The Final Capstone"), hours: 0.75 });
   }
   const next = c.modules.find((m) => m.number > lastWithLessons && m.lessons.length === 0);
-  if (next) q.push({ ...base, kind: "unlock", lessonId: null, module: next.number, title: `Module ${next.numeral}: ${next.title}`, hours: 0.25 });
+  if (next) q.push({ ...base, kind: "unlock", lessonId: null, module: next.number, title: tr("Module {numeral}: {title}", { numeral: next.numeral, title: next.title }), hours: 0.25 });
   return q;
 }
 

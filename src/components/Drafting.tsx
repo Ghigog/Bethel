@@ -5,6 +5,7 @@ import { api } from "@/lib/client/api";
 import { courseHref } from "@/lib/links";
 import { play } from "@/lib/client/sound";
 import { NeedsAgent } from "./Agent";
+import { tr } from "@/lib/i18n";
 
 type Depths = Record<string, { label: string; modules: string; hint: string }>;
 
@@ -40,26 +41,26 @@ export function NewCourseForm({ depths, hasKey }: { depths: Depths; hasKey: bool
   return (
     <form className="sheet-card stack" onSubmit={create}>
       <label className="field">
-        <span className="lbl">Course name</span>
-        <input className="input" name="course-title" {...PLAIN} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Byzantine History" maxLength={60} />
+        <span className="lbl">{tr("Course name")}</span>
+        <input className="input" name="course-title" {...PLAIN} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Byzantine History")} maxLength={60} />
       </label>
       <label className="field">
-        <span className="lbl">What do you want to learn? (optional)</span>
-        <textarea className="textarea" style={{ minHeight: 84 }} name="course-request" rows={3} spellCheck {...PLAIN} value={request} onChange={(e) => setRequest(e.target.value)} placeholder="e.g. From Constantine to 1453, mostly how the state survived so long" maxLength={2000} />
+        <span className="lbl">{tr("What do you want to learn? (optional)")}</span>
+        <textarea className="textarea" style={{ minHeight: 84 }} name="course-request" rows={3} spellCheck {...PLAIN} value={request} onChange={(e) => setRequest(e.target.value)} placeholder={tr("e.g. From Constantine to 1453, mostly how the state survived so long")} maxLength={2000} />
       </label>
       <label className="field">
-        <span className="lbl">Books or material to build it on (optional)</span>
-        <textarea className="textarea" style={{ minHeight: 84 }} name="course-material" rows={3} spellCheck {...PLAIN} value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Titles, authors, editions, a lecture series, anything. e.g. Procopius, The Secret History; Judith Herrin, Byzantium" maxLength={4000} />
+        <span className="lbl">{tr("Books or material to build it on (optional)")}</span>
+        <textarea className="textarea" style={{ minHeight: 84 }} name="course-material" rows={3} spellCheck {...PLAIN} value={material} onChange={(e) => setMaterial(e.target.value)} placeholder={tr("Titles, authors, editions, a lecture series, anything. e.g. Procopius, The Secret History; Judith Herrin, Byzantium")} maxLength={4000} />
       </label>
       <div className="field">
-        <span className="lbl">Depth: {depths[depth].hint}</span>
+        <span className="lbl">{tr("Depth: {hint}", { hint: tr(depths[depth].hint) })}</span>
         <div className="seg">
           {Object.entries(depths).map(([k, d]) => (
-            <button type="button" key={k} className={depth === k ? "on" : ""} aria-pressed={depth === k} onClick={() => { setDepth(k); play("tap"); }}>{d.label}</button>
+            <button type="button" key={k} className={depth === k ? "on" : ""} aria-pressed={depth === k} onClick={() => { setDepth(k); play("tap"); }}>{tr(d.label)}</button>
           ))}
         </div>
       </div>
-      {hasKey ? <button className="btn" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create"}</button> : <NeedsAgent />}
+      {hasKey ? <button className="btn" disabled={busy || !name.trim()}>{busy ? tr("Creating…") : tr("Create")}</button> : <NeedsAgent />}
       {err && <div className="note err" role="alert">{err}</div>}
     </form>
   );
@@ -88,9 +89,9 @@ export function DraftStopped({ slug, error, hasKey }: { slug: string; error: str
 
   return (
     <div className="sheet-card stack">
-      <div className="note err"><b>The syllabus wasn't finished.</b> {err || error}</div>
-      {hasKey ? <button className="btn" disabled={busy} onClick={() => act(true)}>Try again</button> : <NeedsAgent />}
-      <button className="btn alt" disabled={busy} onClick={() => act(false)}>Take it off the shelf</button>
+      <div className="note err"><b>{tr("The syllabus wasn't finished.")}</b> {err || error}</div>
+      {hasKey ? <button className="btn" disabled={busy} onClick={() => act(true)}>{tr("Try again")}</button> : <NeedsAgent />}
+      <button className="btn alt" disabled={busy} onClick={() => act(false)}>{tr("Take it off the shelf")}</button>
     </div>
   );
 }

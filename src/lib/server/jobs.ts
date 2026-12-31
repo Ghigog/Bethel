@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "./paths";
 import { friendlyError, NoKeyError } from "./claude";
+import { tr } from "../i18n";
 
 /**
  * Long Claude work (unlocking a module, drafting a course) that keeps running on the server once started,
@@ -62,7 +63,7 @@ export function getJob(key: string): JobState | null {
   if (l) return l.state;
   const s = readSaved()[key];
   if (!s) return null;
-  if (s.status === "running") return { ...s, status: "interrupted", error: "The server restarted while this was being written, so it stopped part way. Start it again." };
+  if (s.status === "running") return { ...s, status: "interrupted", error: tr("The server restarted while this was being written, so it stopped part way. Start it again.") };
   if (s.ended && Date.now() - Date.parse(s.ended) > KEEP_MS) return null;
   return s;
 }
@@ -85,7 +86,7 @@ export function clearJob(key: string) {
 export function startJob(key: string, work: (send: (e: Record<string, unknown>) => void) => Promise<Record<string, unknown> | void>): JobState {
   const existing = live.get(key);
   if (existing?.state.status === "running") return existing.state;
-  const state: JobState = { key, status: "running", started: new Date().toISOString(), stage: { label: "Starting", step: 0, steps: 1 }, chars: 0, stageChars: 0 };
+  const state: JobState = { key, status: "running", started: new Date().toISOString(), stage: { label: tr("Starting"), step: 0, steps: 1 }, chars: 0, stageChars: 0 };
   const job: Live = { state, listeners: new Set() };
   live.set(key, job);
   save(state);
@@ -115,7 +116,7 @@ export function startJob(key: string, work: (send: (e: Record<string, unknown>) 
     } catch (e) {
       state.status = "error";
       state.nokey = e instanceof NoKeyError;
-      state.error = state.nokey ? "Claude is not set up yet. Add your API key in Settings." : friendlyError(e);
+      state.error = state.nokey ? tr("Claude is not set up yet. Add your API key in Settings.") : friendlyError(e);
     }
     state.ended = new Date().toISOString();
     delete state.text;
@@ -145,7 +146,7 @@ export function watchJob(key: string): Response {
       };
       const s = getJob(key);
       if (!s) {
-        write({ type: "error", message: "Nothing is being written right now." });
+        write({ type: "error", message: tr("Nothing is being written right now.") });
         return close();
       }
       write({ type: "snapshot", ...s });

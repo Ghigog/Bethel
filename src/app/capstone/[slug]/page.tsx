@@ -12,6 +12,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { assetUrlFor } from "@/lib/server/assets";
 import { capstoneHours, capstoneId, capstoneState } from "@/lib/server/plan";
 import { allEvents } from "@/lib/server/events";
+import { tr } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,10 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
 
   if (state.state === "locked" && !open)
     return (
-      <Room name="The Examination Hall" doodles="viva" top={<><div className="kicker">{course.name} · Capstone</div><div className="title-l" style={{ fontSize: 20 }}>{course.capstoneTitle}</div></>}>
-        <div className="note">The Capstone Defence opens when every module is finished. The course is complete only once the Capstone is defended.</div>
+      <Room name={tr("The Examination Hall")} doodles="viva" top={<><div className="kicker">{tr("{name} · Capstone", { name: course.name })}</div><div className="title-l" style={{ fontSize: 20 }}>{course.capstoneTitle}</div></>}>
+        <div className="note">{tr("The Capstone Defence opens when every module is finished. The course is complete only once the Capstone is defended.")}</div>
         <article className="prose" dangerouslySetInnerHTML={{ __html: brief }} />
-        <Link className="btn alt" href={courseHref(course.slug)}>Back to the course</Link>
+        <Link className="btn alt" href={courseHref(course.slug)}>{tr("Back to the course")}</Link>
       </Room>
     );
 
@@ -40,7 +41,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
   return (
     <VivaHall
       by={professorOf(course)}
-      lesson={{ id, title: course.capstoneTitle || "The Final Capstone", number: 0, numeral: "", course: course.name, hours: capstoneHours(course), verdict: course.capstoneVerdict }}
+      lesson={{ id, title: course.capstoneTitle || tr("The Final Capstone"), number: 0, numeral: "", course: course.name, hours: capstoneHours(course), verdict: course.capstoneVerdict }}
       stage="viva"
       open={open ? (publicState(open) as unknown as VivaView) : null}
       past={past}

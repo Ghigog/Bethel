@@ -24,6 +24,7 @@ import { ReportButton } from "./ReportProblem";
 import { noteSlip } from "@/lib/client/slips";
 import { credit, loadStyle, mapPicture, MapWindow, Z_MAX, Z_MIN } from "./board/MapWindow";
 import { type Api, byId, type El, getState, live, make, mapArea, addPin, marksOf, fitWritten, holdPlaces, letWrite, measure, retext, settleTyped, showView, tagNewMarks, tagOf } from "./board/scene";
+import { tr, uiLanguage } from "@/lib/i18n";
 
 type Initial = NonNullable<React.ComponentProps<typeof Excalidraw>["initialData"]>;
 /** What is on the board, as last seen while it was open. */
@@ -189,7 +190,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
     let gone = false;
     fetch(url, { cache: "no-store" })
       .then(async (r) => {
-        if (!r.ok) throw new Error(`The board could not be opened (${r.status}).`);
+        if (!r.ok) throw new Error(tr("The board could not be opened ({status}).", { status: r.status }));
         return r.json() as Promise<{ spec: BoardSpec | null; scene: { elements?: El[]; appState?: Record<string, unknown>; files?: Record<string, unknown> } | null; marks?: MarksFile | null; lecture?: Lecture | null; lecturing?: boolean; lectureFailed?: string | null }>;
       })
       .then(({ spec, scene, marks: file, lecture, lecturing, lectureFailed }) => {
@@ -267,7 +268,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
   );
   const marking: Marking | null = written && {
     written,
-    name: by ? shortName(by) : "The Examiner",
+    name: by ? shortName(by) : tr("The Examiner"),
     colour: by ? COLOURS[by.face.colour] : "#0f5e8c",
     slide: slide.id,
     first: before || spec?.sections[0]?.id || "s1",
@@ -434,7 +435,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
         const body = serializeAsJSON(s.elements, s.appState, s.files, "local");
         // keepalive lets a small save finish while the page closes; a large one is refused by the browser, so only then
         const r = await fetch(url, { method: "PUT", body, headers: { "Content-Type": "application/json" }, keepalive: leaving && body.length < 60000 });
-        if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error || `The board could not be saved (${r.status}).`);
+        if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error || tr("The board could not be saved ({status}).", { status: r.status }));
         kept.current = now;
         setSaveErr(null);
         setSaved(print() === now ? "saved" : "unsaved");
@@ -538,14 +539,14 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
     timer.current = null;
     for (let i = 0; i < 100 && busy.current; i++) await new Promise((r) => setTimeout(r, 100));
     await save();
-    if (print() !== kept.current) throw new Error("The board could not be saved, so it was not handed in. Try again.");
+    if (print() !== kept.current) throw new Error(tr("The board could not be saved, so it was not handed in. Try again."));
     const seen = readBoard(spec || NO_PLAN, { elements: live(api) }).filter((w) => !w.empty && PICTURED.includes(w.section.kind));
     await Promise.all([
       keepPicture(true),
       ...seen.map(async (w) => {
         const b = await sendable(1.5, w.section.id);
         const r = b && (await fetch(`${url}?picture=1&section=${w.section.id}`, { method: "PUT", body: b, headers: { "Content-Type": "image/png" } }));
-        if (!r || !r.ok) throw new Error(`The picture of “${w.section.title}” could not be handed in. Try again.`);
+        if (!r || !r.ok) throw new Error(tr("The picture of “{title}” could not be handed in. Try again.", { title: w.section.title }));
       }),
     ]);
   }, [api, save, print, spec, keepPicture, sendable, url]);
@@ -635,43 +636,43 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
     (window as unknown as { bethelBoard: unknown }).bethelBoard = a;
   }, []);
   const uiOptions = useMemo(() => ({ canvasActions: { loadScene: false, saveToActiveFile: false, export: false as const, saveAsImage: false, changeViewBackgroundColor: !maps.length } }), [maps.length]);
-  const status = { saved: "Saved", unsaved: "Not saved yet", saving: "Saving…", failed: "Not saved" }[saved];
+  const status = { saved: tr("Saved"), unsaved: tr("Not saved yet"), saving: tr("Saving…"), failed: tr("Not saved") }[saved];
 
   return (
     <>
       <header className="board-bar">
-        <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>‹ Course</Link>
+        <Link className="btn small alt" href={back} onClick={() => void keepPicture(true)}>{tr("‹ Course")}</Link>
         <span className="board-title" title={`${kicker} · ${title}`}><b>{title}</b></span>
         <span className="grow" />
-        {held && <span className="lbl examined">Being examined</span>}
+        {held && <span className="lbl examined">{tr("Being examined")}</span>}
         <span className={`lbl board-status ${saved}`} aria-live="polite" title={saveErr || undefined}>{status}</span>
-        {saved === "failed" && <button className="btn small" onClick={() => void save()}>Try again</button>}
+        {saved === "failed" && <button className="btn small" onClick={() => void save()}>{tr("Try again")}</button>}
         <div className="board-download">
-          <button className={`btn small ${menu ? "" : "alt"}`} disabled={!api} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="true">Download ▾</button>
+          <button className={`btn small ${menu ? "" : "alt"}`} disabled={!api} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="true">{tr("Download ▾")}</button>
           {menu && (
-            <div className="board-download-menu" role="group" aria-label="Download the board">
-              <label className="lbl" htmlFor="board-format">Format</label>
+            <div className="board-download-menu" role="group" aria-label={tr("Download the board")}>
+              <label className="lbl" htmlFor="board-format">{tr("Format")}</label>
               <select id="board-format" className="input" value={format} onChange={(e) => setFormat(e.target.value as "png" | "svg" | "excalidraw")}>
-                <option value="png">PNG, a picture</option>
-                <option value="svg">SVG, the drawing only</option>
-                <option value="excalidraw">.excalidraw, to open in Excalidraw or Obsidian</option>
+                <option value="png">{tr("PNG, a picture")}</option>
+                <option value="svg">{tr("SVG, the drawing only")}</option>
+                <option value="excalidraw">{tr(".excalidraw, to open in Excalidraw or Obsidian")}</option>
               </select>
-              <button className="btn small" disabled={!api} onClick={() => { setMenu(false); void (format === "excalidraw" ? file() : picture(format)); }}>Download</button>
+              <button className="btn small" disabled={!api} onClick={() => { setMenu(false); void (format === "excalidraw" ? file() : picture(format)); }}>{tr("Download")}</button>
             </div>
           )}
         </div>
-        {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title="Show or hide the marks">Marks</button>}
-        <button className={`btn small ${script ? "" : "alt"}`} onClick={() => setScript(!script)} aria-pressed={script}>Transcript</button>
-        {arrived && teacher && !held && !lectureSlides(slide.id) && <button className="btn small" onClick={() => { setArrived(false); pick(lectureId([1])); }}>The lecture is ready</button>}
+        {!!marks?.length && <button className={`btn small ${marksOn ? "" : "alt"}`} onClick={() => showMarks(!marksOn)} aria-pressed={marksOn} title={tr("Show or hide the marks")}>{tr("Marks")}</button>}
+        <button className={`btn small ${script ? "" : "alt"}`} onClick={() => setScript(!script)} aria-pressed={script}>{tr("Transcript")}</button>
+        {arrived && teacher && !held && !lectureSlides(slide.id) && <button className="btn small" onClick={() => { setArrived(false); pick(lectureId([1])); }}>{tr("The lecture is ready")}</button>}
         {!teacher && <Prepare preparing={preparing} error={lectureErr} prepare={() => void prepare()} />}
         {spec && api && <Sections spec={spec} api={api} rev={rev} point={setPointed} show={byHand} />}
-        <button className={`btn small viva-door ${door} ${panel || door === "ready" ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-expanded={panel} title={door === "shut" ? "Opens when everything on the board is done. Press to see what is left" : undefined}>{door === "past" ? "✓ " : ""}Viva Voce</button>
+        <button className={`btn small viva-door ${door} ${panel || door === "ready" ? "" : "alt"}`} onClick={() => setPanel(!panel)} aria-expanded={panel} title={door === "shut" ? tr("Opens when everything on the board is done. Press to see what is left") : undefined}>{door === "past" ? "✓ " : ""}{tr("Viva Voce")}</button>
       </header>
-      {saveErr && <div className="note err board-err">{saveErr} Your drawing is still here; keep this page open and try again.</div>}
+      {saveErr && <div className="note err board-err">{tr("{saveErr} Your drawing is still here; keep this page open and try again.", { saveErr })}</div>}
       <div className="board-main">
         <div className={`board-canvas ${maps.length ? "see-through" : ""}`} ref={host}>
           {loadErr ? (
-            <div className="note err" style={{ margin: 16 }}>{loadErr} Nothing has been changed. Reload to try again.</div>
+            <div className="note err" style={{ margin: 16 }}>{tr("{loadErr} Nothing has been changed. Reload to try again.", { loadErr })}</div>
           ) : initial ? (
             <>
               {api && maps.map((s) => <MapWindow key={s.id} api={api} section={s} host={host} mode={mapMode} setMode={setMapMode} />)}
@@ -680,15 +681,16 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
                 initialData={initial}
                 onChange={onChange}
                 name={fileName}
+                langCode={uiLanguage() === "es" ? "es-ES" : "en"}
                 UIOptions={uiOptions}
                 viewModeEnabled={held || undefined}
               />
             </>
           ) : (
-            <div className="board-wait">Laying out the board…</div>
+            <div className="board-wait">{tr("Laying out the board…")}</div>
           )}
           {/* (not on the top bar, which has no room to spare beside an open Viva) */}
-          <ReportButton className="round-btn board-flag" view={[`Slide: ${spec?.sections.find((s) => s.id === slide.id)?.title || slide.id || "the whole board"}`, panel && "Viva Voce open"].filter(Boolean).join(", ")} />
+          <ReportButton className="round-btn board-flag" view={[tr("Slide: {slide}", { slide: spec?.sections.find((s) => s.id === slide.id)?.title || slide.id || tr("the whole board") }), panel && tr("Viva Voce open")].filter(Boolean).join(", ")} />
         </div>
         {initial && api && <OnBoard paper={fileName} held={!!held} exercise={exercise} notes={notes ?? null} marks={marksOn && marks?.length ? marks : null} spec={spec || NO_PLAN} api={api} rev={rev} mapMode={mapMode} setMapMode={setMapMode} map={mapActions} pointed={pointed} setPointed={setPointed} />}
         {initial && api && spec && marksOn && !!marks?.length && <MarkLayer api={api} spec={spec} marks={marks} rev={rev} marking={marking} />}
@@ -702,7 +704,7 @@ export default function BoardCanvas({ lessonId, by, fileName, title, kicker, exe
 
 /** How the lecture is coming along, while there is none. */
 function Prepare({ preparing, error, prepare }: { preparing: { chars: number; model: string } | null; error: string | null; prepare: () => void }) {
-  if (preparing) return <span className="lbl" aria-live="polite" title={`${preparing.model || "Claude"} plans it once, which takes several minutes. You can carry on meanwhile.`}>Preparing the lecture…</span>;
+  if (preparing) return <span className="lbl" aria-live="polite" title={tr("{who} plans it once, which takes several minutes. You can carry on meanwhile.", { who: preparing.model || "Claude" })}>{tr("Preparing the lecture…")}</span>;
   if (!error) return null;
-  return <button className="btn small alt" title={error} onClick={prepare}>The lecture failed: try again</button>;
+  return <button className="btn small alt" title={error} onClick={prepare}>{tr("The lecture failed: try again")}</button>;
 }

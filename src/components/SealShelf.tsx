@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { SealDef } from "@/lib/game";
 import { play } from "@/lib/client/sound";
+import { tr } from "@/lib/i18n";
 
 /** A row of seal coins, and a card for the one picked: the latest earned until you tap another. */
 export function SealShelf({ seals, earned }: { seals: SealDef[]; earned: string[] }) {
@@ -12,15 +13,15 @@ export function SealShelf({ seals, earned }: { seals: SealDef[]; earned: string[
   const got = has.has(cur.id);
   return (
     <>
-      <div className="coins" role="group" aria-label={`Seals, ${earned.length} of ${seals.length}`}>
+      <div className="coins" role="group" aria-label={tr("Seals, {got} of {total}", { got: earned.length, total: seals.length })}>
         {seals.map((s) => (
           <button
             key={s.id}
             type="button"
             className={`sl ${has.has(s.id) ? "has" : "no"} ${s.id === pick ? "pick" : ""}`}
             aria-pressed={s.id === pick}
-            aria-label={has.has(s.id) ? s.name : `Not yet earned: ${s.hint}`}
-            title={has.has(s.id) ? s.name : s.hint}
+            aria-label={has.has(s.id) ? tr(s.name) : tr("Not yet earned: {hint}", { hint: tr(s.hint) })}
+            title={has.has(s.id) ? tr(s.name) : tr(s.hint)}
             onClick={() => {
               setPick(s.id);
               play("tap");
@@ -33,8 +34,8 @@ export function SealShelf({ seals, earned }: { seals: SealDef[]; earned: string[
       <div className="panel seal-card" aria-live="polite">
         <span className={`sl ${got ? "has" : "no"}`} aria-hidden="true">{got ? cur.glyph : "?"}</span>
         <div className="grow" style={{ minWidth: 0 }}>
-          <b>{got ? cur.name : "Not yet earned"}</b>
-          <div className="lbl">{got ? `Earned: ${cur.hint}` : cur.hint}</div>
+          <b>{got ? tr(cur.name) : tr("Not yet earned")}</b>
+          <div className="lbl">{got ? tr("Earned: {hint}", { hint: tr(cur.hint) }) : tr(cur.hint)}</div>
         </div>
       </div>
     </>

@@ -3,6 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import os from "node:os";
 import { planToken } from "./settings";
 import type { Used } from "./usage";
+import { tr } from "../i18n";
 
 /**
  * Claude Code provider: runs the locally installed, signed-in `claude` CLI in headless mode,
@@ -62,7 +63,7 @@ export function cliStatus(fresh = false): CliStatus {
     try {
       s = parseAuth(String(err.stdout || ""), version);
     } catch {
-      s = { installed: true, loggedIn: true, version, message: `Couldn't read "claude auth status": ${firstLine(err)}` };
+      s = { installed: true, loggedIn: true, version, message: tr("Couldn't read \"claude auth status\": {firstLine}", { firstLine: firstLine(err) }) };
     }
   }
   cache = { at: Date.now(), s };
@@ -126,7 +127,7 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
     let streamed = "";
 
     child.on("error", (e: NodeJS.ErrnoException) =>
-      reject(new CliError(e.code === "ENOENT" ? "Claude Code isn't installed on this computer. Install it, sign in, then try again." : `Couldn't start Claude Code: ${e.message}`)),
+      reject(new CliError(e.code === "ENOENT" ? tr("Claude Code isn't installed on this computer. Install it, sign in, then try again.") : tr("Couldn't start Claude Code: {message}", { message: e.message }))),
     );
     child.stderr.on("data", (d) => (err += d));
     child.stdout.on("data", (d) => {
@@ -155,15 +156,15 @@ export function runCli(o: CliRun): Promise<{ text: string; structured?: unknown 
     });
     child.on("close", (code, signal) => {
       if (result) o.onUsed?.(usedIn(result));
-      if (!result && signal && o.timeout) return reject(new CliError("Claude Code didn't answer in time. Try again in a moment."));
+      if (!result && signal && o.timeout) return reject(new CliError(tr("Claude Code didn't answer in time. Try again in a moment.")));
       if (result && !result.is_error && (result.subtype === "success" || !result.subtype))
         return resolve({ text: result.result ?? streamed, structured: result.structured_output });
-      const said = (result?.result || result?.errors?.join(" ") || err || `exit code ${code}`).trim().split("\n").slice(-3).join(" ");
+      const said = (result?.result || result?.errors?.join(" ") || err || tr("exit code {code}", { code })).trim().split("\n").slice(-3).join(" ");
       if (/log ?in|logged in|authenticat|invalid api key|oauth/i.test(said))
-        return reject(new CliError(`${planToken() ? "Your Claude plan token isn't working. Paste a new one in Settings, then try again." : `Claude Code isn't signed in. Paste a plan token in Settings, or run "claude" in a terminal and sign in, then try again.`} Claude Code says: "${said}"`, "auth"));
+        return reject(new CliError(tr("{what} Claude Code says: \"{said}\"", { what: planToken() ? tr("Your Claude plan token isn't working. Paste a new one in Settings, then try again.") : tr("Claude Code isn't signed in. Paste a plan token in Settings, or run \"claude\" in a terminal and sign in, then try again."), said }), "auth"));
       if (/usage limit|rate limit|limit reached|resets? at/i.test(said))
-        return reject(new CliError(`Your Claude plan's usage limit is reached for now. Claude Code says: "${said}"`, "limit"));
-      reject(new CliError(`Claude Code couldn't finish. It says: "${said}"`));
+        return reject(new CliError(tr("Your Claude plan's usage limit is reached for now. Claude Code says: \"{said}\"", { said }), "limit"));
+      reject(new CliError(tr("Claude Code couldn't finish. It says: \"{said}\"", { said })));
     });
     // a child that dies early closes its end; what it said about that is reported below
     child.stdin.on("error", () => {});
@@ -179,7 +180,7 @@ export async function testPlanToken(token: string): Promise<{ ok: true; note?: s
   } catch (e) {
     const err = e as CliError;
     if (err.kind === "limit") return { ok: true, note: err.message };
-    if (err.kind === "auth") return { ok: false, message: "That token was not accepted. Check you copied all of it, or run claude setup-token again for a new one." };
+    if (err.kind === "auth") return { ok: false, message: tr("That token was not accepted. Check you copied all of it, or run claude setup-token again for a new one.") };
     return { ok: false, message: err.message };
   }
 }

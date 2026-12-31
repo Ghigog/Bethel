@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { friendlyError, NoKeyError } from "./claude";
+import { tr } from "../i18n";
 
 /** Stream newline-delimited JSON events to the browser while long Claude work runs. */
 export function ndjson(work: (send: (event: Record<string, unknown>) => void) => Promise<Record<string, unknown> | void>): Response {
@@ -18,7 +19,7 @@ export function ndjson(work: (send: (event: Record<string, unknown>) => void) =>
         const done = await work(send);
         send({ type: "done", ...(done || {}) });
       } catch (e) {
-        send({ type: "error", message: e instanceof NoKeyError ? "Claude is not set up yet. Add your API key in Settings." : friendlyError(e), nokey: e instanceof NoKeyError });
+        send({ type: "error", message: e instanceof NoKeyError ? tr("Claude is not set up yet. Add your API key in Settings.") : friendlyError(e), nokey: e instanceof NoKeyError });
       } finally {
         clearInterval(beat);
         try {
@@ -39,7 +40,7 @@ export async function guard<T>(fn: () => Promise<T> | T): Promise<Response> {
     const out = await fn();
     return out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
   } catch (e) {
-    if (e instanceof NoKeyError) return fail("Claude is not set up yet. Add your API key in Settings.", 412);
+    if (e instanceof NoKeyError) return fail(tr("Claude is not set up yet. Add your API key in Settings."), 412);
     return fail(friendlyError(e), 500);
   }
 }

@@ -18,6 +18,9 @@ Three campus rooms. There is no menu: everything starts from the Study, and Sett
 
 The vault's prompt pipeline (`02_Prompts`) lives in `prompts/` as app-ready versions (ARCHITECTUS, PROTOCOLUS, EXERCITIUM, VIVA VOCE, plus the shared tutor voice). HORARIUM is replaced by a deterministic scheduler that always plans from today, so nothing is ever overdue.
 
+Bethel speaks English or the Spanish of Latin America, chosen in Settings: its own words, and all that Claude writes from then on. The words
+of the app are written in the code in English inside `tr("…")`, with their Spanish in `src/lib/i18n/es.ts`; a test fails when one is missing.
+
 ## What is rewarded
 
 There are no points. The original vault had none, and the measure there was the Viva Voce verdict.

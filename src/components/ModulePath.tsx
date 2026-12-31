@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { STOP_EVENT } from "@/lib/term";
+import { tr } from "@/lib/i18n";
 
 export type PathStop = {
   key: string;
@@ -52,7 +53,7 @@ export function ModulePath({ stops, initial = null, idle }: { stops: PathStop[];
   return (
     <>
     <div ref={root} className="panel timeline">
-      <div className="path big" aria-label="Module progress">
+      <div className="path big" aria-label={tr("Module progress")}>
         {stops.map((s, i) => (
           <span key={s.key} style={{ display: "contents" }}>
             {i > 0 && <span className={`trk ${s.trackDone ? "done" : ""}`} />}
@@ -75,7 +76,7 @@ export function ModulePath({ stops, initial = null, idle }: { stops: PathStop[];
             <div key={drawer.key} className="path-menu">
               <div className="path-menu-head">
                 {drawer.head}
-                <button type="button" className="path-close" aria-label="Close" onClick={() => setOpen(null)}>
+                <button type="button" className="path-close" aria-label={tr("Close")} onClick={() => setOpen(null)}>
                   ×
                 </button>
               </div>

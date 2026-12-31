@@ -3,6 +3,7 @@ import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
+import { tr, trn } from "@/lib/i18n";
 
 export type SheetBook = { key: string; title: string; author: string; state: "open" | "read" | "aside"; refs: number[]; lessons: number[] };
 
@@ -17,8 +18,8 @@ export function SheetBooks({ slug, module, numeral, books }: { slug: string; mod
   const [err, setErr] = useState("");
   const [, refresh] = useTransition();
   const groups = [
-    { name: `Books for Module ${numeral}`, books: books.filter((b) => !b.lessons.length) },
-    { name: "Books from the lessons", books: books.filter((b) => b.lessons.length) },
+    { name: tr("Books for Module {numeral}", { numeral }), books: books.filter((b) => !b.lessons.length) },
+    { name: tr("Books from the lessons"), books: books.filter((b) => b.lessons.length) },
   ].filter((g) => g.books.length);
 
   async function toggle(b: SheetBook) {
@@ -49,20 +50,19 @@ export function SheetBooks({ slug, module, numeral, books }: { slug: string; mod
           <div className="sheet-books-head">
             <span className="kicker">{g.name}</span>
             <span className="sheet-books-count">
-              {g.books.filter((b) => stateOf(b) === "read").length}/{g.books.length} read
-            </span>
+              {tr("{read}/{total} read", { read: g.books.filter((b) => stateOf(b) === "read").length, total: g.books.length })}</span>
           </div>
           {g.books.map((b) => {
             const st = stateOf(b);
-            const from = b.lessons.length ? `Lesson${b.lessons.length > 1 ? "s" : ""} ${b.lessons.join(", ")}` : "";
+            const from = b.lessons.length ? trn(b.lessons.length, "Lesson {which}", "Lessons {which}", { which: b.lessons.join(", ") }) : "";
             return (
-              <button key={b.key} type="button" className={`sheet-book ${st}`} aria-pressed={st === "read"} disabled={busy === b.key} onClick={() => toggle(b)} title={st === "read" ? "Mark as not read" : "Mark as read"}>
+              <button key={b.key} type="button" className={`sheet-book ${st}`} aria-pressed={st === "read"} disabled={busy === b.key} onClick={() => toggle(b)} title={st === "read" ? tr("Mark as not read") : tr("Mark as read")}>
                 <span className="sheet-book-spine" aria-hidden="true" />
                 <span className="grow" style={{ minWidth: 0 }}>
                   <b>{b.title}</b>
                   {(b.author || from) && <span className="lbl">{[b.author, from].filter(Boolean).join(" · ")}</span>}
                 </span>
-                <span className="sheet-book-state">{st === "read" ? "✓ Read" : st === "aside" ? "Set aside" : "To read"}</span>
+                <span className="sheet-book-state">{st === "read" ? tr("✓ Read") : st === "aside" ? tr("Set aside") : tr("To read")}</span>
               </button>
             );
           })}

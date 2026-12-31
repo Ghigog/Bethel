@@ -11,6 +11,7 @@ import { FONT_HAND, FONT_PLAIN, LOCK_HINT, type Measure, PAGE_HINT, PAGE_INK, PA
 import { within } from "@/lib/board/mend";
 import { arrange } from "@/lib/board/photos";
 import { fitBoxes, fitNotes, makeRoom } from "@/lib/board/room";
+import { everyWay, tr } from "@/lib/i18n";
 
 export type Api = ExcalidrawImperativeAPI;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -102,7 +103,7 @@ export const boxText = (api: Api, boxId: string): string => {
   return t ? (t.originalText ?? t.text ?? "") : "";
 };
 
-/** Tick or untick a yes/no box: "yes" is written in the middle of it, so the saved board, its picture and the Examiner all have it. */
+/** Tick or untick a yes/no box: "yes" (or "sí") is written in the middle of it, so the saved board, its picture and the Examiner all have it. */
 export function setCheck(api: Api, boxId: string, on: boolean) {
   const box = byId(api, boxId);
   if (!box) return;
@@ -111,8 +112,8 @@ export function setCheck(api: Api, boxId: string, on: boolean) {
   const id = `${boxId}:t${Date.now().toString(36)}`;
   const add: El[] = [];
   if (on) {
-    const [t] = make([{ type: "text", id, x: box.x, y: box.y, text: "yes", fontSize: 16, fontFamily: FONT_HAND }]);
-    const word = retext(t, "yes");
+    const [t] = make([{ type: "text", id, x: box.x, y: box.y, text: tr("yes"), fontSize: 16, fontFamily: FONT_HAND }]);
+    const word = retext(t, tr("yes"));
     add.push(newElementWith(word, { x: box.x + (box.width - word.width) / 2, y: box.y + (box.height - word.height) / 2, containerId: boxId, frameId: box.frameId, textAlign: "center", verticalAlign: "middle" }));
   }
   edit(api, (e) => (old.has(e.id) ? null : e.id === boxId ? newElementWith(e, { boundElements: on ? [...kept, { type: "text", id }] : kept }) : undefined), add);
@@ -143,7 +144,7 @@ export function rewordFurniture(api: Api) {
   const now = (e: El): string | null => {
     const k = tagOf(e)?.own && e.type === "text" ? tagOf(e)?.k : "";
     if (!k || !/Lab guide/.test(e.originalText ?? e.text)) return null;
-    return k === "tip" ? TIP : k === "slot:0:hint" ? LOCK_HINT : k === "text" ? PAGE_HINT : null;
+    return k === "tip" ? tr(TIP) : k === "slot:0:hint" ? tr(LOCK_HINT) : k === "text" ? tr(PAGE_HINT) : null;
   };
   edit(api, (e) => {
     const t = now(e);
@@ -168,7 +169,7 @@ export function refitPages(api: Api) {
     const over = (e: El) => !tagOf(e)?.own && e.type !== "frame" && e.x < page.x + width && e.x + e.width > page.x && e.y < page.y + page.height && e.y + e.height > page.y;
     if (live(api).some(over)) continue;
     const said = t.originalText ?? t.text;
-    const written = said !== PAGE_HINT;
+    const written = !everyWay(PAGE_HINT).includes(said);
     const words = newElementWith(retext(written ? newElementWith(t, { fontSize: PAGE_SIZE, strokeColor: PAGE_INK }) : t, said, width - 2 * PAGE_PAD), { x: page.x + PAGE_PAD, y: page.y + PAGE_PAD });
     const height = pageHeight(words.height);
     edit(api, (e) => (e.id === t.id ? words : e.id === page.id ? newElementWith(e, { width, height, ...PAGE_PAPER }) : undefined), [], false);

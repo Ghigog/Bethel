@@ -5,11 +5,12 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import { api, streamPost } from "@/lib/client/api";
 import type { Mark } from "@/lib/board/marks";
 import { play } from "@/lib/client/sound";
-import { SEALS } from "@/lib/game";
+import { rankName, SEALS } from "@/lib/game";
 import { renderMarkdown } from "@/lib/markdown";
 import { parts, transcript, type ChatItem, type VivaView } from "@/lib/viva/chat";
 import { confetti, useReward } from "./Reward";
 import { clearDraft, Writer } from "./Writer";
+import { tr } from "@/lib/i18n";
 
 const SEAL_NAMES: Record<string, string> = Object.fromEntries(SEALS.map((s) => [s.id, s.name]));
 const md = (s: string) => ({ __html: renderMarkdown(s || "") });
@@ -47,7 +48,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
       if (unfinished) f.set("unfinished", "1");
       files.forEach((x) => f.append("files", x));
       const r = await streamPost("/api/viva/start", f, (e) => void (e.type === "mark" && onMark?.(e.index as number, e.mark as Mark)));
-      if (!r.viva) throw new Error("No answer came back. Try again.");
+      if (!r.viva) throw new Error(tr("No answer came back. Try again."));
       setViva(r.viva as VivaView);
       play("pop");
       router.refresh();
@@ -80,7 +81,7 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
         setPending(null);
         setViva(e.viva as VivaView);
       });
-      if (!r.viva) throw new Error("No answer came back. Send it again.");
+      if (!r.viva) throw new Error(tr("No answer came back. Send it again."));
       const v = r.viva as VivaView;
       setViva(v);
       if (v.status === "done") {
@@ -92,9 +93,9 @@ export function useViva({ lessonId, open, capstone = false }: { lessonId: string
         }
         const newRank = (r.newRank as string | null) || null;
         const notes: { title: string; glyph: string; sub?: string }[] = [
-          { title: failed ? "Back to the bench" : capstone ? "Capstone defended" : "Viva Voce passed", glyph: failed ? "↺" : "✦" },
-          ...(newRank ? [{ title: `New rank: ${newRank}`, glyph: "⚑", sub: "Earned by examined work" }] : []),
-          ...((r.newSeals as string[]) || []).map((s) => ({ title: `New seal: ${SEAL_NAMES[s] || s}`, glyph: "★", sub: "Added to your cabinet in the Study" })),
+          { title: failed ? tr("Back to the bench") : capstone ? tr("Capstone defended") : tr("Viva Voce passed"), glyph: failed ? "↺" : "✦" },
+          ...(newRank ? [{ title: tr("New rank: {rank}", { rank: rankName(newRank) }), glyph: "⚑", sub: tr("Earned by examined work") }] : []),
+          ...((r.newSeals as string[]) || []).map((s) => ({ title: tr("New seal: {seal}", { seal: tr(SEAL_NAMES[s] || s) }), glyph: "★", sub: tr("Added to your cabinet in the Study") })),
         ];
         notes.forEach((n, i) => setTimeout(() => fire(n.title, { glyph: n.glyph, sub: n.sub }), 1200 + i * 3400));
       } else {
@@ -145,7 +146,7 @@ export function VivaChat({
   capstone = null,
   board = null,
   after,
-  who = "The Examiner",
+  who = tr("The Examiner"),
 }: {
   /** who examines */
   who?: string;
@@ -196,13 +197,13 @@ export function VivaChat({
           {due ? (
             !busy && (
               <div className="stack">
-                <div className="lbl">Every answer is in. Only the verdict is left.</div>
-                <button className="btn small" onClick={chat.send}>Ask for the verdict</button>
+                <div className="lbl">{tr("Every answer is in. Only the verdict is left.")}</div>
+                <button className="btn small" onClick={chat.send}>{tr("Ask for the verdict")}</button>
               </div>
             )
           ) : (
           <Writer
-            label="Your answer"
+            label={tr("Your answer")}
             boxRef={box}
             value={chat.answer}
             onChange={chat.setAnswer}
@@ -210,8 +211,8 @@ export function VivaChat({
             minHeight="86px"
             disabled={!!busy}
             onSubmit={chat.send}
-            placeholder={busy ? `${who} is reading…` : "Your answer"}
-            footer={<button className="btn small" disabled={!!busy || !chat.answer.trim()} onClick={chat.send}>Send</button>}
+            placeholder={busy ? tr("{who} is reading…", { who }) : tr("Your answer")}
+            footer={<button className="btn small" disabled={!!busy || !chat.answer.trim()} onClick={chat.send}>{tr("Send")}</button>}
           />
           )}
           <StartOver onAbandon={onAbandon} disabled={!!busy} />
@@ -228,20 +229,20 @@ function StartOver({ onAbandon, disabled }: { onAbandon: () => void; disabled: b
     <div className="start-over">
       {sure ? (
         <>
-          <button className="really" disabled={disabled} onClick={onAbandon}>Really start over</button>
-          <button disabled={disabled} onClick={() => setSure(false)}>Keep going</button>
+          <button className="really" disabled={disabled} onClick={onAbandon}>{tr("Really start over")}</button>
+          <button disabled={disabled} onClick={() => setSure(false)}>{tr("Keep going")}</button>
         </>
       ) : (
-        <button disabled={disabled} onClick={() => setSure(true)}>Start over</button>
+        <button disabled={disabled} onClick={() => setSure(true)}>{tr("Start over")}</button>
       )}
     </div>
   );
 }
 
 /** The Examiner at work on something: three dots. */
-function Typing({ who = "The Examiner" }: { who?: string }) {
+function Typing({ who = tr("The Examiner") }: { who?: string }) {
   return (
-    <div className="msg ex" role="status" aria-label={`${who} is reading`}>
+    <div className="msg ex" role="status" aria-label={tr("{who} is reading", { who })}>
       <span className="typing"><i /><i /><i /></span>
     </div>
   );
@@ -260,12 +261,12 @@ const Messages = memo(function Messages({ viva, pending, busy, who, sections, sh
         if (item.kind === "tally")
           return (
             <section key={i} className="attach">
-              <div className="attach-title"><span className="attach-icon" aria-hidden>▦</span><b>What the board shows</b></div>
+              <div className="attach-title"><span className="attach-icon" aria-hidden>▦</span><b>{tr("What the board shows")}</b></div>
               <div className="tally">
                 {item.rows.map((r) => {
                   const id = show && sections?.find((s) => s.title === r.title)?.id;
                   const line = <><span>{r.title}</span><span className={`pen-${r.pen}`}>{r.finding}</span></>;
-                  return id ? <button key={r.title} title="Show it on the board" onClick={() => show(id)}>{line}</button> : <div key={r.title}>{line}</div>;
+                  return id ? <button key={r.title} title={tr("Show it on the board")} onClick={() => show(id)}>{line}</button> : <div key={r.title}>{line}</div>;
                 })}
               </div>
             </section>
@@ -282,7 +283,7 @@ function Said({ text, tone }: { text: string; tone?: "ok" | "meh" }) {
   return (
     <>
       {parts(text).map((p, i) =>
-        p.kind === "prose" ? <Bubble key={i} who="ex" tone={tone} text={p.md} /> : p.kind === "table" ? <Attachment key={i} title="Table" icon="▦" text={p.md} /> : <Attachment key={i} tone={p.tone} title={p.title} text={p.md} />,
+        p.kind === "prose" ? <Bubble key={i} who="ex" tone={tone} text={p.md} /> : p.kind === "table" ? <Attachment key={i} title={tr("Table")} icon="▦" text={p.md} /> : <Attachment key={i} tone={p.tone} title={p.title} text={p.md} />,
       )}
     </>
   );
@@ -346,9 +347,9 @@ function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after, who }: {
     <div className="panel pad stack enter" style={{ position: "relative", overflow: "hidden" }}>
       {fresh && <div className="shock" style={{ top: 18 }} />}
       <div className={`seal slam ${again ? "blue" : ""}`}>
-        <b style={{ fontSize: 13, letterSpacing: ".1em" }}>VIVA VOCE</b>
-        <b style={{ fontSize: viva.verdict === "Pass with Distinction" ? 17 : 22, lineHeight: 1.1, margin: "4px 8px" }}>{viva.verdict === "Pass with Distinction" ? "Distinction" : viva.verdict}</b>
-        <span className="lbl">{capstone ? "Capstone" : `${lesson.numeral}.${lesson.number}`}</span>
+        <b style={{ fontSize: 13, letterSpacing: ".1em" }}>{tr("VIVA VOCE")}</b>
+        <b style={{ fontSize: viva.verdict === "Pass with Distinction" ? 17 : 22, lineHeight: 1.1, margin: "4px 8px" }}>{viva.verdict === "Pass with Distinction" ? tr("Distinction") : tr(viva.verdict!)}</b>
+        <span className="lbl">{capstone ? tr("Capstone") : `${lesson.numeral}.${lesson.number}`}</span>
       </div>
       {viva.summary && <div className="verdict-summary prose" dangerouslySetInnerHTML={md(viva.summary)} />}
       {/* the Hall says it in its header */}
@@ -358,32 +359,30 @@ function VerdictCard({ viva, lesson, capstone, onBoard, stamped, after, who }: {
           const m = x.turns[x.turns.length - 1]?.mood;
           return (
             <div key={i} className={`trow ${rows > i ? "in" : ""}`}>
-              <span>{x.kind === "probe" ? "Probe" : `Question ${i + 1}`}</span>
+              <span>{x.kind === "probe" ? tr("Probe") : tr("Question {n}", { n: i + 1 })}</span>
               <span className="lead" />
-              <span style={{ color: m === "unconvinced" ? "var(--gold-ink)" : "var(--green)" }}>{m === "impressed" ? "Impressed" : m === "satisfied" ? "Sound" : "Not yet"}</span>
+              <span style={{ color: m === "unconvinced" ? "var(--gold-ink)" : "var(--green)" }}>{m === "impressed" ? tr("Impressed") : m === "satisfied" ? tr("Sound~answer") : tr("Not yet")}</span>
             </div>
           );
         })}
       </div>
       {(viva.resolved || []).map((b) => (
-        <div key={b.lesson} className="note warm"><b>Blind spot resolved:</b> {b.title}. It was named in {b.from}.</div>
+        <div key={b.lesson} className="note warm"><b>{tr("Blind spot resolved:")}</b>{" "}{tr("{title}. It was named in {from}.", { title: b.title, from: b.from })}</div>
       ))}
       {(viva.putRight || []).map((f) => (
-        <div key={f.id} className="note warm"><b>Put right:</b> {f.title}. It was marked in {f.from}.</div>
+        <div key={f.id} className="note warm"><b>{tr("Put right:")}</b>{" "}{tr("{title}. It was marked in {from}.", { title: f.title, from: f.from })}</div>
       ))}
       {again && (
-        <div className="note">
-          Back to the bench. Do the work {who === "The Examiner" ? "the Examiner" : who} found missing or wrong, then {capstone ? "defend the Capstone again" : onBoard ? "hand the board in again" : "sit the Viva Voce again"}.
-        </div>
+        <div className="note">{tr("Back to the bench. Do the work {examiner} found missing or wrong, then {next}.", { examiner: who === tr("The Examiner") ? tr("the Examiner") : who, next: capstone ? tr("defend the Capstone again") : onBoard ? tr("hand the board in again") : tr("sit the Viva Voce again") })}</div>
       )}
-      {capstone && !again && <div className="note warm"><b>The course is complete.</b> The work is finished and defended.</div>}
+      {capstone && !again && <div className="note warm"><b>{tr("The course is complete.")}</b>{" "}{tr("The work is finished and defended.")}</div>}
       {after}
       {onBoard ? (
-        <Link className="btn even" href="/">Back to Study</Link>
+        <Link className="btn even" href="/">{tr("Back to Study")}</Link>
       ) : (
         <div className="row2">
-          <Link className="btn even" href="/">Back to Study</Link>
-          <Link className="btn alt even" href={capstone ? capstone.back : `/lesson/${lesson.id}`}>{capstone ? "Course" : "Lesson"}</Link>
+          <Link className="btn even" href="/">{tr("Back to Study")}</Link>
+          <Link className="btn alt even" href={capstone ? capstone.back : `/lesson/${lesson.id}`}>{capstone ? tr("Course") : tr("Lesson")}</Link>
         </div>
       )}
     </div>

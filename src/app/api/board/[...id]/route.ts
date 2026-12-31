@@ -6,6 +6,7 @@ import { openingSpec } from "@/lib/server/dossier";
 import { fail } from "@/lib/server/http";
 import { getJob } from "@/lib/server/jobs";
 import { readLecture } from "@/lib/server/lecture";
+import { tr } from "@/lib/i18n";
 
 /* GET /api/board/<course>/<module>/<n>             { spec, scene, marks, lecture, lecturing }: the Lab's sections, the saved board, the Examiner's marks on it and the teacher's lecture (each null if none yet)
    GET /api/board/<course>/<module>/<n>?marks=1     { marks }: the Examiner's marks alone
@@ -20,7 +21,7 @@ async function find(params: Promise<{ id: string[] }>) {
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string[] }> }) {
   const lesson = await find(params);
-  if (!lesson) return fail("This lesson has no board.", 404);
+  if (!lesson) return fail(tr("This lesson has no board."), 404);
   const headers: Record<string, string> = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
   if (new URL(req.url).searchParams.get("download")) headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(boardPath(lesson)))}`;
   // the Examiner's marks alone, as they stand now (after an examination is abandoned, the ones before it are back)
@@ -34,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string[] }> }) {
   const lesson = await find(params);
-  if (!lesson) return fail("This lesson has no board.", 404);
+  if (!lesson) return fail(tr("This lesson has no board."), 404);
   try {
     const q = new URL(req.url).searchParams;
     if (q.get("picture")) writePicture(lesson, Buffer.from(await req.arrayBuffer()), q.get("section") || "");

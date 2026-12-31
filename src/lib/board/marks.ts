@@ -1,6 +1,7 @@
 import { readBoard } from "./extract";
 import type { Box } from "./geo";
 import type { BoardSpec, Section } from "./spec";
+import { msg, tr } from "../i18n";
 
 /* The Examiner's marks on a board: what a teacher writes on handed-in work, in three pens.
    They are a layer of their own, kept beside the board ("Lesson N - Title.marks.json") and drawn over it:
@@ -656,14 +657,16 @@ export function penOf(section: Section, spec: BoardSpec, marks: Mark[], tally: T
   return pens.includes("red") ? (pens.includes("green") ? "blue" : "red") : pens.includes("green") ? "green" : null;
 }
 
+const PEN_NAMES = { red: msg("red"), green: msg("green"), blue: msg("blue") };
+
 /** The marks in words, for those who cannot see them. */
 export function marksInWords(marks: Mark[], spec: BoardSpec): string {
   const said = marks.map((m) => {
     const n = spec.sections.findIndex((s) => s.id === m.section);
     const s = spec.sections[n];
-    const part = !s ? "" : m.where === "done" ? ", “Done when”" : m.item < 0 ? "" : s.kind === "table" ? `, row ${m.item + 1}${m.column >= 0 ? `, column ${m.column + 1}` : ""}` : `, item ${m.item + 1}`;
-    const sign = { tick: " tick", cross: " cross", circle: " ring", none: "" }[m.sign];
-    return `${s ? `${n + 1} · ${s.title}${part}` : "The whole board"}: ${m.pen}${sign}${m.text ? `, ${m.text}` : ""}`;
+    const part = !s ? "" : m.where === "done" ? tr(", “Done when”") : m.item < 0 ? "" : s.kind === "table" ? (m.column >= 0 ? tr(", row {row}, column {column}", { row: m.item + 1, column: m.column + 1 }) : tr(", row {row}", { row: m.item + 1 })) : tr(", item {n}", { n: m.item + 1 });
+    const sign = { tick: tr(" tick"), cross: tr(" cross"), circle: tr(" ring"), none: "" }[m.sign];
+    return `${s ? `${n + 1} · ${s.title}${part}` : tr("The whole board")}: ${tr(PEN_NAMES[m.pen])}${sign}${m.text ? `, ${m.text}` : ""}`;
   });
-  return `The Examiner's marks. ${said.join(". ")}`;
+  return `${tr("The Examiner's marks.")} ${said.join(". ")}`;
 }

@@ -3,6 +3,7 @@ import { clock, isCheck, words } from "./spec";
 import { niceCoord } from "./geo";
 import { itemCount } from "./marks";
 import { homes, isCopy, within } from "./mend";
+import { msg, tr, trn } from "../i18n";
 
 /* Reads the student's work back out of a saved board, section by section, as plain text for the Examiner.
    Works on the board file's JSON alone, so the server can do it without a browser. */
@@ -44,7 +45,7 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
     let wrote = false;
     const missing: string[] = [];
     const gaps: Gap[] = [];
-    const lacks = (n: number, one: string, many: string) => n > 0 && missing.push(n === 1 ? one : `${n} ${many}`);
+    const lacks = (n: number, one: string, many: string) => n > 0 && missing.push(trn(n, one, many));
     const blank = (g: { text: string; images: El[] }) => !g.text && !g.images.length;
     // what sits in a given place: text typed into it, or loose text and pictures laid over it
     const at = (key: string): { text: string; images: El[] } => {
@@ -79,7 +80,7 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         // something that could not be got, and said so, does not hold the student up
         else {
           s.items.forEach((item, i) => !st.ticks?.[i] && gaps.push({ key: `check:${i}`, name: item }));
-          lacks(gaps.length, "an item to tick", "items to tick");
+          lacks(gaps.length, msg("an item to tick"), msg("{n} items to tick"));
         }
         break;
       }
@@ -92,14 +93,14 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
           if (blank(got)) gaps.push({ key: `slot:${i}`, name: item });
           return blank(got);
         });
-        lacks(left.filter((item) => !check(item)).length, "a box to fill", "boxes to fill");
-        lacks(left.filter(check).length, "a checkbox to tick", "checkboxes to tick");
+        lacks(left.filter((item) => !check(item)).length, msg("a box to fill"), msg("{n} boxes to fill"));
+        lacks(left.filter(check).length, msg("a checkbox to tick"), msg("{n} checkboxes to tick"));
         break;
       }
       case "prediction": {
         const t = at("slot:0").text;
         if (!st.locked) {
-          missing.push(t ? "a prediction to lock" : "a prediction to write and lock");
+          missing.push(t ? tr("a prediction to lock") : tr("a prediction to write and lock"));
           gaps.push({ key: "slot:0", name: "" });
         }
         lines.push(t ? `${t}${st.locked ? ` (locked ${st.locked.slice(0, 16).replace("T", " ")} UTC, before the work began)` : " (never locked, so it may have been written after the result was known)"}` : "(empty)");
@@ -108,7 +109,7 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
       case "statement": {
         const t = at("slot:0").text;
         if (!t) {
-          missing.push("a statement to write");
+          missing.push(tr("a statement to write"));
           gaps.push({ key: "slot:0", name: "" });
         }
         lines.push(t ? `${t}\n(${words(t)} words${s.words ? `, limit ${s.words}` : ""})` : "(empty)");
@@ -117,7 +118,7 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
       case "writing": {
         const t = (st.text || "").trim();
         if (!t) {
-          missing.push("a page to write");
+          missing.push(tr("a page to write"));
           gaps.push({ key: "page", name: "" });
         }
         lines.push(t ? `${t}\n(${words(t)} words${s.words ? `, limit ${s.words}` : ""})` : "(empty)");
@@ -139,8 +140,8 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
         const used = empty.filter((e, i) => s.rows[i] || e.begun);
         gaps.push(...(used.length ? used.flatMap((e) => e.left) : empty[0]?.left || []));
         const todo = gaps.length;
-        if (checks.every(Boolean)) lacks(todo, "a checkbox to tick", "checkboxes to tick");
-        else lacks(todo, "a cell to fill", "cells to fill");
+        if (checks.every(Boolean)) lacks(todo, msg("a checkbox to tick"), msg("{n} checkboxes to tick"));
+        else lacks(todo, msg("a cell to fill"), msg("{n} cells to fill"));
         break;
       }
       case "trials": {
@@ -150,27 +151,27 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
           const time = !s.timer ? "" : t?.ms != null ? `stopwatch stopped at ${clock(t.ms)}` : t?.start ? "stopwatch still running" : "stopwatch never started";
           const shots = s.photos.map((p, j) => `${p}: ${shot(`photo:${i}:${j}`, `${item} · ${p}`)}`);
           const note = at(`note:${i}`);
-          if (s.timer && t?.ms == null) gaps.push({ key: `time:${i}`, name: `${item} · time` });
+          if (s.timer && t?.ms == null) gaps.push({ key: `time:${i}`, name: tr("{item} · time", { item }) });
           if (blank(note)) {
             unsaid++;
-            gaps.push({ key: `note:${i}`, name: `${item} · what you saw` });
+            gaps.push({ key: `note:${i}`, name: tr("{item} · what you saw", { item }) });
           }
           lines.push(`${item}: ${[time, ...shots, `note: ${note.text || "(none)"}`].filter(Boolean).join("; ")}`);
         });
-        if (s.timer) lacks(s.items.filter((_, i) => st.timers?.[i]?.ms == null).length, "a time to take", "times to take");
-        lacks(unshot, "a photo to add", "photos to add");
-        lacks(unsaid, "a note to write", "notes to write");
+        if (s.timer) lacks(s.items.filter((_, i) => st.timers?.[i]?.ms == null).length, msg("a time to take"), msg("{n} times to take"));
+        lacks(unshot, msg("a photo to add"), msg("{n} photos to add"));
+        lacks(unsaid, msg("a note to write"), msg("{n} notes to write"));
         break;
       }
       case "photos":
         s.items.forEach((item, j) => lines.push(`${item}: ${shot(`photo:0:${j}`, item)}`));
-        lacks(unshot, "a photo to add", "photos to add");
+        lacks(unshot, msg("a photo to add"), msg("{n} photos to add"));
         break;
       case "map":
         (st.pins || []).forEach((p, i) => lines.push(`Pin ${i + 1}${p.name ? ` "${p.name}"` : ""}: ${niceCoord(p.lon, p.lat)}`));
         if (s.pins && !(st.pins || []).length) lines.push("No pin placed.");
         if (s.pins > (st.pins || []).length) gaps.push({ key: "area", name: "" });
-        lacks(s.pins - (st.pins || []).length, "a place to pin", "places to pin");
+        lacks(s.pins - (st.pins || []).length, msg("a place to pin"), msg("{n} places to pin"));
         break;
       default:
         break;
@@ -217,8 +218,8 @@ export function readBoard(spec: BoardSpec, scene: Scene): SectionWork[] {
     const begun = wrote || changed || photos.length > 0 || rest.some((e) => !given(e)) || !!(st.ticks?.some(Boolean) || st.text?.trim() || st.timers?.some(Boolean) || (st.pins?.length || 0) > s.startPins.length);
     const empty = !begun;
     // sections that are drawn or arranged have no parts to count: something of the student's must be there
-    if (empty && (s.kind === "drawing" || (s.kind === "map" && !s.pins))) missing.push("something to draw");
-    if (empty && (s.kind === "figure" || s.kind === "cards")) missing.push("pieces to arrange");
+    if (empty && (s.kind === "drawing" || (s.kind === "map" && !s.pins))) missing.push(tr("something to draw"));
+    if (empty && (s.kind === "figure" || s.kind === "cards")) missing.push(tr("pieces to arrange"));
     if (missing.length && !gaps.length) gaps.push({ key: "area", name: "" });
     return { section: s, lines, photos, empty, missing, gaps };
   });
@@ -261,6 +262,6 @@ export function gapNames(gaps: Gap[], most = 3): string {
 /** What still stands between the student and the Viva Voce: each unfinished section, with what it lacks. Empty when all is done. */
 export type ToDo = { id: string; title: string; what: string[]; names?: string }[];
 export function toDo(spec: BoardSpec | null, scene: Scene): ToDo {
-  if (!spec?.sections.length) return (scene.elements || []).some((e) => !e.isDeleted) ? [] : [{ id: "", title: "The board", what: ["your work"] }];
+  if (!spec?.sections.length) return (scene.elements || []).some((e) => !e.isDeleted) ? [] : [{ id: "", title: tr("The board"), what: [tr("your work")] }];
   return readBoard(spec, scene).flatMap((w, i) => (w.missing.length ? [{ id: w.section.id, title: `${i + 1} · ${w.section.title}`, what: w.missing, names: gapNames(w.gaps) }] : []));
 }

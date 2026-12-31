@@ -5,6 +5,7 @@ import type { Lesson } from "./vault";
 import { type BoardSpec, normaliseSpec } from "../board/spec";
 import type { MarksFile } from "../board/marks";
 import { boardText, readBoard as readWork, type Scene, type ToDo, toDo } from "../board/extract";
+import { tr } from "../i18n";
 
 /* A lesson's Lab board: one Excalidraw scene, kept in the vault beside the lesson file as
    "Lesson N - Title.excalidraw". It exports with the vault and opens in Excalidraw anywhere. */
@@ -27,14 +28,14 @@ export function readBoard(lesson: Pick<Lesson, "path">): string | null {
 
 /** Check that the text is an Excalidraw scene and save it whole. Throws with a message fit to show. */
 export function writeBoard(lesson: Pick<Lesson, "path">, text: string) {
-  if (Buffer.byteLength(text, "utf8") > BOARD_MAX_BYTES) throw new Error("This board is too large to save (over 25 MB). Remove or shrink some images.");
+  if (Buffer.byteLength(text, "utf8") > BOARD_MAX_BYTES) throw new Error(tr("This board is too large to save (over 25 MB). Remove or shrink some images."));
   let scene: { type?: unknown; elements?: unknown; files?: unknown };
   try {
     scene = JSON.parse(text);
   } catch {
-    throw new Error("That is not a board file.");
+    throw new Error(tr("That is not a board file."));
   }
-  if (!scene || typeof scene !== "object" || scene.type !== "excalidraw" || !Array.isArray(scene.elements)) throw new Error("That is not a board file.");
+  if (!scene || typeof scene !== "object" || scene.type !== "excalidraw" || !Array.isArray(scene.elements)) throw new Error(tr("That is not a board file."));
   const full = safeVaultPath(boardPath(lesson));
   fs.mkdirSync(path.dirname(full), { recursive: true });
   // write beside, then swap: a save cut short never leaves half a board
@@ -125,9 +126,9 @@ export function picturePath(lesson: Pick<Lesson, "path">, section = ""): string 
 }
 
 export function writePicture(lesson: Pick<Lesson, "path">, png: Buffer, section = "") {
-  if (section && !/^s\d{1,2}$/.test(section)) throw new Error("There is no such section.");
-  if (png.length > 12 * 1024 * 1024) throw new Error("That picture is too large.");
-  if (png.subarray(1, 4).toString("latin1") !== "PNG") throw new Error("That is not a PNG picture.");
+  if (section && !/^s\d{1,2}$/.test(section)) throw new Error(tr("There is no such section."));
+  if (png.length > 12 * 1024 * 1024) throw new Error(tr("That picture is too large."));
+  if (png.subarray(1, 4).toString("latin1") !== "PNG") throw new Error(tr("That is not a PNG picture."));
   fs.writeFileSync(safeVaultPath(picturePath(lesson, section)), png);
 }
 
@@ -190,7 +191,7 @@ export function boardToDo(lesson: Pick<Lesson, "path">): ToDo {
   try {
     scene = JSON.parse(readBoard(lesson) || "{}") as Scene;
   } catch {
-    throw new Error("The board could not be read."); // never told to the Examiner as work not done
+    throw new Error(tr("The board could not be read.")); // never told to the Examiner as work not done
   }
   return toDo(readSpec(lesson), scene);
 }

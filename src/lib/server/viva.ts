@@ -23,6 +23,7 @@ import { boardText } from "../board/extract";
 import { cleanMarks, cleanTally, type Mark, markPlace, MARKS_SCHEMA, type Pen, TALLY_SCHEMA, type TallyRow } from "../board/marks";
 import type { BoardSpec } from "../board/spec";
 import { itemsSoFar } from "../viva/partial";
+import { tr } from "../i18n";
 
 /* The Examination Hall. A Viva Voce is a typed conversation:
    critique and questions first, then one answer at a time with inline feedback
@@ -258,10 +259,10 @@ function live(plan: BoardSpec, onMark: NonNullable<StartOptions["onMark"]>) {
 
 async function beginViva(lessonId: string, evidence: string, attachments: VivaState["attachments"], options: StartOptions): Promise<VivaRow> {
   const sub = vivaSubject(lessonId);
-  if (!sub) throw new Error("Lesson not found.");
+  if (!sub) throw new Error(tr("Lesson not found."));
   const { course } = sub;
   const cap = sub.kind === "capstone";
-  if (cap && !modulesComplete(course)) throw new Error("The Capstone opens when every module is finished.");
+  if (cap && !modulesComplete(course)) throw new Error(tr("The Capstone opens when every module is finished."));
   // the professor who has taught the course examines it
   const by = professorOf(course);
   const ex = exampleLesson();
@@ -382,14 +383,14 @@ async function beginViva(lessonId: string, evidence: string, attachments: VivaSt
  *  If the verdict fails the answers are kept, and calling this again, with no answer, asks for the verdict alone. */
 export async function answerViva(id: string, answer = "", onGraded?: (row: VivaRow) => void): Promise<VivaRow> {
   const row = getViva(id);
-  if (!row) throw new Error("This Viva Voce has expired. Start it again.");
+  if (!row) throw new Error(tr("This Viva Voce has expired. Start it again."));
   if (row.status === "done") return row;
   const course = vivaSubject(row.state.lessonId)?.course;
-  if (!course) throw new Error("Lesson not found.");
+  if (!course) throw new Error(tr("Lesson not found."));
   const s = row.state;
   if (s.current < s.questions.length) {
     const text = answer.trim();
-    if (!text) throw new Error("Type an answer first.");
+    if (!text) throw new Error(tr("Type an answer first."));
     const q = s.questions[s.current];
     const ask = q.followUp || q.text;
     const followUpsSoFar = s.questions.reduce((a, x) => a + Math.max(0, x.turns.length - 1), 0);
@@ -427,11 +428,11 @@ function conclude(id: string): Promise<VivaRow> {
 
 async function giveVerdict(id: string): Promise<VivaRow> {
   const row = getViva(id);
-  if (!row) throw new Error("This Viva Voce has expired. Start it again.");
+  if (!row) throw new Error(tr("This Viva Voce has expired. Start it again."));
   if (row.status === "done") return row;
   const s = row.state;
   const course = vivaSubject(s.lessonId)?.course;
-  if (!course) throw new Error("Lesson not found.");
+  if (!course) throw new Error(tr("Lesson not found."));
   const user = `That was the last answer. Now give the Final Verdict for the whole examination.${(s.carried || []).length ? " Say also which open blind spots from your examiner_record, if any, the student has now shown to be resolved." : ""}${(s.faults || []).length ? " Say too which of your open_faults, if any, this examination showed to be put right." : ""}`;
   const c = await countFor(s.lessonId, () => generateJSON<{ verdict: Verdict; summary: string; closing: string; resolved?: string[]; putRight?: string[] }>({
     step: "viva",
@@ -442,7 +443,7 @@ async function giveVerdict(id: string): Promise<VivaRow> {
     effort: "high",
     maxTokens: 8000,
   }));
-  if (!getViva(id)) throw new Error("This Viva Voce was started over."); // while the verdict was being weighed
+  if (!getViva(id)) throw new Error(tr("This Viva Voce was started over.")); // while the verdict was being weighed
   s.history.push({ role: "user", content: [{ type: "text", text: user }] }, { role: "assistant", content: [{ type: "text", text: JSON.stringify(c) }] });
   s.verdict = c.verdict;
   s.summary = c.summary;

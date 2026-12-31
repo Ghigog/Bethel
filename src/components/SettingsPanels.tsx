@@ -5,6 +5,7 @@ import { api } from "@/lib/client/api";
 import { play, setSound, soundOn } from "@/lib/client/sound";
 import { type Language, LANGUAGES } from "@/lib/language";
 import { agentChanged } from "./Agent";
+import { tr } from "@/lib/i18n";
 
 export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean; hint?: string | null; fromEnv?: boolean; onDone?: () => void }) {
   const router = useRouter();
@@ -36,7 +37,7 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
     return (
       <div className="stack">
         <div className="note" style={{ borderColor: "#9ed9b5", background: "var(--green-soft)" }}>
-          <b style={{ color: "var(--green)" }}>Claude is connected.</b> {fromEnv ? "The key comes from the server's environment." : `Key ${ok}.`}
+          <b style={{ color: "var(--green)" }}>{tr("Claude is connected.")}</b> {fromEnv ? tr("The key comes from the server's environment.") : tr("Key {ok}.", { ok })}
         </div>
         {!fromEnv && (
           <button
@@ -48,9 +49,7 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
               agentChanged();
       router.refresh();
             }}
-          >
-            Remove key
-          </button>
+          >{tr("Remove key")}</button>
         )}
       </div>
     );
@@ -58,15 +57,13 @@ export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean
   return (
     <div className="stack">
       <ol className="stack" style={{ margin: 0, paddingLeft: 20, gap: 6 }}>
-        <li>
-          Open the <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color: "var(--blue)", fontWeight: 700 }}>Claude Console</a> and sign in. It's separate from your claude.ai account, and API use is billed there.
-        </li>
-        <li>Choose <b>Create Key</b>, name it "Bethel", and copy it.</li>
-        <li>Paste it here. I test it with a tiny request, then store it on your own server. It's never shown again.</li>
+        <li>{tr("Open the")}{" "}<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color: "var(--blue)", fontWeight: 700 }}>Claude Console</a>{" "}{tr("and sign in. It's separate from your claude.ai account, and API use is billed there.")}</li>
+        <li>{tr("Choose")}{" "}<b>{tr("Create Key")}</b>{tr(", name it \"Bethel\", and copy it.")}</li>
+        <li>{tr("Paste it here. I test it with a tiny request, then store it on your own server. It's never shown again.")}</li>
       </ol>
       <div className="row">
-        <input className="input grow secret" type="text" name="claude-api-key" autoComplete="off" autoCorrect="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-…" aria-label="Claude API key" />
-        <button className="btn" style={{ width: "auto", padding: "0 18px" }} disabled={busy || key.trim().length < 20} onClick={test}>{busy ? "Testing…" : "Connect"}</button>
+        <input className="input grow secret" type="text" name="claude-api-key" autoComplete="off" autoCorrect="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-…" aria-label={tr("Claude API key")} />
+        <button className="btn" style={{ width: "auto", padding: "0 18px" }} disabled={busy || key.trim().length < 20} onClick={test}>{busy ? tr("Testing…") : tr("Connect")}</button>
       </div>
       {err && <div className="note err">{err}</div>}
     </div>
@@ -90,17 +87,17 @@ export function Appearance() {
   return (
     <div className="stack">
       <div className="field">
-        <span className="lbl">Theme</span>
+        <span className="lbl">{tr("Theme")}</span>
         <div className="seg">
-          {[["light", "Light"], ["dark", "Dark"], ["system", "Match system"]].map(([k, l]) => (
+          {[["light", tr("Light")], ["dark", tr("Dark")], ["system", tr("Match system")]].map(([k, l]) => (
             <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}>{l}</button>
           ))}
         </div>
       </div>
       <div className="field">
-        <span className="lbl">Sound</span>
+        <span className="lbl">{tr("Sound")}</span>
         <div className="seg">
-          {[[false, "Off"], [true, "On"]].map(([k, l]) => (
+          {[[false, tr("Off")], [true, tr("On")]].map(([k, l]) => (
             <button
               key={String(k)}
               className={sound === k ? "on" : ""}
@@ -124,7 +121,7 @@ export function NameField({ value }: { value: string }) {
   const [v, setV] = useState(value);
   return (
     <label className="field">
-      <span className="lbl">What should the porter call you?</span>
+      <span className="lbl">{tr("What should the porter call you?")}</span>
       <input className="input" name="display-name" autoComplete="off" autoCorrect="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={v} maxLength={40} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && api("/api/settings", "POST", { name: v })} />
     </label>
   );
@@ -150,9 +147,9 @@ export function PlaceField({ value }: { value: string }) {
 
   return (
     <label className="field">
-      <span className="lbl">Where do you live?</span>
-      <input className="input" name="place" autoComplete="off" autoCorrect="off" spellCheck={false} value={v} maxLength={80} placeholder="City and country" onChange={(e) => setV(e.target.value)} onBlur={save} />
-      <span className="lbl">New lessons use it for your seasons, sun, climate and materials.</span>
+      <span className="lbl">{tr("Where do you live?")}</span>
+      <input className="input" name="place" autoComplete="off" autoCorrect="off" spellCheck={false} value={v} maxLength={80} placeholder={tr("City and country")} onChange={(e) => setV(e.target.value)} onBlur={save} />
+      <span className="lbl">{tr("New lessons use it for your seasons, sun, climate and materials.")}</span>
       {err && <span className="note err">{err}</span>}
     </label>
   );
@@ -169,6 +166,8 @@ export function LanguageField({ value }: { value: Language }) {
     setErr(null);
     try {
       await api("/api/settings", "POST", { language: next });
+      // every word on the page changes with it
+      location.reload();
     } catch (e) {
       setV(before);
       setErr((e as Error).message);
@@ -177,11 +176,11 @@ export function LanguageField({ value }: { value: Language }) {
 
   return (
     <label className="field">
-      <span className="lbl">Which language do you want to learn in?</span>
+      <span className="lbl">{tr("What language should Bethel use?")}</span>
       <select className="input" name="language" value={v} onChange={(e) => pick(e.target.value as Language)}>
         {Object.entries(LANGUAGES).map(([id, l]) => <option key={id} value={id} lang={id}>{l.name}</option>)}
       </select>
-      <span className="lbl">For new courses, lessons and Vivas, and your professors&apos; voices. Lessons already written stay as they are.</span>
+      <span className="lbl">{tr("For the menus, new courses, lessons and Vivas, and your professors’ voices. Lessons already written stay as they are.")}</span>
       {err && <span className="note err">{err}</span>}
     </label>
   );
@@ -236,29 +235,26 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv, tokenHi
   return (
     <div className="stack">
       <div className="seg">
-        <button className={p === "api" ? "on" : ""} onClick={() => pick("api")}>API key</button>
-        <button className={p === "cli" ? "on" : ""} onClick={() => pick("cli")}>Claude Code on this computer</button>
+        <button className={p === "api" ? "on" : ""} onClick={() => pick("api")}>{tr("API key")}</button>
+        <button className={p === "cli" ? "on" : ""} onClick={() => pick("cli")}>{tr("Claude Code on this computer")}</button>
       </div>
       {p === "api" ? (
         <ClaudeSetup status={apiStatus} hint={hint} fromEnv={fromEnv} onDone={() => { agentChanged(); router.refresh(); }} />
       ) : s.loggedIn ? (
         <div className="stack">
           <div className="note" style={{ borderColor: "#9ed9b5", background: "var(--green-soft)" }}>
-            <b style={{ color: "var(--green)" }}>Claude Code is connected.</b> Courses, lectures and examinations run on your Claude plan{token ? ` (the token you pasted, ending ${token})` : s.account && s.account !== "oauth_token" ? ` (${s.account})` : ""}. No API key needed.
-          </div>
+            <b style={{ color: "var(--green)" }}>{tr("Claude Code is connected.")}</b>{" "}{tr("Courses, lectures and examinations run on your Claude plan{which}. No API key needed.", { which: token ? tr(" (the token you pasted, ending {token})", { token }) : s.account && s.account !== "oauth_token" ? ` (${s.account})` : "" })}</div>
           <PlanToken saved={!!token} onChange={tokenChanged} />
         </div>
       ) : s.installed ? (
         <div className="stack">
-          <button className="btn" disabled={waiting} onClick={signIn}>{waiting ? "Finish signing in in your browser…" : "Sign in to Claude Code"}</button>
-          <p className="lbl" style={{ margin: 0 }}>Opens Claude's sign-in page. Use the account you use with Claude Code, and this page picks it up by itself.</p>
+          <button className="btn" disabled={waiting} onClick={signIn}>{waiting ? tr("Finish signing in in your browser…") : tr("Sign in to Claude Code")}</button>
+          <p className="lbl" style={{ margin: 0 }}>{tr("Opens Claude's sign-in page. Use the account you use with Claude Code, and this page picks it up by itself.")}</p>
           <PlanToken open saved={!!token} onChange={tokenChanged} />
         </div>
       ) : (
         <div className="stack">
-          <div className="note">
-            Claude Code isn't installed on the computer running this app. In a terminal, run <code>npm install -g @anthropic-ai/claude-code</code>, then come back.
-            {s.message ? <div className="lbl" style={{ marginTop: 6 }}>{s.message}</div> : null}
+          <div className="note">{tr("Claude Code isn't installed on the computer running this app. In a terminal, run")}{" "}<code>npm install -g @anthropic-ai/claude-code</code>{tr(", then come back.")}{s.message ? <div className="lbl" style={{ marginTop: 6 }}>{s.message}</div> : null}
           </div>
           <button
             className="btn small alt"
@@ -270,9 +266,7 @@ export function ClaudeConnect({ provider, cli, apiStatus, hint, fromEnv, tokenHi
               if (r.cli.loggedIn) agentChanged();
       router.refresh();
             }}
-          >
-            Check again
-          </button>
+          >{tr("Check again")}</button>
         </div>
       )}
     </div>
@@ -295,7 +289,7 @@ function PlanToken({ saved, open: startOpen = false, onChange }: { saved: boolea
       const r = await api<{ cli: CliState; tokenHint: string | null; note?: string }>("/api/settings/token", method, method === "POST" ? { token: value } : undefined);
       setValue("");
       setOpen(false);
-      setNote(r.note ? `The token is saved. ${r.note}` : null);
+      setNote(r.note ? tr("The token is saved. {note}", { note: r.note }) : null);
       play(method === "POST" ? "correct" : "tap");
       onChange(r);
     } catch (e) {
@@ -310,16 +304,16 @@ function PlanToken({ saved, open: startOpen = false, onChange }: { saved: boolea
     <div className="stack">
       {open ? (
         <>
-          <p className="lbl" style={{ margin: 0 }}>In a terminal on your own computer, run <code>claude setup-token</code>, sign in with the plan you want to use, and paste the token here. I test it with a tiny request, then store it on your own server. It's never shown again.</p>
+          <p className="lbl" style={{ margin: 0 }}>{tr("In a terminal on your own computer, run")}{" "}<code>claude setup-token</code>{tr(", sign in with the plan you want to use, and paste the token here. I test it with a tiny request, then store it on your own server. It's never shown again.")}</p>
           <div className="row">
-            <input className="input grow secret" type="text" name="claude-plan-token" autoComplete="off" autoCorrect="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={value} onChange={(e) => setValue(e.target.value)} placeholder="sk-ant-oat…" aria-label="Claude plan token" />
-            <button className="btn" style={{ width: "auto", padding: "0 18px" }} disabled={busy || value.trim().length < 20} onClick={() => send("POST")}>{busy ? "Testing…" : "Connect"}</button>
+            <input className="input grow secret" type="text" name="claude-plan-token" autoComplete="off" autoCorrect="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={value} onChange={(e) => setValue(e.target.value)} placeholder="sk-ant-oat…" aria-label={tr("Claude plan token")} />
+            <button className="btn" style={{ width: "auto", padding: "0 18px" }} disabled={busy || value.trim().length < 20} onClick={() => send("POST")}>{busy ? tr("Testing…") : tr("Connect")}</button>
           </div>
         </>
       ) : (
         <div className="row">
-          <button className="btn small alt" disabled={busy} onClick={() => setOpen(true)}>Change plan token</button>
-          {saved && <button className="btn small alt grey" disabled={busy} onClick={() => send("DELETE")}>Remove token</button>}
+          <button className="btn small alt" disabled={busy} onClick={() => setOpen(true)}>{tr("Change plan token")}</button>
+          {saved && <button className="btn small alt grey" disabled={busy} onClick={() => send("DELETE")}>{tr("Remove token")}</button>}
         </div>
       )}
       {note && <div className="note">{note}</div>}
@@ -336,8 +330,6 @@ export function SignOut() {
         await api("/api/logout");
         location.href = "/login";
       }}
-    >
-      Sign out
-    </button>
+    >{tr("Sign out")}</button>
   );
 }

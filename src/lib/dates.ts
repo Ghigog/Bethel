@@ -1,4 +1,5 @@
 /* Local-date helpers. Dates are plain YYYY-MM-DD strings in the server's time zone. */
+import { msg, tr } from "./i18n";
 
 export function ymd(d: Date): string {
   const y = d.getFullYear();
@@ -26,14 +27,16 @@ export function weekday(s: string): number {
   return parseYmd(s).getDay();
 }
 
-export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-export const DAY_LETTER = ["S", "M", "T", "W", "T", "F", "S"];
-export const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const DAY_SHORT = [msg("Sun"), msg("Mon"), msg("Tue"), msg("Wed"), msg("Thu"), msg("Fri"), msg("Sat")];
+export const DAY_LETTER = [msg("S~Sunday"), msg("M~Monday"), msg("T~Tuesday"), msg("W~Wednesday"), msg("T~Thursday"), msg("F~Friday"), msg("S~Saturday")];
+export const DAY_LONG = [msg("Sunday"), msg("Monday"), msg("Tuesday"), msg("Wednesday"), msg("Thursday"), msg("Friday"), msg("Saturday")];
+export const MONTHS = [msg("January"), msg("February"), msg("March"), msg("April"), msg("May"), msg("June"), msg("July"), msg("August"), msg("September"), msg("October"), msg("November"), msg("December")];
+
+const monthShort = (m: number) => tr(MONTHS[m]).slice(0, 3);
 
 export function niceDate(s: string): string {
   const d = parseYmd(s);
-  return `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+  return `${tr(DAY_SHORT[d.getDay()])} ${d.getDate()} ${monthShort(d.getMonth())}`;
 }
 
 /** "4:00 – 5:20 pm", or "11:30 am – 12:50 pm" when the session crosses noon. */
@@ -47,7 +50,7 @@ export function studySpan(start: number, dur: number): string {
 function clock(m: number) {
   const h = Math.floor(m / 60) % 24;
   const mm = m % 60;
-  return { t: `${h % 12 || 12}:${String(mm).padStart(2, "0")}`, half: h < 12 ? "am" : "pm" };
+  return { t: `${h % 12 || 12}:${String(mm).padStart(2, "0")}`, half: h < 12 ? tr("am") : tr("pm") };
 }
 
 /** A calendar quarter as one number, so the one after is always +1: 2026 Q4 is 2026 * 4 + 3. */
@@ -59,5 +62,5 @@ export function quarterOf(s: string): number {
 /** "Oct – Dec 2026" */
 export function quarterName(q: number): string {
   const m = (q % 4) * 3;
-  return `${MONTHS[m].slice(0, 3)} – ${MONTHS[m + 2].slice(0, 3)} ${Math.floor(q / 4)}`;
+  return `${monthShort(m)} – ${monthShort(m + 2)} ${Math.floor(q / 4)}`;
 }

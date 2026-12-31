@@ -1,5 +1,6 @@
 "use client";
 import { play } from "@/lib/client/sound";
+import { tr } from "@/lib/i18n";
 
 /** Ask the shell to check the agent again (after connecting or disconnecting). */
 export function agentChanged() {
@@ -15,15 +16,13 @@ export function nudgeAgent() {
 /** Stands in for a button whose work needs an agent while none is connected. */
 export function NeedsAgent({ className = "btn", style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <button type="button" className={`${className} needs-agent`} style={style} onClick={nudgeAgent}>
-      Requires an active agent
-    </button>
+    <button type="button" className={`${className} needs-agent`} style={style} onClick={nudgeAgent}>{tr("Requires an active agent")}</button>
   );
 }
 
 /** The red ! over Settings. */
 export function AgentBadge({ shake }: { shake: boolean }) {
   return (
-    <i className={`agent-badge ${shake ? "shake" : ""}`} role="status" aria-label="No agent connected">!</i>
+    <i className={`agent-badge ${shake ? "shake" : ""}`} role="status" aria-label={tr("No agent connected")}>!</i>
   );
 }

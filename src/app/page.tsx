@@ -15,13 +15,13 @@ import { deskData, sessionStop } from "@/lib/server/desk";
 import { termPills } from "@/lib/server/term";
 import { allEvents } from "@/lib/server/events";
 import { getCourse, listCourses } from "@/lib/server/vault";
-import { addDays, parseYmd, weekday } from "@/lib/dates";
-import { SEALS } from "@/lib/game";
+import { DAY_LETTER, addDays, parseYmd, weekday } from "@/lib/dates";
+import { rankName, SEALS } from "@/lib/game";
 import { SIDE_COOKIE } from "@/lib/side";
+import { tr } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** The Study, the app's one main page: your standing, the calendar, the shelf of courses and your seals on the side bar;
     this quarter's study and a course on the touch screen: the one picked from the shelf or the quarter (`?course=`), or
@@ -44,7 +44,7 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
     const date = addDays(monday, i);
     const st = stampBy.get(date);
     const mark = st === "gold" ? "gold" : st === "ink" || st === "todayDone" ? "ink" : null;
-    return { date, letter: LETTERS[weekday(date)], wd: weekday(date), mark, today: date === today };
+    return { date, letter: tr(DAY_LETTER[weekday(date)]), wd: weekday(date), mark, today: date === today };
   });
 
   const year = parseYmd(today).getFullYear();
@@ -65,7 +65,7 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <Room
-      name="The Study"
+      name={tr("The Study")}
       doodles="study"
       wide={false}
       quiet
@@ -73,23 +73,23 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
       top={
         <>
           {thisTerm && (
-            <section className="stack only-phone" style={{ gap: 8 }} aria-label="This quarter">
+            <section className="stack only-phone" style={{ gap: 8 }} aria-label={tr("This quarter")}>
               {thisTerm}
             </section>
           )}
 
-          <div className="window stats" aria-label="Your study so far">
+          <div className="window stats" aria-label={tr("Your study so far")}>
             <span className="cloud" style={{ top: 22, width: 60 }} aria-hidden="true" />
             <span className="cloud" style={{ top: 70, width: 90, animationDelay: "-12s" }} aria-hidden="true" />
             <span className="cloud" style={{ top: 120, width: 50, animationDelay: "-22s" }} aria-hidden="true" />
             <span className="sunball" aria-hidden="true" />
-            <Stat n={p.streak.days} label="day streak" />
-            <Stat n={p.lessonsPassed} label="lessons passed" />
-            <Stat n={distinctions} label="distinctions" />
-            <Stat n={hours} label="hours of study" />
+            <Stat n={p.streak.days} label={tr("day streak")} />
+            <Stat n={p.lessonsPassed} label={tr("lessons passed")} />
+            <Stat n={distinctions} label={tr("distinctions")} />
+            <Stat n={hours} label={tr("hours of study")} />
           </div>
           <div className={`rankline ${p.lapsed ? "lapsed" : ""}`}>
-            <b>{p.rank.rank}{p.lapsed ? " · lapsed" : ""}</b>
+            <b>{rankName(p.rank.rank)}{p.lapsed ? tr(" · lapsed") : ""}</b>
             <div className="bar"><div className="fill" style={{ width: `${p.rank.next ? Math.max(3, p.rank.next.pct) : 100}%` }} /></div>
           </div>
 
@@ -113,21 +113,20 @@ export default async function Study({ searchParams }: { searchParams: Promise<{ 
       <div className="study-col">
         {p.lapsed && (
           <div className="note enter">
-            <b>Your rank has lapsed.</b> Two weeks went by without your hours. Keep them for one week and it is restored. Nothing you have done is lost.
-          </div>
+            <b>{tr("Your rank has lapsed.")}</b>{" "}{tr("Two weeks went by without your hours. Keep them for one week and it is restored. Nothing you have done is lost.")}</div>
         )}
 
         {thisTerm && !draft && !starting && (
-          <section className="stack only-desk" style={{ gap: 8 }} aria-label="This quarter">
+          <section className="stack only-desk" style={{ gap: 8 }} aria-label={tr("This quarter")}>
             {thisTerm}
           </section>
         )}
 
         {!d.next && !open && !starting && (
           <div className="panel pad stack enter">
-            <div className="title-l">{d.courseCount ? "Every lesson is done." : "Every university starts with one course."}</div>
-            <p className="lbl">{d.courseCount ? "Pick a course from your shelf to unlock its next module, or draft a new one." : "Name a subject and Claude will draw up the course and its reading list."}</p>
-            {!d.courseCount && <Link href={NEW_COURSE} className="btn">Found your first course</Link>}
+            <div className="title-l">{d.courseCount ? tr("Every lesson is done.") : tr("Every university starts with one course.")}</div>
+            <p className="lbl">{d.courseCount ? tr("Pick a course from your shelf to unlock its next module, or draft a new one.") : tr("Name a subject and Claude will draw up the course and its reading list.")}</p>
+            {!d.courseCount && <Link href={NEW_COURSE} className="btn">{tr("Found your first course")}</Link>}
           </div>
         )}
 

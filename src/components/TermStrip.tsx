@@ -6,6 +6,7 @@ import { niceDate, quarterName, quarterOf } from "@/lib/dates";
 import { courseHref } from "@/lib/links";
 import { STOP_EVENT, type TermPill } from "@/lib/term";
 import { CourseCover } from "./Room";
+import { tr } from "@/lib/i18n";
 
 /** The course on the touch screen, and the stop its progress bar was opened on. */
 type Shown = { slug: string; stop: string | null };
@@ -76,8 +77,8 @@ export function TermStrip({ pills, today, shown }: { pills: TermPill[]; today: s
     <>
       <div className="term-head">
         <b className="term-name" aria-live="polite">{quarterName(quarter)}</b>
-        <button type="button" className="term-turn" aria-label="The quarter before" disabled={quarter <= first} onClick={() => turn(-1)}>‹</button>
-        <button type="button" className="term-turn" aria-label="The quarter after" disabled={quarter >= last} onClick={() => turn(1)}>›</button>
+        <button type="button" className="term-turn" aria-label={tr("The quarter before")} disabled={quarter <= first} onClick={() => turn(-1)}>‹</button>
+        <button type="button" className="term-turn" aria-label={tr("The quarter after")} disabled={quarter >= last} onClick={() => turn(1)}>›</button>
         <button
           type="button"
           className="term-today"
@@ -86,18 +87,16 @@ export function TermStrip({ pills, today, shown }: { pills: TermPill[]; today: s
             if (quarter === now) toToday(true);
             else setQuarter(now);
           }}
-        >
-          Today
-        </button>
+        >{tr("Today")}</button>
         {total > 0 && (
           <span className="term-progress">
             <span className="bar" aria-hidden="true"><span className="fill" style={{ width: `${(done / total) * 100}%` }} /></span>
-            <span className="lbl">{done} of {total} sessions done</span>
+            <span className="lbl">{tr("{done} of {total} sessions done", { done, total })}</span>
           </span>
         )}
       </div>
       <div className="weekcards" ref={row}>
-        {!mine.length && <p className="lbl" style={{ margin: 0 }}>No study in this quarter.</p>}
+        {!mine.length && <p className="lbl" style={{ margin: 0 }}>{tr("No study in this quarter.")}</p>}
         {mine.map((p) => {
           const words = (
             <>
@@ -106,7 +105,7 @@ export function TermStrip({ pills, today, shown }: { pills: TermPill[]; today: s
                 {p.kind === "done" && <i aria-hidden="true">✓</i>}
               </span>
               <span className="wwords">
-                <span className="kicker">{p.date === today ? "Today" : niceDate(p.date)}</span>
+                <span className="kicker">{p.date === today ? tr("Today") : niceDate(p.date)}</span>
                 <span className="wtitle">{p.title}</span>
                 <span className="lbl">{p.what}</span>
               </span>

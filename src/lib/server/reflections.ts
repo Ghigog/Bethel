@@ -1,12 +1,13 @@
 import path from "node:path";
 import { ymd } from "../dates";
 import { fileExists, Lesson, readFile, writeFile } from "./vault";
+import { msg, tr } from "../i18n";
 
 /* The closing reflection. After a session the Reading Room asks one question, and whatever the
    student writes is kept beside the lesson as "Lesson N - Reflections.md", so it exports with the
    vault and the Examiner can read it at the Viva Voce. It is never required and earns nothing. */
 
-export const CLOSING_QUESTION = "What did you learn today, and where did you fall short?";
+export const CLOSING_QUESTION = msg("What did you learn today, and where did you fall short?");
 
 export type Reflection = { date: string; after: "read" | "exercise"; text: string };
 
@@ -32,7 +33,7 @@ export function lessonReflections(lesson: Lesson): Reflection[] {
 
 export function addReflection(lesson: Lesson, after: "read" | "exercise", text: string, today = ymd(new Date())): Reflection {
   const clean = text.replace(/\s+/g, " ").trim().slice(0, 1000);
-  if (!clean) throw new Error("Write a line first.");
+  if (!clean) throw new Error(tr("Write a line first."));
   const rel = reflectionsPath(lesson);
   const head = `# Reflections\n\n> [!question] ${CLOSING_QUESTION}\n> Lesson ${lesson.number}: ${lesson.title}\n`;
   const current = fileExists(rel) ? readFile(rel).trimEnd() : head;

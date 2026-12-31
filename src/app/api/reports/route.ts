@@ -1,10 +1,11 @@
 import { markReport, saveReport } from "@/lib/server/reports";
 import { fail, guard } from "@/lib/server/http";
+import { tr } from "@/lib/i18n";
 
 /** POST { text, page, view, slips } keeps a problem the student reports. */
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  if (typeof b?.text !== "string" || !b.text.trim()) return fail("Say what went wrong first.");
+  if (typeof b?.text !== "string" || !b.text.trim()) return fail(tr("Say what went wrong first."));
   return guard(() => ({ id: saveReport(b, req.headers.get("user-agent") || "") }));
 }
 

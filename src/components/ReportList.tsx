@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import type { Report } from "@/lib/report";
+import { tr, trn, uiLocale } from "@/lib/i18n";
 
 export function ReportList({ reports }: { reports: Report[] }) {
-  if (!reports.length) return <div className="panel pad lbl">When someone presses the flag and reports a problem, it shows here.</div>;
+  if (!reports.length) return <div className="panel pad lbl">{tr("When someone presses the flag and reports a problem, it shows here.")}</div>;
   return (
     <>
       {reports.map((r) => <Item key={r.id} r={r} />)}
@@ -38,7 +39,7 @@ function Item({ r }: { r: Report }) {
     <article className={`panel pad stack report ${r.done ? "done" : ""}`}>
       <div className="row">
         <span className="lbl grow"><When at={r.at} /></span>
-        <button className="btn small alt" disabled={busy} onClick={mark}>{r.done ? "Open again" : "Mark as dealt with"}</button>
+        <button className="btn small alt" disabled={busy} onClick={mark}>{r.done ? tr("Open again") : tr("Mark as dealt with")}</button>
       </div>
       <p className="report-text">{r.text}</p>
       <div className="lbl">
@@ -49,7 +50,7 @@ function Item({ r }: { r: Report }) {
       </div>
       {r.slips.length > 0 && (
         <details open={!r.done}>
-          <summary className="lbl">{r.slips.length === 1 ? "The error just before it" : `The ${r.slips.length} errors just before it`}</summary>
+          <summary className="lbl">{trn(r.slips.length, "The error just before it", "The {n} errors just before it")}</summary>
           <ul className="report-slips">
             {r.slips.map((s, i) => (
               <li key={i}>
@@ -71,7 +72,7 @@ function When({ at, short = false }: { at: string; short?: boolean }) {
   const [s, setS] = useState("");
   useEffect(() => {
     const d = new Date(at);
-    if (!Number.isNaN(+d)) setS(d.toLocaleString("en-GB", short ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+    if (!Number.isNaN(+d)) setS(d.toLocaleString(uiLocale(), short ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }));
   }, [at, short]);
   return <time dateTime={at}>{s}</time>;
 }
