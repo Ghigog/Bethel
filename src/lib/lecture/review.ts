@@ -1,4 +1,6 @@
 import { type Item, type Pt, type Scene, shapeOf, textWidth, timeline, valuesAt } from "./draw";
+import { toCardinal } from "n2words/es-MX";
+import type { Language } from "../language";
 import { cueOf, EDGE, exprsOf, type Lecture, PAGE_H, PAGE_W, parseOp, parseValues, same, tokens } from "./lecture";
 
 /* Reading a lecture over before it is given. Claude draws without seeing the board, so what can be checked is checked
@@ -49,9 +51,9 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
   l.lines.forEach((x, i) => {
     const where = `Line ${i + 1}`;
     if (l.version === 2) {
-      const wrong = notInLesson(x.text, x.from || [], texts, l.by?.name || "");
+      const wrong = notInLesson(x.text, x.from || [], texts, l.by?.name || "", l.language);
       if (wrong) return void faults.push(`${where} ("${x.text.slice(0, 60)}…") ${wrong}`);
-      const loose = spelled(x.text).find((n) => !said(x.from || []).has(n));
+      const loose = inWords(x.text, l.language).find((n) => !said(x.from || [], l.language).has(n));
       if (loose !== undefined) faults.push(`${where} says the number ${loose} in words, which its lesson sentences do not give. Say only their numbers.`);
       if (!x.from?.length && ++chat > 3) faults.push(`${where} says nothing of the lesson. Keep to three such lines at most, and give the others the numbers of the sentences they say.`);
       const at = x.from?.length ? texts.findIndex((t) => t.includes(same(x.from![0]))) : -1;
@@ -102,13 +104,25 @@ function spelled(s: string): string[] {
   const w = s.toLowerCase().match(/[a-z]+/g) || [];
   return w.flatMap((x, i) => (SMALL.includes(x) ? [String(11 + SMALL.indexOf(x))] : TENS.includes(x) ? [String(10 * (TENS.indexOf(x) + 2) + UNITS.indexOf(w[i + 1]) + 1)] : []));
 }
-const said = (from: string[]) => new Set(from.flatMap((f) => [...digits(f), ...spelled(f)]));
+/** The same in Spanish, the longest first: "treinta y uno" is not a "treinta". */
+const EN_LETRAS = Array.from({ length: 89 }, (_, i) => ({ n: String(i + 11), re: new RegExp(`(?<!\\p{L})${toCardinal(i + 11).replace(/uno$/, "(?:uno?|una)").replace("veinti(?:", "veinti(?:ún|")}(?!\\p{L})`, "gu") })).sort((a, b) => b.re.source.length - a.re.source.length);
+function enLetras(s: string): string[] {
+  let left = s.toLowerCase().normalize("NFC");
+  return EN_LETRAS.flatMap(({ n, re }) => {
+    const rest = left.replace(re, " ");
+    const hit = rest !== left;
+    left = rest;
+    return hit ? [n] : [];
+  });
+}
+const inWords = (s: string, language?: Language) => (language === "es" ? enLetras(s) : spelled(s));
+const said = (from: string[], language?: Language) => new Set(from.flatMap((f) => [...digits(f), ...inWords(f, language)]));
 
 /** Why a line may not be said, or null: a number its own sentences do not give, or a name or quotation the lesson does not have. */
-function notInLesson(text: string, from: string[], texts: string[], professor: string): string | null {
+function notInLesson(text: string, from: string[], texts: string[], professor: string, language?: Language): string | null {
   const lesson = texts.join(" ");
   if (from.some((f) => !lesson.includes(same(f)))) return "is not from this lesson.";
-  const known = said(from);
+  const known = said(from, language);
   const n = digits(text).find((d) => !known.has(d));
   if (n !== undefined) return `says ${n}, which the lesson sentences it names do not. Use only their numbers, or name the sentence that gives it.`;
   const quote = [...same(text).matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/[.,;:!?]+$/, "")).find((q) => tokens(q).length > 2 && !lesson.toLowerCase().includes(q.toLowerCase()));

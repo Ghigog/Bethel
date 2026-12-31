@@ -133,10 +133,10 @@ export function checkAnswer(text: string): "yes" | "no" | "" | null {
 /** The column of a table that a stopwatch's time belongs in, or -1. A column for a time of day ("Planned time",
  *  "Start time", "Clock time") is the student's to write: a stopwatch only knows how long something took. */
 export function durationColumn(columns: string[]): number {
-  const guessed = /\b(plan\w*|predict\w*|expect\w*|estimat\w*|target)\b/i; // set down beforehand, not measured
-  const lasting = /durat|elapsed|how long|\btime (to|taken|until|between|since)\b/i;
-  const ofDay = /clock|\b(actual|local|solar|noon|sunrise|sunset|start\w*|began|end\w*|finish\w*|time (of (day|reading|mark|observation)|at))\b/i;
-  const timed = /\btime\b|separat|\bminutes\b|\bseconds\b|\bmins?\b|\bsecs?\b/i;
+  const guessed = /\b(plan\w*|predict\w*|expect\w*|estimat\w*|target|previst\w*|esperad\w*|estimad\w*|predic\w*|pronostic\w*)\b/i; // set down beforehand, not measured
+  const lasting = /durat|elapsed|how long|\btime (to|taken|until|between|since)\b|duraci|transcurrid|cuánto (tard|dur)|\btiempo (de|hasta|entre|desde|empleado|que)\b/i;
+  const ofDay = /clock|\b(actual|local|solar|noon|sunrise|sunset|start\w*|began|end\w*|finish\w*|time (of (day|reading|mark|observation)|at)|hora|reloj|inicio|fin)\b/i;
+  const timed = /\btime\b|\btiempo\b|\bminutos\b|\bsegundos\b|separat|\bminutes\b|\bseconds\b|\bmins?\b|\bsecs?\b/i;
   const sure = columns.findIndex((c) => lasting.test(c) && !guessed.test(c));
   return sure >= 0 ? sure : columns.findIndex((c) => timed.test(c) && !guessed.test(c) && !ofDay.test(c));
 }

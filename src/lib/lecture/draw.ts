@@ -24,7 +24,24 @@ const TURN = 1;
 /** A glance at other slides lasts at least this long, and no longer than that unless something is going on there. */
 const GLANCE = { least: 2.2, most: 6 };
 
-export const textWidth = (text: string, size: number) => [...text].reduce((w, c) => w + (G.adv[c] ?? 0.58), 0) * size;
+/** The letter the pen writes under an accent: "é" is an "e" with a stroke over it. Anything else is itself. */
+const letter = (c: string) => {
+  const [base, mark, more] = c.normalize("NFD");
+  return !more && MARKS[mark] && G.g[base] ? base : c;
+};
+/** The marks over a letter, in the letter's own size, from the middle of it and the height it reaches. */
+const MARKS: Record<string, Pt[][]> = {
+  "\u0301": [[[0.07, -0.13], [-0.03, -0.04]]],
+  "\u0303": [[[-0.12, -0.06], [-0.06, -0.11], [0.05, -0.05], [0.12, -0.1]]],
+  "\u0308": [[[-0.08, -0.08], [-0.08, -0.07]], [[0.08, -0.08], [0.08, -0.07]]],
+};
+const accent = (c: string, width: number): Pt[][] => {
+  const [base, mark] = c.normalize("NFD");
+  const top = Math.min(...G.g[base].flat().map(([, y]) => y));
+  // the dot of an i gives way to its accent, so the mark stands where the dot is
+  return MARKS[mark].map((q) => q.map(([x, y]) => [x + width / 2, y + top] as Pt));
+};
+export const textWidth = (text: string, size: number) => [...text.normalize("NFC")].reduce((w, c) => w + (G.adv[letter(c)] ?? 0.58), 0) * size;
 export const number = (n: number) => (Number.isFinite(n) ? (Math.abs(n) < 0.05 ? "0" : String(Math.round(n * 10) / 10)).replace("-", "−") : "");
 export const said = (text: string, v: Values) => inText(text).map((p) => (typeof p === "string" ? p : number(p.at(v)))).join("").replace(/−/g, "-");
 
@@ -282,8 +299,10 @@ export function shapeOf(op: PenOp, v: Values, seed: number): Shape {
       out.size = Math.min(90, Math.max(12, n[0] ?? TEXT));
       out.width = textWidth(text, out.size);
       let x = p[0][0] - (op.align === "center" ? out.width / 2 : op.align === "right" ? out.width : 0);
-      for (const c of text) {
+      for (const whole of text.normalize("NFC")) {
+        const c = letter(whole);
         const g = G.g[c];
+        if (g && c !== whole) out.strokes.push(...accent(whole, G.adv[c]).map((q) => q.map(([a, b]) => [x + a * out.size, p[0][1] + b * out.size] as Pt)));
         if (g) for (const q of g) out.strokes.push((q.length > 1 ? q : [q[0], q[0]]).map(([a, b]) => [x + a * out.size, p[0][1] + b * out.size]));
         else out.odd.push({ c, at: [x, p[0][1]] });
         x += (G.adv[c] ?? 0.58) * out.size;

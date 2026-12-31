@@ -580,7 +580,7 @@ function MapPins({ s, api, spec }: { s: Section; api: Api; spec: BoardSpec }) {
   function feed(i: number, p: { lon: number; lat: number; name: string }) {
     for (const table of spec.sections.filter((x) => x.kind === "table" && x.feed === s.id)) {
       const coord = table.columns.findIndex((c) => /coord|gps|location|lat/i.test(c));
-      const name = table.columns.findIndex((c) => /name|point|place|site|landmark/i.test(c));
+      const name = table.columns.findIndex((c) => /name|point|place|site|landmark|nombre|punto|lugar|sitio/i.test(c));
       if (coord >= 0) setBoxText(api, `${table.id}:cell:${i}:${coord}`, niceCoord(p.lon, p.lat));
       if (name >= 0 && p.name) setBoxText(api, `${table.id}:cell:${i}:${name}`, p.name);
     }

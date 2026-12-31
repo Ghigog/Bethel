@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { play, setSound, soundOn } from "@/lib/client/sound";
+import { type Language, LANGUAGES } from "@/lib/language";
 import { agentChanged } from "./Agent";
 
 export function ClaudeSetup({ status, hint, fromEnv, onDone }: { status: boolean; hint?: string | null; fromEnv?: boolean; onDone?: () => void }) {
@@ -152,6 +153,35 @@ export function PlaceField({ value }: { value: string }) {
       <span className="lbl">Where do you live?</span>
       <input className="input" name="place" autoComplete="off" autoCorrect="off" spellCheck={false} value={v} maxLength={80} placeholder="City and country" onChange={(e) => setV(e.target.value)} onBlur={save} />
       <span className="lbl">New lessons use it for your seasons, sun, climate and materials.</span>
+      {err && <span className="note err">{err}</span>}
+    </label>
+  );
+}
+
+/** What Bethel teaches in. Saved as it is picked. */
+export function LanguageField({ value }: { value: Language }) {
+  const [v, setV] = useState(value);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function pick(next: Language) {
+    const before = v;
+    setV(next);
+    setErr(null);
+    try {
+      await api("/api/settings", "POST", { language: next });
+    } catch (e) {
+      setV(before);
+      setErr((e as Error).message);
+    }
+  }
+
+  return (
+    <label className="field">
+      <span className="lbl">Which language do you want to learn in?</span>
+      <select className="input" name="language" value={v} onChange={(e) => pick(e.target.value as Language)}>
+        {Object.entries(LANGUAGES).map(([id, l]) => <option key={id} value={id} lang={id}>{l.name}</option>)}
+      </select>
+      <span className="lbl">For new courses, lessons and Vivas, and your professors&apos; voices. Lessons already written stay as they are.</span>
       {err && <span className="note err">{err}</span>}
     </label>
   );

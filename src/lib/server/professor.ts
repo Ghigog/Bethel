@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { generateJSON } from "./claude";
 import { parseDoc } from "./frontmatter";
 import { getJob, professorKey, startJob } from "./jobs";
+import { getSettings } from "./settings";
 import { safeVaultPath } from "./paths";
 import { professorPrompt } from "./prompts";
 import { countFor } from "./usage";
@@ -62,9 +63,10 @@ async function appoint(course: Course, before: Professor | null, onModel?: (name
   const syllabus = course.syllabusPath ? parseDoc(readFile(course.syllabusPath)).body : "";
   const others = [...listCourses().filter((c) => c.slug !== course.slug).map((c) => ({ course: c.name, p: professorOf(c) })), { course: `${course.name} (the student asked for someone else)`, p: before }].flatMap((x) => (x.p ? [{ course: x.course, p: x.p }] : []));
   const known = others.map(({ course, p }) => `<professor name="${p.name}" course="${course}" voice="${VOICES[p.voice].kind}" face="${Object.values(p.face).join(", ")}">\n${p.about}\n${p.manner}\n</professor>`).join("\n");
+  const { language } = getSettings();
   const r = await generateJSON<Record<string, unknown> & { kind?: Kind; face?: Face }>({
     step: "professor",
-    system: professorPrompt(),
+    system: professorPrompt(language),
     effort: "medium",
     maxTokens: 6000,
     schema: SCHEMA,
@@ -75,7 +77,7 @@ async function appoint(course: Course, before: Professor | null, onModel?: (name
       { type: "text", text: "Appoint this course's professor now." },
     ],
   });
-  const p = readProfessor({ ...r, voice: pickVoice(r.kind === "man" ? "man" : "woman", others.map((o) => o.p.voice)) });
+  const p = readProfessor({ ...r, language, voice: pickVoice(r.kind === "man" ? "man" : "woman", others.map((o) => o.p.voice)) });
   if (!p) throw new Error("The professor could not be appointed. Try again.");
   p.face = ownFace(p.face, others.map((o) => o.p.face));
   keep(course, p);
