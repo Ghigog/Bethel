@@ -43,6 +43,9 @@ describe("teaching prompts", () => {
     expect(lecturePrompt()).toContain("Stop just before the outcome");
     expect(systemPrompt("viva")).toContain("### The idea, away from its example");
   });
+  it("the two parts of a lesson are heard as one lecture", () => {
+    expect(lecturePrompt().replace(/\s+/g, " ")).toContain("Never name them, announce a new part or start again in the middle.");
+  });
   it("exercises keep the embedded question callouts", () => {
     expect(systemPrompt("exercitium")).toContain("Embedded Inquiry");
   });

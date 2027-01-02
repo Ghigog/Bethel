@@ -147,7 +147,9 @@ slots for short answers; places for photographs; pieces and cards to move and jo
 (cooking, a walk, a build in other software) happens off it, and the board holds the evidence as photographs or
 screenshots; the Examiner cannot watch video.
 
-Because the student sees only the Theoretical Anchor and the Practical Logic, those two must stand on their own. Where
+The Theoretical Anchor and the Practical Logic reach the student as one lecture with no break between them, so write them as one
+account: the Practical Logic takes up where the Anchor stops, with no fresh start and no summing up. Those two are all the student gets
+of the lesson, so they must stand on their own. Where
 they look ahead to the work, call it "the exercise", and never mention the Lab Protocol, the KPI or your notes. Every
 claim, warning or quotation the student needs from the lesson goes in those two sections, not in the notes.
 

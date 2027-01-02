@@ -7,7 +7,7 @@ import { cueOf, EDGE, exprsOf, type Lecture, PAGE_H, PAGE_W, parseOp, parseValue
    here: nothing is said that the lesson does not say, every command can be carried out, nothing runs off a slide, no words lie
    over other words, and the pen keeps up with the voice. What is found goes back to Claude once, to be put right. */
 
-export const LENGTH = { min: 260, max: 1000 }; // words said: about two to seven minutes
+export const LENGTH = { min: 260, max: 1500 }; // words said: about two to ten minutes
 const LATE = 3.5; // seconds the pen may fall behind the voice
 
 type Sections = { title: string; text: string }[];
@@ -79,8 +79,8 @@ export function review(l: Lecture, sections: Sections): { faults: string[]; kept
   const words = heard.reduce((a, b) => a + b, 0);
   // a short lesson has a short lecture
   const least = Math.min(LENGTH.min, Math.round(0.6 * sections.reduce((n, s) => n + tokens(s.text).length, 0)));
-  if (words < least) faults.push(`The lecture says only ${words} words. Say more of the lesson: ${least < LENGTH.min ? `at least ${least}` : "between 400 and 700"}.`);
-  if (words > LENGTH.max) faults.push(`The lecture says ${words} words, which is too long. Say between 400 and 700.`);
+  if (words < least) faults.push(`The lecture says only ${words} words. Say more of the lesson: ${least < LENGTH.min ? `at least ${least}` : "between 700 and 1,200"}.`);
+  if (words > LENGTH.max) faults.push(`The lecture says ${words} words, which is too long. Say between 700 and 1,200.`);
   sections.forEach((s, i) => {
     if (heard[i] < Math.min(80, tokens(s.text).length * 0.3)) faults.push(`The lecture hardly touches "${s.title}" (${heard[i]} words of it). It covers both sections.`);
   });

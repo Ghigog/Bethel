@@ -1,0 +1,1612 @@
+{
+ "version": 2,
+ "say": [
+  {
+   "word": "Laban",
+   "as": "lah-bahn"
+  },
+  {
+   "word": "Ullmann",
+   "as": "ool-mahn"
+  },
+  {
+   "word": "Bodmer",
+   "as": "bod-mer"
+  },
+  {
+   "word": "Tyresoles",
+   "as": "tire-soles"
+  }
+ ],
+ "slides": [
+  "Eighty pounds",
+  "They sent for a dancer",
+  "What is left to change?",
+  "Haul, or swing",
+  "Three questions",
+  "One arm, one line",
+  "Eight names",
+  "As if you didn't want to go",
+  "The same reach, a Float",
+  "The same reach, a Slash",
+  "Your turn"
+ ],
+ "values": [
+  "try=0",
+  "haul=0",
+  "swing=20",
+  "rad=170-10*cos(swing)^6",
+  "atx=186+104*try",
+  "aty=518-211*try",
+  "atd=sqrt((atx-130)^2+(aty-365)^2)",
+  "ax=atx-(atx-130)/atd*36",
+  "ay=aty-(aty-365)/atd*36",
+  "ad=max(1,sqrt((ax-130)^2+(ay-365)^2))",
+  "ab=sqrt(max(0,67^2-(ad/2)^2))*1",
+  "aex=(130+ax)/2-(ay-365)/ad*ab",
+  "aey=(365+ay)/2+(ax-130)/ad*ab",
+  "htx=186+104*haul",
+  "hty=518-211*haul",
+  "htd=sqrt((htx-130)^2+(hty-365)^2)",
+  "hx=htx-(htx-130)/htd*36",
+  "hy=hty-(hty-365)/htd*36",
+  "hd=max(1,sqrt((hx-130)^2+(hy-365)^2))",
+  "hb=sqrt(max(0,67^2-(hd/2)^2))*1",
+  "hex=(130+hx)/2-(hy-365)/hd*hb",
+  "hey=(365+hy)/2+(hx-130)/hd*hb",
+  "stx=560+rad*sin(swing)",
+  "sty=365+rad*cos(swing)",
+  "std=sqrt((stx-560)^2+(sty-365)^2)",
+  "sx=stx-(stx-560)/std*36",
+  "sy=sty-(sty-365)/std*36",
+  "sd=max(1,sqrt((sx-560)^2+(sy-365)^2))",
+  "sb=sqrt(max(0,67^2-(sd/2)^2))*1",
+  "sex=(560+sx)/2-(sy-365)/sd*sb",
+  "sey=(365+sy)/2+(sx-560)/sd*sb",
+  "kw=0.5",
+  "kt=0.5",
+  "ks=0.5",
+  "reach=0",
+  "give=0",
+  "rx=235+165*reach",
+  "ry=395-65*reach",
+  "rd=max(1,sqrt((rx-150)^2+(ry-330)^2))",
+  "rb=sqrt(max(0,125^2-(rd/2)^2))*1",
+  "rex=(150+rx)/2-(ry-330)/rd*rb",
+  "rey=(330+ry)/2+(rx-150)/rd*rb",
+  "go=0",
+  "spin=0",
+  "mr=0",
+  "px=130+go",
+  "mx=px+45*cos(spin)+70*mr",
+  "my=375-125*mr",
+  "md=max(1,sqrt((mx-px)^2+(my-285)^2))",
+  "mb=sqrt(max(0,62^2-(md/2)^2))*1",
+  "mex=(px+mx)/2-(my-285)/md*mb",
+  "mey=(285+my)/2+(mx-px)/md*mb",
+  "fl=0",
+  "sa=0",
+  "fx=190+190*fl-0*sin(180*fl)",
+  "fy=540-250*fl+55*sin(360*fl)",
+  "fd=max(1,sqrt((fx-150)^2+(fy-350)^2))",
+  "fb=sqrt(max(0,125^2-(fd/2)^2))*1",
+  "fex=(150+fx)/2-(fy-350)/fd*fb",
+  "fey=(350+fy)/2+(fx-150)/fd*fb",
+  "zx=190+190*sa-70*sin(180*sa)",
+  "zy=540-250*sa-95*sin(180*sa)",
+  "zd=max(1,sqrt((zx-150)^2+(zy-350)^2))",
+  "zb=sqrt(max(0,125^2-(zd/2)^2))*1",
+  "zex=(150+zx)/2-(zy-350)/zd*zb",
+  "zey=(350+zy)/2+(zx-150)/zd*zb"
+ ],
+ "lines": [
+  {
+   "text": "Here's a problem that weighs eighty pounds. It's 1942, the country is under blockade, and a British firm called Tyresoles is putting new treads on worn tyres.",
+   "from": [
+    "In 1942 a British firm called Tyresoles had a problem that weighed eighty pounds.",
+    "It took worn tyres and gave them new treads, and with the country under blockade that work could not stop."
+   ],
+   "slide": 1,
+   "draw": [
+    {
+     "on": "",
+     "do": "line 40,566 400,566 grey"
+    },
+    {
+     "on": "problem",
+     "do": "circle atx,aty 38 thick"
+    },
+    {
+     "on": "",
+     "do": "circle atx,aty 17"
+    },
+    {
+     "on": "blockade",
+     "do": "write 60,640 \"Tyresoles, 1942\" 34 blue"
+    }
+   ]
+  },
+  {
+   "text": "The lifting used to be men's work. Now it's women who have to get each tyre up off the floor, all day long.",
+   "from": [
+    "Most of the people who used to lift the tyres were men, and now the work fell to women.",
+    "Measured over a working day, the average worker could go on lifting about 45 pounds."
+   ],
+   "slide": 1,
+   "draw": [
+    {
+     "on": "women",
+     "do": "circle 130,320 24"
+    },
+    {
+     "on": "",
+     "do": "line 130,345 122,462 thick"
+    },
+    {
+     "on": "",
+     "do": "line 122,462 134,512 100,564 thick"
+    },
+    {
+     "on": "",
+     "do": "line 122,462 164,508 152,564 thick"
+    },
+    {
+     "on": "",
+     "do": "line 130,365 aex,aey ax,ay thick"
+    },
+    {
+     "on": "up off",
+     "do": "line 290,180 290,262 grey"
+    },
+    {
+     "on": "",
+     "do": "curve 290,262 302,282 290,294 279,284 grey thick"
+    }
+   ]
+  },
+  {
+   "text": "The average worker can keep lifting about 45 pounds. The firm needs 80.",
+   "from": [
+    "Measured over a working day, the average worker could go on lifting about 45 pounds.",
+    "The firm needed her to lift 80."
+   ],
+   "slide": 1,
+   "draw": [
+    {
+     "on": "45",
+     "do": "box 480,380 100,180"
+    },
+    {
+     "on": "",
+     "do": "write 530,362 \"45 lb\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 530,602 \"could lift\" 30 center"
+    },
+    {
+     "on": "80",
+     "do": "box 680,240 100,320 red"
+    },
+    {
+     "on": "",
+     "do": "write 730,222 \"80 lb\" 34 center red"
+    },
+    {
+     "on": "",
+     "do": "write 730,602 \"had to lift\" 30 center"
+    }
+   ]
+  },
+  {
+   "text": "You can guess how that goes.",
+   "from": [],
+   "slide": 1,
+   "draw": [
+    {
+     "on": "guess",
+     "do": "set try 0.28 over=0.9"
+    },
+    {
+     "on": "goes",
+     "do": "set try 0 over=0.4"
+    }
+   ]
+  },
+  {
+   "text": "So who would you send for? An engineer, surely. And they did get a consultant, from Manchester, called F. C. Lawrence.",
+   "from": [
+    "You would expect it to send for an engineer.",
+    "It did, in a way: a Manchester consultant named F."
+   ],
+   "slide": 2,
+   "draw": [
+    {
+     "on": "consultant",
+     "do": "circle 170,300 28"
+    },
+    {
+     "on": "",
+     "do": "line 170,329 170,435 thick"
+    },
+    {
+     "on": "",
+     "do": "line 138,530 170,435 202,530 thick"
+    },
+    {
+     "on": "",
+     "do": "line 170,350 215,390 240,375 thick"
+    },
+    {
+     "on": "",
+     "do": "line 170,350 130,400 thick"
+    },
+    {
+     "on": "",
+     "do": "box 236,340 44,58"
+    },
+    {
+     "on": "Lawrence",
+     "do": "write 170,585 \"Lawrence\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 170,625 \"consultant\" 28 center grey"
+    }
+   ]
+  },
+  {
+   "text": "But Lawrence walked in with a dancer. Rudolf Laban, in his sixties, out of Nazi Germany, a man who'd spent his life working out how to write movement down.",
+   "from": [
+    "But Lawrence brought a dancer with him.",
+    "Rudolf Laban was in his sixties, a choreographer who had left Nazi Germany and had spent his life finding ways to write movement down."
+   ],
+   "slide": 2,
+   "draw": [
+    {
+     "on": "dancer",
+     "do": "circle 440,300 28 blue"
+    },
+    {
+     "on": "",
+     "do": "curve 440,329 452,380 440,435 blue thick"
+    },
+    {
+     "on": "",
+     "do": "line 440,435 405,530 blue thick"
+    },
+    {
+     "on": "",
+     "do": "line 440,435 500,470 462,525 blue thick"
+    },
+    {
+     "on": "",
+     "do": "curve 444,350 500,310 545,245 blue thick"
+    },
+    {
+     "on": "",
+     "do": "curve 444,350 395,335 350,275 blue thick"
+    },
+    {
+     "on": "Laban",
+     "do": "write 440,585 \"Laban\" 34 center blue"
+    },
+    {
+     "on": "",
+     "do": "write 440,625 \"dancer\" 28 center grey"
+    }
+   ]
+  },
+  {
+   "text": "And two more dancers with him, Lisa Ullmann and Sylvia Bodmer, to help work out a training. Three dancers, for a tyre.",
+   "from": [
+    "Two more dancers, Lisa Ullmann and Sylvia Bodmer, helped to work out a training."
+   ],
+   "slide": 2,
+   "draw": [
+    {
+     "on": "Ullmann",
+     "do": "circle 660,330 22 blue"
+    },
+    {
+     "on": "",
+     "do": "line 660,353 660,438 thick blue"
+    },
+    {
+     "on": "",
+     "do": "line 634,514 660,438 686,514 thick blue"
+    },
+    {
+     "on": "",
+     "do": "line 625,300 660,375 695,300 blue thick"
+    },
+    {
+     "on": "",
+     "do": "write 660,585 \"Ullmann\" 30 center blue"
+    },
+    {
+     "on": "Bodmer",
+     "do": "circle 800,330 22 blue"
+    },
+    {
+     "on": "",
+     "do": "line 800,353 800,438 thick blue"
+    },
+    {
+     "on": "",
+     "do": "line 774,514 800,438 826,514 thick blue"
+    },
+    {
+     "on": "",
+     "do": "line 765,300 800,375 840,420 blue thick"
+    },
+    {
+     "on": "",
+     "do": "write 800,625 \"Bodmer\" 30 center blue"
+    }
+   ]
+  },
+  {
+   "text": "Now, think it through as they had to. The tyre won't get any lighter. The floor stays where it is, and so does the hook.",
+   "from": [
+    "Think about what a dancer could possibly offer.",
+    "The tyre would not get lighter.",
+    "The floor and the hook stayed where they were."
+   ],
+   "slide": 3,
+   "draw": [
+    {
+     "on": "tyre",
+     "do": "circle 260,540 55 thick"
+    },
+    {
+     "on": "",
+     "do": "circle 260,540 25"
+    },
+    {
+     "on": "floor",
+     "do": "line 80,597 820,597 grey"
+    },
+    {
+     "on": "hook",
+     "do": "line 560,120 560,190 grey"
+    },
+    {
+     "on": "",
+     "do": "curve 560,190 580,218 560,238 541,222 grey thick"
+    }
+   ]
+  },
+  {
+   "text": "So the lift has to begin in the same place, and end in the same place.",
+   "from": [
+    "So the lift had to begin in the same place and end in the same place as before."
+   ],
+   "slide": 3,
+   "draw": [
+    {
+     "on": "begin",
+     "do": "write 60,650 \"starts here\" 32 blue"
+    },
+    {
+     "on": "end",
+     "do": "write 610,220 \"ends here\" 32 blue"
+    },
+    {
+     "on": "same place.",
+     "do": "line 290,485 530,265 dash blue"
+    }
+   ]
+  },
+  {
+   "text": "If you can't change the tyre, and you can't change the floor or the hook, what is there left to change?",
+   "from": [
+    "What was there left to change?",
+    "The tyre would not get lighter."
+   ],
+   "slide": 3,
+   "draw": [
+    {
+     "on": "tyre",
+     "do": "point 260,540 45"
+    },
+    {
+     "on": "hook",
+     "do": "point 560,215 40"
+    },
+    {
+     "on": "what",
+     "do": "write 560,430 \"?\" 90 center red"
+    }
+   ]
+  },
+  {
+   "text": "How you do it. First the way anybody would. You take hold, you brace, and you haul.",
+   "from": [
+    "What they changed was how the lift was done.",
+    "Picture the ordinary way first.",
+    "You take hold, you brace, and you haul."
+   ],
+   "slide": 4,
+   "draw": [
+    {
+     "on": "First",
+     "do": "circle 130,320 24"
+    },
+    {
+     "on": "",
+     "do": "line 130,345 122,462 thick"
+    },
+    {
+     "on": "",
+     "do": "line 122,462 134,512 100,564 thick"
+    },
+    {
+     "on": "",
+     "do": "line 122,462 164,508 152,564 thick"
+    },
+    {
+     "on": "",
+     "do": "circle htx,hty 38 thick"
+    },
+    {
+     "on": "",
+     "do": "circle htx,hty 17"
+    },
+    {
+     "on": "",
+     "do": "line 130,365 hex,hey hx,hy thick"
+    },
+    {
+     "on": "",
+     "do": "line 290,180 290,262 grey"
+    },
+    {
+     "on": "",
+     "do": "curve 290,262 302,282 290,294 279,284 grey thick"
+    },
+    {
+     "on": "haul",
+     "do": "write 50,160 \"haul\" 40 red"
+    },
+    {
+     "on": "",
+     "do": "set haul 1 over=3"
+    }
+   ]
+  },
+  {
+   "text": "And you need your strength at the bottom, and halfway, and still at the very top, just where your arms have least to give. You pay for every inch.",
+   "from": [
+    "The strength has to be there at the bottom, and halfway, and still there at the top, when your arms are least able to give it.",
+    "Every inch costs the same as the last one, and you pay for all of them."
+   ],
+   "slide": 4,
+   "draw": [
+    {
+     "on": "strength",
+     "do": "write 50,614 \"strength spent, all the way\" 28"
+    },
+    {
+     "on": "bottom",
+     "do": "line 60,636 390,636 red thick over=3"
+    },
+    {
+     "on": "",
+     "do": "line 60,670 390,670 grey"
+    },
+    {
+     "on": "top",
+     "do": "point 290,307 50"
+    }
+   ]
+  },
+  {
+   "text": "Now swing it. Feet apart, knees bent, and the tyre is already moving before you ask it to rise. Watch.",
+   "from": [
+    "Now picture the same lift begun as a swing.",
+    "Your feet are apart and your knees are bent, and the tyre is already moving before you ask it to rise."
+   ],
+   "slide": 4,
+   "draw": [
+    {
+     "on": "swing",
+     "do": "write 480,160 \"swing\" 40 green"
+    },
+    {
+     "on": "",
+     "do": "circle 560,320 24"
+    },
+    {
+     "on": "",
+     "do": "line 560,345 552,462 thick"
+    },
+    {
+     "on": "",
+     "do": "line 552,462 564,512 530,564 thick"
+    },
+    {
+     "on": "",
+     "do": "line 552,462 594,508 582,564 thick"
+    },
+    {
+     "on": "",
+     "do": "circle stx,sty 38 thick"
+    },
+    {
+     "on": "",
+     "do": "circle stx,sty 17"
+    },
+    {
+     "on": "",
+     "do": "line 560,365 sex,sey sx,sy thick"
+    },
+    {
+     "on": "",
+     "do": "line 720,180 720,262 grey"
+    },
+    {
+     "on": "",
+     "do": "curve 720,262 732,282 720,294 709,284 grey thick"
+    },
+    {
+     "on": "already",
+     "do": "set swing -32 over=0.9"
+    },
+    {
+     "on": "Watch",
+     "do": "set swing 110 over=1.2"
+    }
+   ]
+  },
+  {
+   "text": "One burst of strength, low down, where your legs can help. After that the tyre carries itself a good part of the way, and you just guide it.",
+   "from": [
+    "You spend your strength in one burst, low down, where your legs can help.",
+    "After that the tyre carries itself a good part of the way, and you guide it."
+   ],
+   "slide": 4,
+   "draw": [
+    {
+     "on": "burst",
+     "do": "write 480,614 \"one burst, then guide\" 28"
+    },
+    {
+     "on": "",
+     "do": "graph 490+x*33,666-38*exp(-((x-2)/1)^2)-4 x=0..10 green thick over=1.5"
+    },
+    {
+     "on": "",
+     "do": "line 490,670 820,670 grey"
+    },
+    {
+     "on": "carries",
+     "do": "set swing -32 over=0.8"
+    },
+    {
+     "on": "good part",
+     "do": "set swing 110 over=1.3"
+    }
+   ]
+  },
+  {
+   "text": "They had a lovely name for it: \"Lilt in Labour\".",
+   "from": [
+    "The training was full of swings like this, along with a firm stance and bending knees, and the method was given a lovely name:"
+   ],
+   "slide": 4,
+   "draw": [
+    {
+     "on": "Lilt",
+     "do": "write 630,150 \"Lilt in Labour\" 32 green"
+    }
+   ]
+  },
+  {
+   "text": "From across the yard, those two are the same job. A tyre leaves the floor and lands on a hook. But do both, and you'd never call them the same movement.",
+   "from": [
+    "Watch those two lifts from far enough away and they look like the same job.",
+    "A tyre leaves the floor and arrives on a hook.",
+    "But nobody who has done both would call them the same movement."
+   ],
+   "slide": 4,
+   "draw": [
+    {
+     "on": "same job",
+     "do": "set haul 0 over=0.5"
+    },
+    {
+     "on": "",
+     "do": "set haul 1 over=2.4"
+    },
+    {
+     "on": "lands",
+     "do": "set swing -32 over=0.7"
+    },
+    {
+     "on": "",
+     "do": "set swing 110 over=1.1"
+    }
+   ]
+  },
+  {
+   "text": "So where a body goes is only half of what it does. How it goes there is the other half. And that half you can change while everything else stays put.",
+   "from": [
+    "So where a body goes is only half of what it does.",
+    "The other half is how it goes there, and that half can be changed while everything else stays put."
+   ],
+   "slide": 4,
+   "draw": []
+  },
+  {
+   "text": "Laban wanted words for that other half, and he got there with three plain questions. First, weight. How much force is in it? Strong, or light?",
+   "from": [
+    "Laban wanted words for that other half, and he settled on a few plain questions.",
+    "The first is about weight: how much force is in it, strong or light?"
+   ],
+   "slide": 5,
+   "draw": [
+    {
+     "on": "weight",
+     "do": "write 60,210 \"weight\" 40 blue"
+    },
+    {
+     "on": "",
+     "do": "line 330,200 790,200 grey"
+    },
+    {
+     "on": "force",
+     "do": "dot 330+kw*460,200 15 red"
+    },
+    {
+     "on": "Strong",
+     "do": "write 790,248 \"strong\" 30 right"
+    },
+    {
+     "on": "",
+     "do": "set kw 1 over=0.5"
+    },
+    {
+     "on": "light",
+     "do": "write 330,248 \"light\" 30"
+    },
+    {
+     "on": "",
+     "do": "set kw 0 over=0.5"
+    }
+   ]
+  },
+  {
+   "text": "Second, time. Does it come all at once, or is it drawn out, sustained?",
+   "from": [
+    "The second is about time: does it come all at once, suddenly, or is it drawn out and sustained?"
+   ],
+   "slide": 5,
+   "draw": [
+    {
+     "on": "time",
+     "do": "write 60,380 \"time\" 40 blue"
+    },
+    {
+     "on": "",
+     "do": "line 330,370 790,370 grey"
+    },
+    {
+     "on": "",
+     "do": "dot 330+kt*460,370 15 red"
+    },
+    {
+     "on": "all at once",
+     "do": "set kt 1 over=0.2"
+    },
+    {
+     "on": "",
+     "do": "write 790,418 \"sudden\" 30 right"
+    },
+    {
+     "on": "drawn",
+     "do": "set kt 0 over=1.8"
+    },
+    {
+     "on": "",
+     "do": "write 330,418 \"sustained\" 30"
+    }
+   ]
+  },
+  {
+   "text": "And third, space. Straight to one spot, which he called direct? Or does it take in the room on its way? That's indirect.",
+   "from": [
+    "The third is about space: does it go straight to one spot, which he called direct, or does it take in the room on its way, which he called indirect?"
+   ],
+   "slide": 5,
+   "draw": [
+    {
+     "on": "space",
+     "do": "write 60,550 \"space\" 40 blue"
+    },
+    {
+     "on": "",
+     "do": "line 330,540 790,540 grey"
+    },
+    {
+     "on": "",
+     "do": "dot 330+ks*460,540 15 red"
+    },
+    {
+     "on": "direct",
+     "do": "set ks 1 over=0.5"
+    },
+    {
+     "on": "",
+     "do": "write 790,588 \"direct\" 30 right"
+    },
+    {
+     "on": "room",
+     "do": "set ks 0 over=1.2"
+    },
+    {
+     "on": "",
+     "do": "write 330,588 \"indirect\" 30"
+    }
+   ]
+  },
+  {
+   "text": "Stand up for this one, if you can. You only need an arm. There's a heavy door in front of you, and it doesn't want to open. Push it.",
+   "from": [
+    "You can find all three with one arm, and it is worth standing up for.",
+    "Push a heavy door that does not want to open."
+   ],
+   "slide": 6,
+   "draw": [
+    {
+     "on": "arm",
+     "do": "circle 150,250 42"
+    },
+    {
+     "on": "",
+     "do": "line 150,293 150,490 thick"
+    },
+    {
+     "on": "",
+     "do": "line 110,660 150,490 195,660 thick"
+    },
+    {
+     "on": "",
+     "do": "line 150,330 rex,rey rx,ry thick"
+    },
+    {
+     "on": "door",
+     "do": "line 412+give,170 412+give,660 thick as=door"
+    },
+    {
+     "on": "Push",
+     "do": "set reach 0.98 over=0.8"
+    }
+   ]
+  },
+  {
+   "text": "Feel that? Strong, slow, and straight. He called that a Press.",
+   "from": [
+    "Your arm is strong, it is slow, and it goes straight.",
+    "Laban called that a Press."
+   ],
+   "slide": 6,
+   "draw": [
+    {
+     "on": "Strong",
+     "do": "set reach 1.24 over=2.6"
+    },
+    {
+     "on": "Strong",
+     "do": "set give 42 over=2.6"
+    },
+    {
+     "on": "Press",
+     "do": "write 530,210 \"Press\" 46 blue"
+    },
+    {
+     "on": "",
+     "do": "write 530,255 \"strong, slow, straight\" 28"
+    }
+   ]
+  },
+  {
+   "text": "Now the same arm, the same line, just as slow. But there's a soap bubble at the end of it, and you mustn't break it.",
+   "from": [
+    "Now reach out along exactly the same line, just as slowly, and touch a soap bubble without breaking it."
+   ],
+   "slide": 6,
+   "draw": [
+    {
+     "on": "same arm",
+     "do": "rub door"
+    },
+    {
+     "on": "",
+     "do": "set reach 0 over=1"
+    },
+    {
+     "on": "bubble",
+     "do": "circle 440,330 30 blue thin as=bubble"
+    },
+    {
+     "on": "",
+     "do": "arc 440,330 20 110 160 blue thin as=shine"
+    },
+    {
+     "on": "mustn't",
+     "do": "set reach 1.02 over=3"
+    }
+   ]
+  },
+  {
+   "text": "The path hasn't changed. The speed hasn't changed. Only the weight has gone, and it's a different movement. That's a Glide.",
+   "from": [
+    "The path has not changed and the speed has not changed.",
+    "Only the weight has gone, and you have made a different movement, which he called a Glide."
+   ],
+   "slide": 6,
+   "draw": [
+    {
+     "on": "path",
+     "do": "point 235,395 400,330"
+    },
+    {
+     "on": "weight",
+     "do": "write 530,385 \"light, slow, straight\" 28"
+    },
+    {
+     "on": "Glide",
+     "do": "write 530,340 \"Glide\" 46 blue"
+    }
+   ]
+  },
+  {
+   "text": "Back to the door. Keep the force, keep the straight line, but let it happen all at once.",
+   "from": [
+    "Go back to the door and change something else.",
+    "Keep the force and keep the straight line, but let it happen all at once."
+   ],
+   "slide": 6,
+   "draw": [
+    {
+     "on": "door",
+     "do": "rub bubble"
+    },
+    {
+     "on": "",
+     "do": "rub shine"
+    },
+    {
+     "on": "",
+     "do": "set give 0 over=0.1"
+    },
+    {
+     "on": "",
+     "do": "set reach 0 over=0.8"
+    },
+    {
+     "on": "force",
+     "do": "line 480+give,170 480+give,660 thick as=door2"
+    },
+    {
+     "on": "once",
+     "do": "set reach 1.24 over=0.18"
+    },
+    {
+     "on": "",
+     "do": "set reach 0.6 over=0.3"
+    }
+   ]
+  },
+  {
+   "text": "Punch. And nothing moved except time.",
+   "from": [
+    "That is a Punch.",
+    "Nothing moved except time."
+   ],
+   "slide": 6,
+   "draw": [
+    {
+     "on": "Punch",
+     "do": "write 530,470 \"Punch\" 46 red"
+    },
+    {
+     "on": "",
+     "do": "write 530,515 \"strong, sudden, straight\" 28"
+    },
+    {
+     "on": "time",
+     "do": "point 685,508 50"
+    }
+   ]
+  },
+  {
+   "text": "Three questions, two answers each. That makes eight, and he gave every one a name you already know.",
+   "from": [
+    "Three questions with two answers each make eight combinations, and Laban gave every one of them a name you already know from ordinary life."
+   ],
+   "slide": 7,
+   "draw": [
+    {
+     "on": "Three",
+     "do": "write 400,150 \"straight\" 32 center grey"
+    },
+    {
+     "on": "",
+     "do": "arrow 330,178 470,178 grey"
+    },
+    {
+     "on": "two",
+     "do": "write 710,150 \"the long way\" 32 center grey"
+    },
+    {
+     "on": "",
+     "do": "curve 640,178 675,160 710,190 745,165 780,178 grey"
+    },
+    {
+     "on": "name",
+     "do": "write 50,260 \"strong, slow\" 28"
+    },
+    {
+     "on": "",
+     "do": "write 50,370 \"light, slow\" 28"
+    },
+    {
+     "on": "",
+     "do": "write 50,480 \"strong, sudden\" 28"
+    },
+    {
+     "on": "",
+     "do": "write 50,590 \"light, sudden\" 28"
+    }
+   ]
+  },
+  {
+   "text": "Press, Glide, Punch and Dab go straight there. Wring, Float, Slash and Flick take the long way.",
+   "from": [
+    "Press, Glide, Punch and Dab go straight.",
+    "Wring, Float, Slash and Flick take the long way."
+   ],
+   "slide": 7,
+   "draw": [
+    {
+     "on": "Press",
+     "do": "write 400,262 \"Press\" 42 center blue"
+    },
+    {
+     "on": "Glide",
+     "do": "write 400,372 \"Glide\" 42 center blue"
+    },
+    {
+     "on": "Punch",
+     "do": "write 400,482 \"Punch\" 42 center red"
+    },
+    {
+     "on": "Dab",
+     "do": "write 400,592 \"Dab\" 42 center red"
+    },
+    {
+     "on": "Wring",
+     "do": "write 710,262 \"Wring\" 42 center blue"
+    },
+    {
+     "on": "Float",
+     "do": "write 710,372 \"Float\" 42 center blue"
+    },
+    {
+     "on": "Slash",
+     "do": "write 710,482 \"Slash\" 42 center red"
+    },
+    {
+     "on": "Flick",
+     "do": "write 710,592 \"Flick\" 42 center red"
+    }
+   ]
+  },
+  {
+   "text": "And you've done them all since you were small. Wringing out a cloth. Flicking away a crumb. Dabbing at a stain. What you haven't had is a way to ask for one on purpose.",
+   "from": [
+    "You have been doing all eight since you were small, wringing out a cloth, flicking away a crumb, dabbing at a stain.",
+    "What you have not had is a way to ask for one of them on purpose."
+   ],
+   "slide": 7,
+   "draw": [
+    {
+     "on": "Wringing",
+     "do": "point 710,250 60"
+    },
+    {
+     "on": "Flicking",
+     "do": "point 710,580 60"
+    },
+    {
+     "on": "Dabbing",
+     "do": "point 400,580 50"
+    }
+   ]
+  },
+  {
+   "text": "And here's somebody who needs exactly that. I'll call her Marta. She's made up, but every dance school has one.",
+   "from": [
+    "That is what a dancer gets from it, and here is somebody who needs it.",
+    "I have made her up, but every dance school has one.",
+    "Call her Marta."
+   ],
+   "slide": 8,
+   "draw": [
+    {
+     "on": "somebody",
+     "do": "circle px,235 30"
+    },
+    {
+     "on": "",
+     "do": "line px,266 px,400 thick"
+    },
+    {
+     "on": "",
+     "do": "line px,400 px-34*cos(go*2),515 thick"
+    },
+    {
+     "on": "",
+     "do": "line px,400 px+34*cos(go*2),515 thick"
+    },
+    {
+     "on": "",
+     "do": "line px,285 mex,mey mx,my thick"
+    },
+    {
+     "on": "",
+     "do": "line px,285 px-45*cos(spin),375 thick"
+    },
+    {
+     "on": "",
+     "do": "line 40,520 640,520 grey"
+    },
+    {
+     "on": "Marta",
+     "do": "write 60,155 \"Marta\" 38 blue"
+    }
+   ]
+  },
+  {
+   "text": "She's at an audition, and the room has been taught eight counts. Four steps, two counts to turn, and an arm that reaches out on the last two.",
+   "from": [
+    "She is at an audition, and the choreographer has taught the room eight counts: four steps, two counts to turn, and an arm that reaches out on the last two."
+   ],
+   "slide": 8,
+   "draw": [
+    {
+     "on": "eight",
+     "do": "write 105,650 \"1\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 197,650 \"2\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 289,650 \"3\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 381,650 \"4\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 473,650 \"5\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 565,650 \"6\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 657,650 \"7\" 34 center"
+    },
+    {
+     "on": "",
+     "do": "write 749,650 \"8\" 34 center"
+    },
+    {
+     "on": "Four",
+     "do": "set go 360 over=1.6"
+    },
+    {
+     "on": "",
+     "do": "write 243,600 \"four steps\" 30 center"
+    },
+    {
+     "on": "turn",
+     "do": "set spin 360 over=1.2"
+    },
+    {
+     "on": "",
+     "do": "write 519,600 \"turn\" 30 center"
+    },
+    {
+     "on": "reaches",
+     "do": "set mr 1 over=1"
+    },
+    {
+     "on": "",
+     "do": "write 703,600 \"reach\" 30 center"
+    }
+   ]
+  },
+  {
+   "text": "She's good. Third time through she has every step, and she's never late. And the choreographer says: \"Yes, that's correct. Now do it as if you didn't want to leave.\"",
+   "from": [
+    "Marta is good at this.",
+    "By the third time through she has every step, and she is never late.",
+    "The choreographer watches her and says, \"Yes, that's correct."
+   ],
+   "slide": 8,
+   "draw": [
+    {
+     "on": "every",
+     "do": "set mr 0 over=0.3"
+    },
+    {
+     "on": "",
+     "do": "set go 0 over=0.5"
+    },
+    {
+     "on": "",
+     "do": "set spin 0 over=0.1"
+    },
+    {
+     "on": "",
+     "do": "set go 360 over=1.5"
+    },
+    {
+     "on": "choreographer",
+     "do": "set spin 360 over=0.9"
+    },
+    {
+     "on": "correct",
+     "do": "set mr 1 over=0.7"
+    },
+    {
+     "on": "leave",
+     "do": "write 660,420 \"as if you didn't\" 28 red"
+    },
+    {
+     "on": "",
+     "do": "write 660,455 \"want to leave\" 28 red"
+    }
+   ]
+  },
+  {
+   "text": "So she does what most of us would do. Smaller steps, and a sad face. And the choreographer says thank you, and looks at the next dancer.",
+   "from": [
+    "Marta does what most of us would do.",
+    "She makes the steps smaller.",
+    "She puts on a sad face.",
+    "The choreographer says thank you, and looks at the next dancer."
+   ],
+   "slide": 8,
+   "draw": [
+    {
+     "on": "Smaller",
+     "do": "set mr 0 over=0.3"
+    },
+    {
+     "on": "",
+     "do": "set go 200 over=0.8"
+    },
+    {
+     "on": "",
+     "do": "set go 290 over=1.2"
+    },
+    {
+     "on": "sad",
+     "do": "circle 760,260 70"
+    },
+    {
+     "on": "",
+     "do": "dot 735,245 6"
+    },
+    {
+     "on": "",
+     "do": "dot 785,245 6"
+    },
+    {
+     "on": "",
+     "do": "arc 760,312 30 35 145"
+    }
+   ]
+  },
+  {
+   "text": "Ouch. So what should she have changed?",
+   "from": [
+    "What should she have changed?"
+   ],
+   "slide": 8,
+   "draw": []
+  },
+  {
+   "text": "Not the steps. They weren't hers to change, any more than the tyre was the workers' to make lighter. What she had was the other half.",
+   "from": [
+    "The steps were not hers to change, any more than the tyre was the workers' to make lighter.",
+    "What she had was the other half."
+   ],
+   "slide": 9,
+   "draw": [
+    {
+     "on": "steps",
+     "do": "circle 150,262 38"
+    },
+    {
+     "on": "",
+     "do": "line 150,301 150,480 thick"
+    },
+    {
+     "on": "",
+     "do": "line 112,610 150,480 188,610 thick"
+    },
+    {
+     "on": "",
+     "do": "line 150,350 fex,fey fx,fy thick"
+    },
+    {
+     "on": "",
+     "do": "write 50,665 \"same steps, same counts\" 30 grey"
+    },
+    {
+     "on": "tyre",
+     "do": "look 4"
+    },
+    {
+     "on": "",
+     "do": "point 720,307 50"
+    }
+   ]
+  },
+  {
+   "text": "Think how you reach for a door when you don't want to go. Not suddenly. So the time can stretch.",
+   "from": [
+    "Somebody who does not want to leave does not reach for the door suddenly, so time can stretch and become sustained."
+   ],
+   "slide": 9,
+   "draw": [
+    {
+     "on": "door",
+     "do": "box 470,170 90,440 grey"
+    },
+    {
+     "on": "",
+     "do": "dot 485,400 6"
+    },
+    {
+     "on": "stretch",
+     "do": "write 610,230 \"sustained\" 36 blue"
+    }
+   ]
+  },
+  {
+   "text": "And the hand needn't fly straight there. It can look around the room as it goes. And it can be light, because she isn't fighting anyone.",
+   "from": [
+    "Her reach need not fly straight to its spot either.",
+    "It can look around the room as it goes, and that makes it indirect.",
+    "And it can be light, because she is not fighting anyone."
+   ],
+   "slide": 9,
+   "draw": [
+    {
+     "on": "needn't",
+     "do": "graph 190+190*q-0*sin(180*q),540-250*q+55*sin(360*q) q=0..max(fl,0.001) blue dash"
+    },
+    {
+     "on": "needn't",
+     "do": "set fl 1 over=6"
+    },
+    {
+     "on": "around",
+     "do": "write 610,300 \"indirect\" 36 blue"
+    },
+    {
+     "on": "light",
+     "do": "write 610,370 \"light\" 36 blue"
+    }
+   ]
+  },
+  {
+   "text": "Light, sustained, indirect. You know that one. It's a Float. Same arm, same count, and now the whole room can see that she's sorry to go.",
+   "from": [
+    "Light, sustained and indirect is a Float.",
+    "It is the same arm on the same count, and now the room can see that she is sorry to go."
+   ],
+   "slide": 9,
+   "draw": [
+    {
+     "on": "Float",
+     "do": "write 610,470 \"Float\" 54 blue"
+    },
+    {
+     "on": "Same arm",
+     "do": "set fl 0 over=0.6"
+    },
+    {
+     "on": "",
+     "do": "set fl 1 over=4.5"
+    }
+   ]
+  },
+  {
+   "text": "The next dancer gets a different request: do it as if you were furious. She keeps every step too.",
+   "from": [
+    "The dancer after her hears a different request: do it as if you were furious.",
+    "She keeps every step too."
+   ],
+   "slide": 10,
+   "draw": [
+    {
+     "on": "dancer",
+     "do": "circle 150,262 38"
+    },
+    {
+     "on": "",
+     "do": "line 150,301 150,480 thick"
+    },
+    {
+     "on": "",
+     "do": "line 112,610 150,480 188,610 thick"
+    },
+    {
+     "on": "",
+     "do": "line 150,350 zex,zey zx,zy thick"
+    },
+    {
+     "on": "furious",
+     "do": "write 610,160 \"as if furious\" 32 red"
+    },
+    {
+     "on": "keeps",
+     "do": "write 50,665 \"same steps, same counts\" 30 grey"
+    },
+    {
+     "on": "",
+     "do": "box 470,170 90,440 grey"
+    },
+    {
+     "on": "",
+     "do": "dot 485,400 6"
+    }
+   ]
+  },
+  {
+   "text": "But her reach is strong, and sudden, and indirect. And that's a Slash!",
+   "from": [
+    "She makes the reach strong, sudden and indirect, and it becomes a Slash."
+   ],
+   "slide": 10,
+   "draw": [
+    {
+     "on": "strong",
+     "do": "write 610,230 \"strong\" 36 red"
+    },
+    {
+     "on": "sudden",
+     "do": "write 610,300 \"sudden\" 36 red"
+    },
+    {
+     "on": "indirect",
+     "do": "write 610,370 \"indirect\" 36 red"
+    },
+    {
+     "on": "",
+     "do": "graph 190+190*q-70*sin(180*q),540-250*q-95*sin(180*q) q=0..max(sa,0.001) red thick"
+    },
+    {
+     "on": "Slash",
+     "do": "set sa 1 over=0.25"
+    },
+    {
+     "on": "",
+     "do": "write 610,470 \"Slash\" 54 red"
+    }
+   ]
+  },
+  {
+   "text": "Put the two side by side, and a stranger would swear they'd been taught different dances.",
+   "from": [
+    "Put the two side by side and a stranger would swear they had been taught different dances."
+   ],
+   "slide": 10,
+   "draw": [
+    {
+     "on": "two",
+     "do": "look 9 10"
+    },
+    {
+     "on": "",
+     "do": "set fl 0 over=0.3"
+    },
+    {
+     "on": "",
+     "do": "set sa 0 over=0.3"
+    },
+    {
+     "on": "",
+     "do": "set fl 1 over=3.2"
+    },
+    {
+     "on": "stranger",
+     "do": "set sa 1 over=0.25"
+    }
+   ]
+  },
+  {
+   "text": "That's why choreographers and actors still use his words. \"More feeling\" isn't something a body can do. \"More sustained\" is. It tells you what to change, and it leaves the rest alone.",
+   "from": [
+    "This is why choreographers and actors still work with Laban's words.",
+    "\"More feeling\" is not something a body can do.",
+    "\"More sustained\" is.",
+    "A word like that tells you which thing to change and leaves the rest alone, so you can try it, see what happened, and try another."
+   ],
+   "slide": 10,
+   "draw": [
+    {
+     "on": "sustained",
+     "do": "look 9"
+    },
+    {
+     "on": "",
+     "do": "point 690,220 70"
+    }
+   ]
+  },
+  {
+   "text": "And the tyres, did it work? In May 1942 Ullmann reported that the women were enjoying the training, and were better for it.",
+   "from": [
+    "It is fair to ask how well it worked with the tyres.",
+    "In May 1942 Ullmann reported that the women were enjoying the training and were better for it."
+   ],
+   "slide": 1,
+   "draw": [
+    {
+     "on": "tyres",
+     "do": "set try 1 over=1.6"
+    },
+    {
+     "on": "enjoying",
+     "do": "write 400,140 \"the women: glad of it\" 32 green"
+    }
+   ]
+  },
+  {
+   "text": "The managers wanted figures. There was talk of small gains, but nobody put a number on them, and the firm ended the contract early.",
+   "from": [
+    "The managers wanted more than that.",
+    "There was talk of small gains, but nobody put a figure on them.",
+    "Their main contact wrote that it was \"very important to show what the actual saving and tangible results are\", and the firm ended the contract early."
+   ],
+   "slide": 1,
+   "draw": [
+    {
+     "on": "figures",
+     "do": "write 480,660 \"the gain: no figure\" 32 red"
+    },
+    {
+     "on": "number",
+     "do": "point 730,400 60"
+    }
+   ]
+  },
+  {
+   "text": "You can do better than that, because you can see the result. Take one short phrase, and keep its steps exactly as they are.",
+   "from": [
+    "With your own body you can do better than that, because you can see the result.",
+    "In the exercise you will take one short phrase and keep its steps exactly as they are."
+   ],
+   "slide": 11,
+   "draw": [
+    {
+     "on": "result",
+     "do": "line 90,220 810,220 thick"
+    },
+    {
+     "on": "",
+     "do": "dot 90,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 193,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 296,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 399,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 502,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 605,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 708,220 9"
+    },
+    {
+     "on": "",
+     "do": "dot 811,220 9"
+    },
+    {
+     "on": "phrase",
+     "do": "write 90,180 \"one phrase\" 32"
+    },
+    {
+     "on": "exactly",
+     "do": "write 810,180 \"same steps\" 32 right"
+    }
+   ]
+  },
+  {
+   "text": "Then change one thing at a time. Somewhere among those eight there's one you avoid. Almost everybody has one. Go and find it.",
+   "from": [
+    "Then you will change one thing at a time, and find out which of the eight you avoid.",
+    "Almost everyone has one."
+   ],
+   "slide": 11,
+   "draw": [
+    {
+     "on": "one thing",
+     "do": "write 130,330 \"weight\" 40 blue"
+    },
+    {
+     "on": "",
+     "do": "write 400,330 \"time\" 40 blue"
+    },
+    {
+     "on": "",
+     "do": "write 620,330 \"space\" 40 blue"
+    },
+    {
+     "on": "one thing at",
+     "do": "line 130,350 250,350 red thick"
+    },
+    {
+     "on": "avoid",
+     "do": "write 450,450 \"which one do I avoid?\" 40 center red"
+    }
+   ]
+  },
+  {
+   "text": "And watch for the moment you start changing the steps, because changing the effort feels strange. That's the moment Marta made her face. Don't make the face. Change the effort.",
+   "from": [
+    "Watch for the moment when you change the steps because changing the effort feels strange.",
+    "That is the moment Marta made her face."
+   ],
+   "slide": 11,
+   "draw": [
+    {
+     "on": "face",
+     "do": "circle 450,570 62"
+    },
+    {
+     "on": "",
+     "do": "dot 428,556 6"
+    },
+    {
+     "on": "",
+     "do": "dot 472,556 6"
+    },
+    {
+     "on": "",
+     "do": "arc 450,614 27 35 145"
+    },
+    {
+     "on": "Don't",
+     "do": "line 385,505 515,635 red thick"
+    }
+   ]
+  }
+ ]
+}
