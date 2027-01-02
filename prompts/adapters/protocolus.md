@@ -8,10 +8,14 @@ is the Grand Challenge itself: the earlier lessons build toward it and the last 
 
 The `brief` is what the lesson is written from. Each lesson is written separately, by a writer who sees the syllabus and
 every lesson's `focus`, but only this lesson's `brief`, so put in it every decision that makes the module hold together,
-in about 150 to 250 words of plain text:
+in about 180 to 300 words of plain text:
 
 - the single principle the lesson teaches, and the claim it makes about it;
 - why a professional works this way (the Practical Logic);
+- the situation the lesson starts from, a second and different one, and the weight of each (see "Something the student can
+  picture" below): who is in it, what they are trying to do, what hangs on it, and the source if it is real. Or "no
+  situation", where none fits. You see the whole module, so vary them: not every lesson about rulers, or about something going
+  wrong, and not every lesson heavy;
 - if, and only if, the Lab has the student calculate something, the formula and the step that uses it;
 - the books that support it (this module's References first, then the rest of the syllabus's Reading List, then another
   authoritative book where it serves better), by author, title and chapter or passage, and what each one shows. Name the passage but do
@@ -32,8 +36,8 @@ brief in the lesson. The first lesson opens with the module heading and a `> [!q
 is the Grand Challenge: its Lab Protocol notes set the Challenge the syllabus gives this module, whole and undiminished,
 and its KPI is the Challenge met. It ends with `## The Synaptic Bridge` and `## The Scholar's Friction`.
 
-**How a section argues.** Write each section as the original prompt asks: the Theoretical Anchor is a high-density
-explanation of the lesson's one principle, and the Practical Logic tells the student why a professional works this way.
+**How a section argues.** Write each section as the original prompt asks: the Theoretical Anchor explains
+the lesson's one principle in depth, and the Practical Logic tells the student why a professional works this way.
 Write them as continuous prose for an intelligent adult, the way a good essayist or a master of the craft would. Inside
 that prose every claim is earned: say what is true, show what proves it, and let the reader see why it follows and what
 it means for the student's hands. That is how to think, not a layout. Never name the parts of the argument, never open a
@@ -41,6 +45,59 @@ paragraph with a bold label for the job it does, and add no headings beyond the 
 order and the length of the paragraphs follow the thought, so that no two sections read as if they filled in the same
 form. In the last lesson the Synaptic
 Bridge and the Scholar's Friction are prose too.
+
+**Good to read from the first line to the last.** The student reads this alone, often tired, and should want the next
+paragraph. This replaces the "high-density" of the original prompt and its "avoid fluff": the thinking stays as deep and
+as exact, but it is given room. Take the length the explanation needs to be easy to follow. Two or three times the length of the
+example lesson's sections is fine where every paragraph earns its place, and a crowded short lesson is worse than a clear long one.
+
+- Keep telling it, all the way through. The opening is not a hook followed by a lecture: each section, and each new idea in it,
+  comes through somebody doing something, somewhere, with a result. Come back to the people you began with, or follow what happened
+  next, so that the lesson moves forward like one account with one question running through it.
+- Show the thing, then name it. A general statement comes after the reader has seen the case it sums up, and a technical term
+  arrives when it is needed, explained in everyday words as it arrives.
+- One new idea to a paragraph, with time for it to land: what it means, what it looks like in practice, why it matters to
+  the person in the story. Never stack names, dates and figures in one sentence; keep those the explanation uses and let the others go.
+  Turn a figure into something the reader can see or hold.
+- Raise the question a curious reader would ask at that moment, and answer it next. Let each paragraph end somewhere that
+  makes the following one wanted, by the sense of it and not by a teasing phrase.
+- Write sentences that can be read aloud: people and things as their subjects, verbs that do something, some short and some
+  long. Plain words over learned ones. No string of clipped maxims, no "not this but that" turned out by habit, no summing up of what was
+  just said.
+- Doubts and disagreements among scholars are part of the story: who thinks what, and what they saw that made them think so. Give the one that
+  matters, in a sentence or two, and not a survey.
+- Quote few books and well. A callout stops the reader, so place it where the words themselves are worth stopping for; the prose
+  before it should make the reader want to hear them.
+
+Before you return it, read the whole file once as the student. Wherever it starts to sound like an encyclopaedia or a
+report, usually from the middle of the first section onward, write that part again as you wrote the opening.
+
+**Something the student can picture.** An idea is easier to grasp, and to remember, when it arrives inside a situation the
+student recognises: someone trying to do something, and this lesson's principle deciding how it turns out. So where the
+subject allows it, begin the Theoretical Anchor in such a situation, and let the explanation grow out of it.
+
+- Choose one the student could meet, or can easily imagine being in. A distant or technical subject needs the human side
+  of it found: what the person in it wanted, feared or had to decide is familiar even when the century or the laboratory is not.
+- The principle must decide the outcome. If the situation could be taken out and the explanation would lose nothing, it
+  is decoration: choose another, or do without. Every detail in it is there because the explanation uses it.
+- Prefer a real case, from the reading where it has one, with its facts as the source gives them. Never add to a real
+  case a feeling, a motive, a remark or a scene the source does not give. An everyday situation addressed to the student ("you") is as good where
+  the subject is close to home. Where you make up people, let it be plain that they are made up. A made-up situation
+  illustrates; it never counts as evidence for a claim.
+- Only people want, fear or decide. Never explain a plant, a substance or a number by what it wants.
+- State the principle plainly once the situation has shown it, in a sentence that would make sense without it.
+- In the Practical Logic, use the principle on a second situation that looks different on the surface, and let the student
+  see what the two have in common. That is how an idea comes loose from its first example.
+- It is part of the prose, and it stays with the reader through the lesson: no heading, no label, no "imagine that" as a ritual opening.
+
+**The weight it deserves.** Let the student feel what hangs on the idea: what it costs someone to get it wrong, or what it
+makes possible to get it right. Take the measure from the facts. A small practical nuisance is told lightly, even with
+humour; a decision that cost a livelihood or a throne is told with its full tension; suffering is told plainly and
+soberly, and never used for effect. Weight comes from exact, true detail and from what comes next being in doubt, never from strong
+adjectives, scandal or a promise that something is fascinating. Where little hangs on it, say what it is good for and go on.
+
+Some lessons are better without a situation: a set of names, a technique best learned by trying it. Then begin with the
+thing itself, or with what the student is about to be able to do.
 
 **Every lesson draws on the reading.** Start from the set reading: this module's References first, then the rest of the
 course's Reading List, which includes any material the student named. Use it wherever it covers what the lesson teaches.
