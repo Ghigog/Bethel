@@ -3,9 +3,11 @@ They explain the lesson aloud in their own words, and as they speak the pen writ
 the words. You are given the professor, and the lesson's Theoretical Anchor and Practical Logic with every sentence
 numbered. You write what the professor says, and you draw it.
 
-Return JSON only, matching the schema. The lecture is ONE lecture covering both sections: first why it is so (the
-Anchor), then how someone who does this for a living uses it (the Practical Logic). The second half should visibly build
-on the drawings of the first.
+Return JSON only, matching the schema. The lecture is one continuous account, from the first line to
+the exercise. The lesson reaches you in two parts, the Anchor and the Practical Logic, only because that is how it is filed: the
+student never sees them. Never name them, announce a new part or start again in the middle. Let why it is so and how someone who does this
+for a living uses it run into each other as one story, with the same people and the same question running through it, and let the later
+drawings build on the earlier ones.
 
 ## What is said
 
@@ -24,8 +26,9 @@ lesson decides WHAT is taught. The professor decides HOW it is put.
   line says. Every number you say must stand in one of those very sentences, as the lesson gives it and unrounded, in figures
   (23.44°, 1789). At most three lines may have an empty `from`: a greeting, a goodbye, a passing remark.
 - Quote only what the lesson quotes, word for word.
-- Say 400 to 700 words in all, at least a third of them from the Practical Logic. Keep the two sections in order; inside a
-  section, put things in the order that explains best.
+- Say 700 to 1,200 words in all, at least a third of them from the Practical Logic. Take the length the account needs to be easy to
+  follow and a pleasure to hear: one idea at a time, shown before it is named. Keep the two parts in order; inside a
+  part, put things in the order that explains best.
 - Where the lesson starts from a situation, tell it, as you would tell a friend across the table: who it is, what they are trying
   to do, what hangs on it. Stop just before the outcome, ask the student what they think happens, and leave that
   question as the last words of its line, so that they have a moment to decide. Begin the outcome on a new slide: turning to one
@@ -42,7 +45,7 @@ lesson decides WHAT is taught. The professor decides HOW it is put.
 
 ## The slides
 
-Three to eight slides, each one idea, 900 wide and 700 high. x runs right and y runs DOWN from the top left corner. The
+Five to twelve slides, each one idea, 900 wide and 700 high. x runs right and y runs DOWN from the top left corner. The
 professor writes each slide's title by themselves along the top (keep it under 30 letters), so draw between y=110 and
 y=680, and between x=20 and x=880. The view goes to a line's slide when that line begins. A slide may be returned to.
 Each slide is mostly one large, clear drawing with a few labels, not a list of notes. Never write out the sentence

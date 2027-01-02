@@ -247,7 +247,7 @@ export function normaliseLecture(raw: unknown): Lecture {
     ...(readLanguage(o.language) === "en" ? {} : { language: readLanguage(o.language) }),
     say: list(o.say, 40).map((x) => ({ word: str((x as { word?: unknown })?.word, 40), as: str((x as { as?: unknown })?.as, 60) })).filter((x) => x.word && x.as),
     slides,
-    values: list(o.values, 40).map((s) => str(s, 200)).filter(Boolean),
+    values: list(o.values, 80).map((s) => str(s, 200)).filter(Boolean),
     lines: slides.length
       ? list(o.lines, 90)
           .map((l) => {

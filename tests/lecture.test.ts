@@ -5,6 +5,7 @@ import { parseExpr } from "@/lib/lecture/expr";
 import { cueOf, type Lecture, normaliseLecture, parseOp, plainLesson } from "@/lib/lecture/lecture";
 import { laserAt, shapeOf, slideAt, timeline, valuesAt } from "@/lib/lecture/draw";
 import { review } from "@/lib/lecture/review";
+import { lectureSections } from "@/lib/server/lecture";
 import { lessonPages } from "@/lib/markdown";
 
 const at = (f: string) => fs.readFileSync(path.resolve(__dirname, "fixtures/lectures", f), "utf8");
@@ -202,5 +203,16 @@ describe("a lecture in the professor's own words", () => {
   it("may greet, but not hang a line on a sentence the lesson does not have", () => {
     expect(say("Come in, sit down.", "")).toEqual({ faults: "", kept: true });
     expect(say("It climbs in June.", "The moon is made of cheese.").faults).toMatch(/not from this lesson/);
+  });
+});
+
+describe("a long lecture told as one story", () => {
+  it("passes the reading over whole, with every value and drawing it was given", () => {
+    const raw = JSON.parse(at("same-step-twice.json"));
+    const l = normaliseLecture(raw);
+    const r = review(l, lectureSections(at("same-step-twice.md")));
+    expect(r.faults).toEqual([]);
+    expect(r.kept.values.length).toBe(raw.values.length);
+    expect(l.values.length).toBeGreaterThan(40);
   });
 });
