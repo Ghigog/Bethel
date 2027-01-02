@@ -72,6 +72,10 @@ Every course has a professor of its own: a name, a manner of speaking, a face (e
 
 Everything Claude writes is stored as Markdown in the same shape as an Obsidian study vault, so an export opens cleanly in Obsidian.
 
+## Why it teaches the way it does
+
+[docs/teaching-research](docs/teaching-research/README.md) keeps the research behind the lessons: what the studies say, what has been built from it, what is only proposed, and the limits set for later work. Read it before changing the prompts, the lecture, the board or the Viva Voce.
+
 ## Run it locally
 
 ```bash
