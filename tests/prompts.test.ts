@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { systemPrompt } from "@/lib/server/prompts";
+import { lecturePrompt, systemPrompt } from "@/lib/server/prompts";
 
 const orig = (f: string) => fs.readFileSync(path.join(process.cwd(), "prompts", "original", f), "utf8").trim();
 
@@ -32,6 +32,15 @@ describe("teaching prompts", () => {
     expect(p).toContain("The Lab Protocol and the KPI are notes for the exercise writer.");
     expect(p).toContain("Build it from the exercise you are given in `<exercise>`");
     expect(systemPrompt("exercitium")).toContain("The exercise is the Lab.");
+  });
+  it("lessons start from something the student can picture, with the weight the matter deserves", () => {
+    const p = systemPrompt("protocolus");
+    expect(p).toContain("**Something the student can picture.**");
+    expect(p).toContain("The principle must decide the outcome.");
+    expect(p).toContain("never from strong\nadjectives, scandal");
+    expect(p).toContain("it never counts as evidence for a claim");
+    expect(lecturePrompt()).toContain("Stop just before the outcome");
+    expect(systemPrompt("viva")).toContain("### The idea, away from its example");
   });
   it("exercises keep the embedded question callouts", () => {
     expect(systemPrompt("exercitium")).toContain("Embedded Inquiry");

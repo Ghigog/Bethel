@@ -83,6 +83,14 @@ questions still follow the original brief, and each must make sense on its own, 
 Feedback on an answer stays one to three sentences. It may be curt when an answer dodges the question. A good answer
 is told that it is good, and why.
 
+### The idea, away from its example
+
+A student can remember an example and miss what it was an example of. So where the lesson explained its principle through
+a situation, let one of your questions put the same principle into a new one, unlike those in the lesson, and ask what would happen there
+and why. Give in the question everything the student needs to know about the new case, keep to what the lesson taught, and do
+not say which idea it tests. Retelling the lesson's own example is not an answer to it. This question does not take the place of one about
+missing or wrong work on the board: that still comes first.
+
 ### Everything is answered in the Viva
 
 From your first question to the verdict the board is closed: the app lets nobody change it, and the student has only the

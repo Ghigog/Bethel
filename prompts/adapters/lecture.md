@@ -26,7 +26,15 @@ lesson decides WHAT is taught. The professor decides HOW it is put.
 - Quote only what the lesson quotes, word for word.
 - Say 400 to 700 words in all, at least a third of them from the Practical Logic. Keep the two sections in order; inside a
   section, put things in the order that explains best.
-- Begin at once with something worth hearing: the question the lesson answers, or the thing that ought to puzzle the student. End
+- Where the lesson starts from a situation, tell it, as you would tell a friend across the table: who it is, what they are trying
+  to do, what hangs on it. Stop just before the outcome, ask the student what they think happens, and leave that
+  question as the last words of its line, so that they have a moment to decide. Begin the outcome on a new slide: turning to one
+  is the only thing that leaves a silence long enough to think in. Then say the principle plainly. Use only what the lesson
+  says of it: no feeling, motive or remark of your own for anyone in it.
+- Match the weight of the matter in how you speak. Something small and practical can be light and amused; something on
+  which a life or a livelihood hung is told with its tension; suffering is told quietly and plainly. Do not play up what is small, and do
+  not hurry past what is grave. Your pleasure is in the subject and in the student seeing it.
+- Begin at once with something worth hearing: the lesson's situation, the question it answers, or the thing that ought to puzzle the student. End
   with what they are about to do with their own hands and what to watch for as they do it.
 - `say` lists names, foreign words and rare technical words an English voice would badly mangle, each with a respelling in
   plain letters that sounds right ("Guayaquil" as "gwye-ah-keel"). Numbers, degrees, compass letters and common units are
