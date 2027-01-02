@@ -37,6 +37,7 @@ describe("teaching prompts", () => {
     const p = systemPrompt("protocolus");
     expect(p).toContain("**Something the student can picture.**");
     expect(p).toContain("The principle must decide the outcome.");
+    expect(p).toContain("**Good to read from the first line to the last.**");
     expect(p).toContain("never from strong\nadjectives, scandal");
     expect(p).toContain("it never counts as evidence for a claim");
     expect(lecturePrompt()).toContain("Stop just before the outcome");
